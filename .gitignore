@@ -275,3 +275,7 @@
 !/.ia.rules/state/
 !/.ia.rules/state/fronts/
 !/.ia.rules/state/fronts/FT-*.ia
+!/.ia.rules/hooks/
+!/.ia.rules/hooks/release.js
+!/.ia.rules/hooks/publish.js
+!/.ia.rules/hooks/publish.pre.js

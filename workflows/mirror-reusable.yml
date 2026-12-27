@@ -3,6 +3,9 @@ name: Publicar documentação aprovada
 on:
   workflow_call:
     inputs:
+      governanca:
+        type: boolean
+        default: false
       branch_origem:
         type: string
         default: main
@@ -31,4 +34,12 @@ jobs:
         env:
           ORIGIN_TOKEN: ${{ github.token }}
           MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
-        run: python3 -I .github/guinalzid/mirror.py
+          GOVERNANCA: ${{ inputs.governanca }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_PROTECTED" = true
+          if [[ "$GOVERNANCA" = true ]]; then
+            npm run publish
+          else
+            python3 -I .github/guinalzid/mirror.py
+          fi

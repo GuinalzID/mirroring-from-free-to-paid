@@ -103,6 +103,10 @@ class Recuperacao(unittest.TestCase):
             self.assertEqual(git("rev-parse","publicacao^"),pai)
             self.assertRaises(ValueError,via_git,*args)
             self.assertEqual(via_git(*args[:3],novo,*args[4:]),novo)
+            segundo = via_git(tmp, None, "publicacao", novo, {"b.txt": b"dois"}, "2"*40, lambda:None)
+            volta = via_git(*args[:3], segundo, *args[4:])
+            self.assertEqual(git("rev-parse", volta+"^"), segundo)
+            self.assertEqual(git("rev-parse", volta+"^{tree}"), git("rev-parse", novo+"^{tree}"))
 
     def test_artefato_generico(self):
         from workflows.mirror import branches
@@ -149,3 +153,32 @@ class Publicacao(unittest.TestCase):
             else:
                 self.assertIn(disparar(alvo,CFG,SHA),("disparado","ja-solicitado"))
             self.assertEqual(len(chamadas),int(modo in ("novo","incerto")))
+
+class Destino(unittest.TestCase):
+    def test_padrao(self):
+        from workflows.mirror import resolver_destino
+        for nome in (None, "", " "):
+            for papel in ("admin", "maintain", "write", "read", "triage", "custom"):
+                def conferir(path):
+                    self.assertEqual(path, "/collaborators/jeanCarloEM/permission")
+                    return dict(user=dict(login="JeanCarloEM"), role_name=papel, permission="write")
+                config = dict(CFG, destino=nome)
+                if papel in ("admin", "maintain"):
+                    self.assertEqual(resolver_destino(conferir, config)["destino"], "Publicados/O_P")
+                else:
+                    self.assertRaises(ValueError, resolver_destino, conferir, config)
+
+    def test_explicito(self):
+        from workflows.mirror import resolver_destino
+        self.assertEqual(resolver_destino(self.fail, CFG), CFG)
+        for v in (True, 0, -1, 1, "2"):
+            self.assertRaises(ValueError, resolver_destino, self.fail, dict(CFG, destino_id=v))
+
+    def test_inconclusivo(self):
+        from workflows.mirror import resolver_destino
+        dados = dict(origem="O/P", origem_id=1, destino_id=2)
+        self.assertRaises(ValueError, resolver_destino,
+                          lambda _: dict(user=dict(login="outro"), role_name="admin"), dados)
+        def sem_permissao(_):
+            raise PermissionError()
+        self.assertRaises(PermissionError, resolver_destino, sem_permissao, dados)

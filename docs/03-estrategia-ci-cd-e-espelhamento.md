@@ -11,7 +11,7 @@ Exemplo hipotético por 500 envios, assumindo um minuto faturado de transporte e
 
 ## Crescimento
 
-Provisionar antes do primeiro envio. Se houver demanda por provisionamento no primeiro push, uma fila administrativa separada deve validar cadastro e colisões, consultar o destino e usar [POST /orgs/{org}/repos](https://docs.github.com/en/rest/repos/repos#create-an-organization-repository) com private=true e Administration escrita somente no provisionador. Tratar 404 ambíguo como bloqueio até provar permissão e ausência. Em 422 reler e comparar proprietário, nome, ID e privacidade. Inicializar gh-pages com .nojekyll, proteger branches, configurar Pages, limitar instalação, registrar IDs e repetir o envio. O publicador jamais cria repositórios.
+A criação é exclusivamente manual antes do primeiro envio. O [endpoint de criação estudado](https://docs.github.com/en/rest/repos/repos#create-an-organization-repository) exigiria autoridade administrativa e foi descartado pelo [adendo de escopo](https://github.com/GuinalzID/RCF-transversal/issues/2#issuecomment-8133403158). Não conceder Administration. Em 404, parar e conferir existência e permissão. O operador inicializa gh-pages com .nojekyll, protege branches, configura Pages, limita a instalação, registra os IDs e repete o envio.
 
 Um [workflow reutilizável](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations) privado não é automaticamente acessível entre organizações independentes. Instalar cópia revisada por origem, conferir hashes e atualizar em lote por revisão. Se a política permitir compartilhamento, fixar chamada remota por SHA completo e passar apenas o secret nomeado. Manter o script no chamador fixado e protegido. Não usar secrets herdados.
 
@@ -64,3 +64,25 @@ sequenceDiagram
 O [dispatch](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event) precisa de Actions escrita no destino e workflow na branch padrão. A autorização permite disparar outros workflows, logo restringir o repositório a essa finalidade. A consulta do [modo de Pages](https://docs.github.com/en/rest/pages/pages#get-a-github-pages-site) usa Pages leitura. O [workflow do destino](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) concede pages:write e id-token:write apenas ao job de implantação. Usar ambiente github-pages protegido. Nunca confiar em payload como prova da ponta.
 
 A origem verifica as últimas 100 execuções de dispatch. Se a revisão já está em andamento ou obteve sucesso nessa janela, evita novo disparo. Em timeout de POST consulta novamente e, sem confirmação, interrompe sem repetir a mutação. Execuções simultâneas e evicção da janela não garantem unicidade global. A fila pages e a conferência da branch antes da implantação evitam promoção de revisão superada já conhecida. Verificar no destino a conclusão e a URL antes do aceite. Falha de publicação não desfaz a réplica.
+
+## Destino e integração da governança
+
+```mermaid
+flowchart TD
+  A[Push protegido] --> B{Destino explícito?}
+  B -->|Sim| C[Conferir IDs e privacidade]
+  B -->|Não| D{Mantenedor comprovado?}
+  D -->|Sim| E[Publicados com nome derivado]
+  E --> C
+  D -->|Não ou incerto| F[Interromper antes do envio]
+  C -->|Divergência| F
+  C -->|Confere| G[Replicar e reler pontas]
+  G -->|Divergência| F
+  G -->|Pages autorizado| H[Disparar publish da revisão]
+  F --> I[Corrigir manualmente e reexecutar]
+  I --> A
+```
+
+Por [permissão efetiva do colaborador](https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user), a API mapeia maintain para write no campo permission. Conferir role_name e login com Metadata leitura. Exigir admin ou maintain inclusive por equipe. Papéis personalizados requerem destino explícito. A ausência de destino_id impede a execução nos dois modos.
+
+O [adendo dos hooks](https://github.com/GuinalzID/RCF-transversal/issues/2#issuecomment-8133435144) separa a distribuição da biblioteca do envio do site. O [hook de release](../.ia.rules/hooks/release.js) exige a suíte antes de montar e compara os hashes dos quatro arquivos com o manifesto na verificação. O [pré-requisito](../.ia.rules/hooks/publish.pre.js) impede disparo manual e o [hook de publicação](../.ia.rules/hooks/publish.js) usa o mesmo transporte do executor avulso. A verificação local não movimenta refs. No destino a implantação aceita a revisão exata e usa o ambiente github-pages.

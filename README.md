@@ -38,3 +38,9 @@ O script limita o piloto a 100 arquivos, 1 MB por item, 10 MB no total e um job 
 ## Autoria, repositório e licença
 
 [GuinalzID/mirroring-from-free-to-paid](https://github.com/GuinalzID/mirroring-from-free-to-paid). Autoria no histórico Git. Licença do produto pendente. A governança Axiotrel mantém MPL-2.0 e os componentes conservam seus avisos de origem.
+
+## Destino manual e comandos oficiais
+
+Criar o repositório **manualmente**. Para escolher o hub automaticamente, omitir somente o campo destino do exemplo. A origem precisa comprovar o papel maintain ou admin de jeanCarloEM. O nome será Publicados/Origem_Produto. Informar o ID do repositório existente mesmo nesse caso. Um destino explícito tem prioridade.
+
+Para o [perfil com governança](docs/03-estrategia-ci-cd-e-espelhamento.md), usar os comandos oficiais do Axiotrel. Executar `npm run test:mirror`, `node --test test-hooks.cjs` e `npm run publish -- --check` sem credenciais. O último comando confere a sintaxe do transporte. Para usar o mesmo mecanismo em outra origem governada, integrar os dois hooks publish ao contrato local, preservar extensões existentes e configurar `governanca: true` em with do chamador. Proteger também package.json e a governança. Sem essa opção o workflow é independente do Node. Ambos exigem branch protegida. Usar `npm run release` apenas na distribuição da biblioteca aprovada. O release não implanta o site.

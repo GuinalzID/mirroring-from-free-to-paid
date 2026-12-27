@@ -4,5 +4,5 @@ FT-001|tipo=implementacao_normativa|criado_em=2026-12-27T19:57:59.3720314-03:00|
 2/2 Contrato RCF e critérios de aceite | concluído
 FT-002|tipo=implementacao_codigo|criado_em=2026-12-27T19:57:59.3753751-03:00|status=em andamento|nome=Distribuição estática interorganizacional|objetivo=Avaliar limites e termos, isolar destino, provar concorrência, reexecução e reversão sem divulgar fontes|depende=FT-001|detalhe=.ia.rules/state/fronts/FT-002.ia|origem=https://github.com/GuinalzID/RCF-transversal/issues/2
 1/3 Adoção local com rastreabilidade | concluído
-2/3 Ensaios de integração e falhas | em andamento
-3/3 Homologação, reversão e aceite | pendente
+2/3 Ensaios de integração e falhas | concluído
+3/3 Homologação, reversão e aceite | em andamento

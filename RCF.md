@@ -11,3 +11,7 @@ O piloto coordenado pela issue nº 2 destina-se a [Publicados](https://github.co
 ## Publicação após réplica
 
 O [segundo comentário](https://github.com/GuinalzID/RCF-transversal/issues/2#issuecomment-8133133025) define publicação automática por padrão no perfil Pages. Usar Pages apenas em modo GitHub Actions, independente da branch de distribuição. Disparar publish no destino pela revisão replicada, excluir execuções concorrentes e recusar revisão substituída. A opção booleana publicar=false impede o disparo. Confirmar um envio e uma implantação são estados diferentes. O perfil artefatos nunca aciona Pages.
+
+## Manutenção e distribuição
+
+A [criação manual](https://github.com/GuinalzID/RCF-transversal/issues/2#issuecomment-8133403158) prevalece sobre o estudo de provisionamento. Com destino omitido, usar Publicados somente se jeanCarloEM tiver papel efetivo maintain ou admin na origem. Exigir IDs distintos previamente cadastrados. Manter o destino explícito para os demais. Vincular [release e publish](https://github.com/GuinalzID/RCF-transversal/issues/2#issuecomment-8133435144) aos hooks oficiais sem editar o núcleo instalado. A aprovação de conteúdo, licença, custo e ativação compete aos responsáveis do par manual.

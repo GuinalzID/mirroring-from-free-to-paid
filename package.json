@@ -142,7 +142,8 @@
     "release": "npm run shared:lifecycle:release --",
     "release:publish": "npm run agent:release:publish --",
     "release:trigger": "npm run agent:release:trigger",
-    "test": "npm run agent:test"
+    "test": "npm run agent:test",
+    "test:mirror": "python -B -m unittest -v"
   },
   "agentsGovernance": {
     "schema": 1,
@@ -182,6 +183,26 @@
       "release:trigger": "7f2e16a3a8b363258724b8523a6c5bb057e68728a6e5675a5581281faaa9e238",
       "test": "3bea3479c8caac1aa0541b6a82391e88e26da53e8e60ceaf3d8aca988a09c299"
     },
-    "repositoryProfile": "consumer"
+    "repositoryProfile": "consumer",
+    "release": {
+      "assets": [
+        {
+          "name": "mirror.py",
+          "source": "workflows/mirror.py"
+        },
+        {
+          "name": "mirror-reusable.yml",
+          "source": "workflows/mirror-reusable.yml"
+        },
+        {
+          "name": "push.yml",
+          "source": "workflows/push.yml"
+        },
+        {
+          "name": "publish.yml",
+          "source": "workflows/publish.yml"
+        }
+      ]
+    }
   }
 }

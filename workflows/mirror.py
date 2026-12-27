@@ -117,6 +117,7 @@ def via_git(url, token, branch, pai, arquivos, sha, vigente):
         tree = git("write-tree")
         vigente()
         if tree == git("rev-parse", pai + "^{tree}"):
+            exigir(git("ls-remote", url, ref).split()[0] == pai)
             return pai
         commit = git("commit-tree", tree, "-p", pai, "-m", "docs: " + sha)
         try:
@@ -133,6 +134,21 @@ def branches(config):
     for valor in valores:
         exigir(re.fullmatch("[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}", valor))
     return valores
+
+
+def resolver_destino(origem, config):
+    """Apenas um mantenedor confirmado habilita a convenção. Nunca provisionar."""
+    for chave in ("origem_id", "destino_id"):
+        exigir(type(config[chave]) is int and config[chave] > 0)
+    exigir(config["origem_id"] != config["destino_id"])
+    destino = config.get("destino")
+    if destino is None or (isinstance(destino, str) and not destino.strip()):
+        papel = ler(origem, "/collaborators/jeanCarloEM/permission")
+        exigir(papel["user"]["login"].casefold() == "jeancarloem" and
+               papel["role_name"] in ("maintain", "admin"))
+        destino = "Publicados/" + config["origem"].replace("/", "_")
+    exigir(isinstance(destino, str) and re.fullmatch(r"[\w-]+/[\w-][\w.-]*", destino, re.ASCII))
+    return dict(config, destino=destino)
 
 
 def publicar(origem, destino, config, sha, arquivos, alternativo=None):
@@ -235,6 +251,7 @@ if __name__ == "__main__":
 
     try:
         origem = canal(dados["origem"], env["ORIGIN_TOKEN"])
+        dados = resolver_destino(origem, dados)
         destino = canal(dados["destino"], env["MIRROR_TOKEN"])
         habilitada(dados)
         if dados.get("perfil", "pages") == "pages":
@@ -242,6 +259,8 @@ if __name__ == "__main__":
             exigir(ler(destino, "/pages")["build_type"] == "workflow")
         commit = publicar(origem, destino, dados, env["GITHUB_SHA"],
                           pacote(Path.cwd(), dados.get("perfil", "pages")), recuperar)
+        exigir(ler(destino, "/git/ref/heads/" + branches(dados)[1])["object"]["sha"] == commit)
+        exigir(ler(origem, "/git/ref/heads/" + branches(dados)[0])["object"]["sha"] == env["GITHUB_SHA"])
         print("Réplica confirmada", commit, flush=True)
         print(disparar(destino, dados, commit))
     except (ValueError, KeyError, OSError, IncompleteRead, subprocess.SubprocessError):

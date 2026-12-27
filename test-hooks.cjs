@@ -1,0 +1,19 @@
+// GuinalzID · FT-002 · ensaio sem credenciais, versão ou publicação
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { verifyLifecycle } = require("./.ia.rules/core/runtime/scripts/shared-lifecycle");
+const { productPlan } = require("./.ia.rules/core/runtime/scripts/release-trigger-policy");
+const { runReleaseHook } = require("./.ia.rules/scenarios/release/scripts/release-hooks");
+const pkg = require("./package.json");
+
+test("release verifica todos os hashes da declaração oficial", () => {
+  verifyLifecycle(__dirname, "release");
+  const { files } = productPlan(__dirname, pkg.version, pkg.agentsGovernance.release);
+  assert.equal(files.length, 4);
+  assert.equal(runReleaseHook("verify", { assets: files }).executed, true);
+  assert.throws(() => runReleaseHook("verify", { assets: files.slice(1) }), /Integridade/);
+});
+test("publish bloqueia parâmetros estranhos antes do transporte", () => {
+  verifyLifecycle(__dirname, "publish");
+  assert.throws(() => require("./.ia.rules/hooks/publish")({args: ["--force"]}), /protegido/);
+});
