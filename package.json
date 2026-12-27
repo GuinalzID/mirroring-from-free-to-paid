@@ -1,0 +1,14 @@
+{
+  "name": "guinalzid-mirroring-from-free-to-paid",
+  "version": "0.1.0-dev.1",
+  "private": true,
+  "license": "UNLICENSED",
+  "repository": {
+    "url": "git+https://github.com/GuinalzID/mirroring-from-free-to-paid.git",
+    "type": "git"
+  },
+  "agentsUpstream": {
+    "upstreamRepository": "Axiotrel/governance",
+    "schema": 1
+  }
+}
