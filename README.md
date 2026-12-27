@@ -12,12 +12,16 @@ Piloto para mantenedores de organizações distintas que publicam documentação
 
 A ferramenta aceita organizações e projetos distintos sem edição do motor. Para usar uma árvore de distribuição privada, em vez do perfil padrão de Pages, definir também "perfil" como "artefatos", "branch_origem" e "branch_destino" no JSON. Usar nomes simples de branch, registrar os mesmos nomes no chamador e manter o manifesto apontando para arquivos de dist/ nesse perfil. O destino aceita nome independente e deve ficar isolado de Pages e execução de código. Nunca enviar segredos. Limites de volume e revisão permanecem. Falha transitória da API aciona a [reconciliação e rota Git](docs/03-estrategia-ci-cd-e-espelhamento.md).
 
+## Publicação configurável
+
+No perfil pages o campo booleano publicar é verdadeiro por padrão. Após confirmar a réplica, o emissor aciona publish.yml no destino. Para somente copiar, acrescentar `"publicar": false` em destino.json e retirar Actions escrita. O modo de Pages deve permanecer GitHub Actions. O perfil artefatos dispensa Pages e rejeita publicação. Validar configuração antes de instalar e manter o repositório sem outros workflows despacháveis pelo token. O piloto continua inativo nesta árvore.
+
 ## Ensaio
 
 Executar `python -B -m unittest -v` com Python 3.12 ou superior. O teste usa diretório temporário e API simulada. Antes do piloto confirmar direitos de publicação, custo e titularidade.
 
-1. Criar no hub [Publicados](https://github.com/Publicados) um repositório privado independente para cada origem, com branch gh-pages inicializada contendo apenas .nojekyll vazio. Configurar Pages na raiz dessa branch. Restringir os demais escritores. O destino não deve ter workflows acionados pelo envio.
-2. Na origem privada, configurar MIRROR_TOKEN como secret de repositório para um único destino. Substituir os exemplos de `.github/guinalzid/destino.json` pelos nomes e IDs reais obtidos de GET /repos/{owner}/{repo}.
+1. Criar no hub [Publicados](https://github.com/Publicados) um repositório privado independente para cada origem, com branch gh-pages inicializada contendo apenas .nojekyll vazio. Configurar Pages com origem GitHub Actions. Instalar [publish.yml](workflows/publish.yml) em .github/workflows/ na branch padrão protegida do destino e definir a variável MIRROR_BRANCH como gh-pages. Restringir os demais escritores. Não configurar publicação automática por push no destino.
+2. Na origem privada, configurar MIRROR_TOKEN como secret de repositório para um único destino. No perfil Pages usar Contents escrita e Pages leitura. Com publicação habilitada acrescentar Actions escrita apenas no repositório isolado. Substituir os exemplos de `.github/guinalzid/destino.json` pelos nomes e IDs reais obtidos de GET /repos/{owner}/{repo}.
 
 ```json
 {"origem":"Origem/Produto","origem_id":123,"destino":"Publicados/Origem_Produto","destino_id":456}

@@ -1,0 +1,67 @@
+# GuinalzID/mirroring-from-free-to-paid · FT-002 · RCF.md · licença pendente
+name: Publicar réplica no Pages
+run-name: publish-${{ inputs.revisao }}
+on:
+  workflow_dispatch:
+    inputs:
+      revisao:
+        type: string
+        required: true
+      branch:
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  conferir:
+    if: github.ref_name == github.event.repository.default_branch && github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # A variável de destino deve identificar a única branch publicável.
+      - name: Verificar ponta e revisão permitida
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ inputs.branch }}
+          APROVADA: ${{ vars.MIRROR_BRANCH }}
+          SHA: ${{ inputs.revisao }}
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[a-f0-9]{40}$ && "$BRANCH" =~ ^[a-zA-Z0-9_-]+$ ]]
+          [[ "$BRANCH" == "$APROVADA" && "$BRANCH" != "$GITHUB_REF_NAME" ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" --jq .object.sha)" = "$SHA"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.revisao }}
+          persist-credentials: false
+          path: site
+      - name: Exigir distribuição estática sem links
+        run: |
+          test -f site/index.html
+          test -z "$(find site -type l -print -quit)"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+  publicar:
+    needs: conferir
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Recusar implantação superada durante a aprovação
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ inputs.branch }}
+          SHA: ${{ inputs.revisao }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" --jq .object.sha)" = "$SHA"
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

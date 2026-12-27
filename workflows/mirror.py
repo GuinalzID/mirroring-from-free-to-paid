@@ -37,7 +37,7 @@ def canal(repo, token):
                        "Content-Type": "application/json", "User-Agent": "guinalzid-mirror/1"},
                       method=metodo)
         with abrir.open(req, timeout=20) as resp:
-            return json.loads(resp.read(3_000_000))
+            return {} if resp.status == 204 else json.loads(resp.read(3_000_000))
     return api
 
 
@@ -144,6 +144,8 @@ def publicar(origem, destino, config, sha, arquivos, alternativo=None):
     def conferir():
         for api, lado in [(origem, "origem"), (destino, "destino")]:
             repo = ler(api, "")
+            if lado == "destino":
+                exigir(repo.get("default_branch") != saida)
             exigir(repo["full_name"] == config[lado] and repo["private"] is True
                    and repo["id"] == config[lado + "_id"] and not repo["fork"] and not repo["archived"])
         exigir(config["origem_id"] != config["destino_id"])
@@ -186,6 +188,42 @@ def publicar(origem, destino, config, sha, arquivos, alternativo=None):
         return alternativo(saida, pai, arquivos, sha, vigente)
 
 
+def habilitada(config):
+    pages = config.get("perfil", "pages") == "pages"
+    publicar_site = config.get("publicar", pages)
+    exigir(type(publicar_site) is bool and (pages or not publicar_site))
+    return publicar_site
+
+
+def disparar(destino, config, revisao):
+    """Reconciliar pelo identificador de execução. Nunca repetir um POST ambíguo."""
+    if not habilitada(config):
+        return "somente-replica"
+    repo = ler(destino, "")
+    branch = branches(config)[1]
+    exigir(repo["id"] == config["destino_id"] and repo["full_name"] == config["destino"]
+           and repo["private"] is True and branch != repo["default_branch"])
+    exigir(ler(destino, "/pages")["build_type"] == "workflow")
+    path = "/actions/workflows/publish.yml"
+
+    def localizado():
+        runs = ler(destino, path + "/runs?event=workflow_dispatch&per_page=100")["workflow_runs"]
+        return any(r["display_title"] == "publish-" + revisao and
+                   (r["status"] != "completed" or r.get("conclusion") == "success") for r in runs)
+
+    exigir(ler(destino, "/git/ref/heads/" + branch)["object"]["sha"] == revisao)
+    if localizado():
+        return "ja-solicitado"
+    try:
+        destino(path + "/dispatches", {"ref": repo["default_branch"],
+                                      "inputs": {"revisao": revisao, "branch": branch}}, "POST")
+    except (OSError, IncompleteRead) as erro:
+        if not transitoria(erro) or not localizado():
+            raise
+        return "ja-solicitado"
+    return "disparado"
+
+
 if __name__ == "__main__":
     env = os.environ
     dados = json.loads(Path(".github/guinalzid/destino.json").read_bytes(), object_pairs_hook=unicos)
@@ -196,7 +234,15 @@ if __name__ == "__main__":
         return via_git("https://github.com/" + dados["destino"] + ".git", env["MIRROR_TOKEN"], *args)
 
     try:
-        print(publicar(canal(dados["origem"], env["ORIGIN_TOKEN"]), canal(dados["destino"], env["MIRROR_TOKEN"]),
-                       dados, env["GITHUB_SHA"], pacote(Path.cwd(), dados.get("perfil", "pages")), recuperar))
+        origem = canal(dados["origem"], env["ORIGIN_TOKEN"])
+        destino = canal(dados["destino"], env["MIRROR_TOKEN"])
+        habilitada(dados)
+        if dados.get("perfil", "pages") == "pages":
+            # Impedir publicação implícita por branch, mesmo com publicar=false.
+            exigir(ler(destino, "/pages")["build_type"] == "workflow")
+        commit = publicar(origem, destino, dados, env["GITHUB_SHA"],
+                          pacote(Path.cwd(), dados.get("perfil", "pages")), recuperar)
+        print("Réplica confirmada", commit, flush=True)
+        print(disparar(destino, dados, commit))
     except (ValueError, KeyError, OSError, IncompleteRead, subprocess.SubprocessError):
-        raise SystemExit("Envio não confirmado. Conferir ponta, permissão e manifesto antes de retomar.") from None
+        raise SystemExit("Operação incompleta. Conferir ponta, permissões e estado do Pages antes de retomar.") from None

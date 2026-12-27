@@ -115,3 +115,37 @@ class Recuperacao(unittest.TestCase):
             self.assertRaises(ValueError, pacote, path)
             self.assertEqual(branches({"branch_origem":"dev","branch_destino":"espelho"}), ("dev","espelho"))
             self.assertRaises(ValueError, branches, {"branch_destino":"../refs"})
+
+class Publicacao(unittest.TestCase):
+    def test_desligada(self):
+        from workflows.mirror import disparar
+        self.assertEqual(disparar(self.fail,dict(CFG,publicar=False),SHA),"somente-replica")
+        self.assertEqual(disparar(self.fail,dict(CFG,perfil="artefatos"),SHA),"somente-replica")
+        self.assertRaises(ValueError, disparar, self.fail, dict(CFG,publicar="false"),SHA)
+        self.assertRaises(ValueError, disparar, self.fail, dict(CFG,perfil="artefatos",publicar=True),SHA)
+
+    def test_disparo(self):
+        from workflows.mirror import disparar
+        for modo in ("novo","repetido","incerto","superado"):
+            chamadas=[]
+            def alvo(path,corpo=None,metodo=None):
+                if not path:
+                    return dict(id=2,full_name="D/O_P",private=True,default_branch="main")
+                if path=="/pages":
+                    return {"build_type":"workflow"}
+                if path.startswith("/git/ref/"):
+                    return {"object":{"sha":"antigo" if modo=="superado" else SHA}}
+                if "/runs?" in path:
+                    runs=[dict(display_title="publish-"+SHA,status="queued")] if modo=="repetido" or chamadas else []
+                    return {"workflow_runs":runs}
+                self.assertEqual(path,"/actions/workflows/publish.yml/dispatches")
+                self.assertEqual(corpo["inputs"],dict(revisao=SHA,branch="gh-pages"))
+                chamadas.append(corpo)
+                if modo=="incerto":
+                    raise TimeoutError()
+                return {}
+            if modo=="superado":
+                self.assertRaises(ValueError,disparar,alvo,CFG,SHA)
+            else:
+                self.assertIn(disparar(alvo,CFG,SHA),("disparado","ja-solicitado"))
+            self.assertEqual(len(chamadas),int(modo in ("novo","incerto")))

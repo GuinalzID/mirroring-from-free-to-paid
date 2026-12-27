@@ -41,3 +41,26 @@ flowchart TD
 O [transporte](../workflows/mirror.py) repete apenas leituras transitórias com intervalos de 1 s e 2 s. Se uma escrita expirar, confere o estado antes de decidir. O segundo método inicializa Git vazio temporário, busca a ponta esperada, cria blobs e árvore a partir dos mesmos bytes, evita commit sem diferença e usa [push de avanço rápido](https://git-scm.com/docs/git-push). Em resposta perdida confere com [ls-remote](https://git-scm.com/docs/git-ls-remote). Nunca transfere o histórico da origem. O erro final não imprime credenciais. Se não for possível comprovar a identidade, a privacidade ou a ponta, nenhuma alternativa de escrita é segura. A agenda de reexecução continua sob controle do operador.
 
 O perfil artefatos exige ramo dedicado e destino privado sem automação de execução nem Pages. Não aceita caminhos ocultos, links ou arquivos fora do manifesto. A aprovação deve cobrir a distribuição inteira, pois arquivos omitidos saem da próxima árvore. A recuperação de versões prévias é feita por novo commit revisado.
+
+## Publicar com controle explícito
+
+```mermaid
+sequenceDiagram
+  participant O as Origem
+  participant D as Destino
+  participant P as Pages
+  O->>D: Confirmar árvore e revisão
+  alt Somente réplica
+    O->>O: Encerrar sem dispatch
+  else Pages habilitado
+    O->>D: Conferir modo workflow e execuções recentes
+    O->>D: Disparar publish.yml para revisão confirmada
+    D->>D: Conferir branch permitida, ponta e artefato
+    D->>P: Implantar com permissões do destino
+    P-->>D: Resultado da implantação
+  end
+```
+
+O [dispatch](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event) precisa de Actions escrita no destino e workflow na branch padrão. A autorização permite disparar outros workflows, logo restringir o repositório a essa finalidade. A consulta do [modo de Pages](https://docs.github.com/en/rest/pages/pages#get-a-github-pages-site) usa Pages leitura. O [workflow do destino](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) concede pages:write e id-token:write apenas ao job de implantação. Usar ambiente github-pages protegido. Nunca confiar em payload como prova da ponta.
+
+A origem verifica as últimas 100 execuções de dispatch. Se a revisão já está em andamento ou obteve sucesso nessa janela, evita novo disparo. Em timeout de POST consulta novamente e, sem confirmação, interrompe sem repetir a mutação. Execuções simultâneas e evicção da janela não garantem unicidade global. A fila pages e a conferência da branch antes da implantação evitam promoção de revisão superada já conhecida. Verificar no destino a conclusão e a URL antes do aceite. Falha de publicação não desfaz a réplica.
