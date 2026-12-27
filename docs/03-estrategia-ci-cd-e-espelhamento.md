@@ -20,3 +20,24 @@ Um [workflow reutilizável](https://docs.github.com/en/actions/reference/workflo
 A [concorrência](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) serializa por origem sem interromper o job em andamento. A fila pode substituir envios intermediários e não garante ordem. A unidade é o estado mais recente de main. Se todas as revisões precisarem ser publicadas individualmente, exigir fila durável antes de ativar. Comparar a ponta da origem antes de mover a ref, criar [árvore integral](https://docs.github.com/en/rest/git/trees) sem base para retirar arquivos obsoletos, [commit](https://docs.github.com/en/rest/git/commits) com pai atual e [atualização sem force](https://docs.github.com/en/rest/git/refs). Sem alterações, não criar novo commit. Nunca executar git push --mirror ou --force.
 
 Em timeout, 409, 422 ou limite, reler ponta e estado de Pages antes de reexecutar a revisão atual. Blobs ou commits órfãos não constituem publicação. Verificar URL, TLS, conteúdo esperado e ausência de arquivos retirados. Se o Pages falhar após mover a ref, suspender o fluxo, reapresentar o último manifesto aprovado com os arquivos correspondentes em novo commit de origem, verificar nova publicação e só então liberar a fila. Registrar revisão, ID do run, duração, bytes, destino e resultado sem tokens. Falha repetida exige intervenção. A prova de ponta não substitui teste HTTP do site.
+
+## Recuperação em duas rotas
+
+```mermaid
+flowchart TD
+  A["Git Data API"] --> B{"Avanço confirmado?"}
+  B -->|Sim| E["Verificar entrega"]
+  B -->|Erro transitório| C["Reler origem, privacidade, IDs e destino"]
+  C --> D{"Ponta do destino"}
+  D -->|Commit pretendido| E
+  D -->|Pai original| F["Git HTTPS sem checkout nem força"]
+  D -->|Outra| G["Interromper e reconciliar"]
+  F --> H{"Push ou leitura confirma?"}
+  H -->|Sim| E
+  H -->|Não| G
+  B -->|Recusa ou falha definitiva| G
+```
+
+O [transporte](../workflows/mirror.py) repete apenas leituras transitórias com intervalos de 1 s e 2 s. Se uma escrita expirar, confere o estado antes de decidir. O segundo método inicializa Git vazio temporário, busca a ponta esperada, cria blobs e árvore a partir dos mesmos bytes, evita commit sem diferença e usa [push de avanço rápido](https://git-scm.com/docs/git-push). Em resposta perdida confere com [ls-remote](https://git-scm.com/docs/git-ls-remote). Nunca transfere o histórico da origem. O erro final não imprime credenciais. Se não for possível comprovar a identidade, a privacidade ou a ponta, nenhuma alternativa de escrita é segura. A agenda de reexecução continua sob controle do operador.
+
+O perfil artefatos exige ramo dedicado e destino privado sem automação de execução nem Pages. Não aceita caminhos ocultos, links ou arquivos fora do manifesto. A aprovação deve cobrir a distribuição inteira, pois arquivos omitidos saem da próxima árvore. A recuperação de versões prévias é feita por novo commit revisado.

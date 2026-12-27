@@ -8,6 +8,10 @@ Piloto para mantenedores de organizações distintas que publicam documentação
 
 **ADR 1** · Enviar árvore positiva pela Git Data API. **ADR 2** · Isolar credenciais e provisionamento por destino. **ADR 3** · Recusar força na atualização e manter histórico independente.
 
+## Outros repositórios e recuperação
+
+A ferramenta aceita organizações e projetos distintos sem edição do motor. Para usar uma árvore de distribuição privada, em vez do perfil padrão de Pages, definir também "perfil" como "artefatos", "branch_origem" e "branch_destino" no JSON. Usar nomes simples de branch, registrar os mesmos nomes no chamador e manter o manifesto apontando para arquivos de dist/ nesse perfil. O destino aceita nome independente e deve ficar isolado de Pages e execução de código. Nunca enviar segredos. Limites de volume e revisão permanecem. Falha transitória da API aciona a [reconciliação e rota Git](docs/03-estrategia-ci-cd-e-espelhamento.md).
+
 ## Ensaio
 
 Executar `python -B -m unittest -v` com Python 3.12 ou superior. O teste usa diretório temporário e API simulada. Antes do piloto confirmar direitos de publicação, custo e titularidade.

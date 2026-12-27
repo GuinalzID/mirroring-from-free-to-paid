@@ -8,5 +8,7 @@ permissions:
 jobs:
   documentacao:
     uses: ./.github/workflows/mirror-reusable.yml
+    with:
+      branch_origem: main
     secrets:
       MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}

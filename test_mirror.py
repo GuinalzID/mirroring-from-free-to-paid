@@ -59,3 +59,59 @@ class Teste(unittest.TestCase):
     def test_corrida(self): self.assertRaises(ValueError, self.executar, alterado=True)
     def test_privacidade(self): self.assertRaises(ValueError, self.executar, publico=True)
     def test_rede(self): self.assertRaises(TimeoutError, self.executar, falha=True)
+
+class Recuperacao(unittest.TestCase):
+    def test_reconciliar(self):
+        for ponta in ("pai","novo","terceiro"):
+            refs = iter(["pai",ponta])
+            def fonte(p):
+                if p:
+                    return {"object":{"sha":SHA}}
+                return dict(full_name="O/P",private=True,id=1,fork=False,archived=False)
+            def alvo(p,body=None,metodo=None):
+                if not p:
+                    return dict(full_name="D/O_P",private=True,id=2,fork=False,archived=False)
+                if p.startswith("/git/ref/"):
+                    return {"object":{"sha":next(refs)}}
+                if p.startswith("/git/commits/"):
+                    return {"tree":{"sha":"anterior"}}
+                if metodo=="PATCH":
+                    raise TimeoutError()
+                return {"sha":"novo"}
+            def alternativo(*args):
+                self.assertEqual(ponta,"pai")
+                return "via-git"
+            args=(fonte,alvo,CFG,SHA,{"index.html":b"a"},alternativo)
+            if ponta=="terceiro":
+                self.assertRaises(ValueError,publicar,*args)
+            else:
+                self.assertEqual(publicar(*args),"novo" if ponta=="novo" else "via-git")
+
+    def test_git_local(self):
+        from workflows.mirror import via_git
+        from subprocess import check_output
+        with TemporaryDirectory() as tmp:
+            def git(*args):
+                return check_output(["git",*args],cwd=tmp).decode().strip()
+            git("init","-q","-b","publicacao")
+            git("-c","user.name=Teste","-c","user.email=teste@example.org","commit","-qm","inicio","--allow-empty")
+            pai=git("rev-parse","HEAD")
+            git("switch","-qc","outra")
+            args=(tmp,None,"publicacao",pai,{"lib/a.txt":b"abc"},SHA,lambda:None)
+            novo=via_git(*args)
+            self.assertEqual(git("show","publicacao:lib/a.txt"),"abc")
+            self.assertEqual(git("rev-parse","publicacao^"),pai)
+            self.assertRaises(ValueError,via_git,*args)
+            self.assertEqual(via_git(*args[:3],novo,*args[4:]),novo)
+
+    def test_artefato_generico(self):
+        from workflows.mirror import branches
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            (path/"dist").mkdir()
+            (path/"dist/dados.csv").write_bytes(b"a,b")
+            (path/"mirror.json").write_text(json.dumps({"dados.csv": hashlib.sha256(b"a,b").hexdigest()}))
+            self.assertEqual(pacote(path, "artefatos"), {"dados.csv": b"a,b"})
+            self.assertRaises(ValueError, pacote, path)
+            self.assertEqual(branches({"branch_origem":"dev","branch_destino":"espelho"}), ("dev","espelho"))
+            self.assertRaises(ValueError, branches, {"branch_destino":"../refs"})
