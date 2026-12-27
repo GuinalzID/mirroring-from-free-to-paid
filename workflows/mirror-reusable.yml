@@ -34,10 +34,10 @@ jobs:
         env:
           ORIGIN_TOKEN: ${{ github.token }}
           MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+          MIRROR_OPERATORS: ${{ vars.MIRROR_OPERATORS }}
           GOVERNANCA: ${{ inputs.governanca }}
         run: |
           set -euo pipefail
-          test "$GITHUB_REF_PROTECTED" = true
           if [[ "$GOVERNANCA" = true ]]; then
             npm run publish
           else

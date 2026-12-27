@@ -136,6 +136,19 @@ def branches(config):
     return valores
 
 
+def verificar_push(env, config):
+    """Sem proteção nativa, o administrador deve restringir todos os escritores."""
+    exigir(env["GITHUB_EVENT_NAME"] == "push" and env["GITHUB_REF"] == "refs/heads/" + branches(config)[0])
+    exigir(env["GITHUB_REPOSITORY"] == config["origem"])
+    if env.get("GITHUB_REF_PROTECTED") == "true":
+        return
+    operadores = env.get("MIRROR_OPERATORS", "")
+    exigir(env.get("GITHUB_REF_PROTECTED") == "false" and
+           re.fullmatch(r"[1-9][0-9]*(?:,[1-9][0-9]*)*", operadores) and
+           env["GITHUB_ACTOR_ID"] in operadores.split(",") and
+           env["GITHUB_TRIGGERING_ACTOR"] == env["GITHUB_ACTOR"])
+
+
 def resolver_destino(origem, config):
     """Apenas um mantenedor confirmado habilita a convenção. Nunca provisionar."""
     for chave in ("origem_id", "destino_id"):
@@ -243,8 +256,7 @@ def disparar(destino, config, revisao):
 if __name__ == "__main__":
     env = os.environ
     dados = json.loads(Path(".github/guinalzid/destino.json").read_bytes(), object_pairs_hook=unicos)
-    exigir(env["GITHUB_EVENT_NAME"] == "push" and env["GITHUB_REF"] == "refs/heads/" + branches(dados)[0])
-    exigir(env["GITHUB_REPOSITORY"] == dados["origem"])
+    verificar_push(env, dados)
 
     def recuperar(*args):
         return via_git("https://github.com/" + dados["destino"] + ".git", env["MIRROR_TOKEN"], *args)

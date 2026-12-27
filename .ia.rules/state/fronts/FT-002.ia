@@ -3,4 +3,4 @@ FT-002|tipo=implementacao_codigo|criado_em=2026-12-27T19:57:59.3753751-03:00|sta
 2/3 Ensaios de integração e falhas | concluído
 3/3 Homologação, reversão e aceite | em andamento
 
-14 testes Python, reversão por avanço e dois testes de hooks. Três workflows verificados. Aguardar par criado manualmente, aprovação operacional e implantação real conforme mirroring-from-free-to-paid#1.
+15 testes Python, reversão por avanço e dois testes de hooks. Três workflows verificados. Aguardar par criado manualmente, aprovação operacional e implantação real conforme mirroring-from-free-to-paid#1.

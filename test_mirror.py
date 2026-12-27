@@ -182,3 +182,18 @@ class Destino(unittest.TestCase):
         def sem_permissao(_):
             raise PermissionError()
         self.assertRaises(PermissionError, resolver_destino, sem_permissao, dados)
+
+class Origem(unittest.TestCase):
+    def test_operadores(self):
+        from workflows.mirror import verificar_push
+        env = dict(GITHUB_REF="refs/heads/main", GITHUB_REPOSITORY="O/P",
+                   GITHUB_EVENT_NAME="push", GITHUB_REF_PROTECTED="false",
+                   GITHUB_ACTOR_ID="15", GITHUB_ACTOR="op", GITHUB_TRIGGERING_ACTOR="op")
+        self.assertRaises(ValueError, verificar_push, env, CFG)
+        verificar_push(dict(env, GITHUB_REF_PROTECTED="true"), CFG)
+        env["MIRROR_OPERATORS"] = "23,15"
+        verificar_push(env, CFG)
+        for k, valor in (("GITHUB_TRIGGERING_ACTOR","outra"), ("GITHUB_ACTOR_ID","5"),
+                         ("GITHUB_REF","refs/heads/dev"), ("MIRROR_OPERATORS","15,"),
+                         ("GITHUB_EVENT_NAME","pull_request")):
+            self.assertRaises(ValueError, verificar_push, dict(env, **{k: valor}), CFG)

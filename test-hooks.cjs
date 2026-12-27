@@ -15,5 +15,5 @@ test("release verifica todos os hashes da declaração oficial", () => {
 });
 test("publish bloqueia parâmetros estranhos antes do transporte", () => {
   verifyLifecycle(__dirname, "publish");
-  assert.throws(() => require("./.ia.rules/hooks/publish")({args: ["--force"]}), /protegido/);
+  assert.throws(() => require("./.ia.rules/hooks/publish")({args: ["--force"]}), /autorizado/);
 });
