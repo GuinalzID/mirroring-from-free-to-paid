@@ -268,3 +268,10 @@
 /.ia.rules/agents-update.lock.json
 /agents-governance-backups/
 # END agents-governance managed
+
+/node_modules/
+/dist/
+!/.ia.rules/continue.ia
+!/.ia.rules/state/
+!/.ia.rules/state/fronts/
+!/.ia.rules/state/fronts/FT-*.ia
