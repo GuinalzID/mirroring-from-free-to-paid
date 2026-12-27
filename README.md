@@ -12,11 +12,11 @@ Piloto para mantenedores de organizações distintas que publicam documentação
 
 Executar `python -B -m unittest -v` com Python 3.12 ou superior. O teste usa diretório temporário e API simulada. Antes do piloto confirmar direitos de publicação, custo e titularidade.
 
-1. Criar no hub um repositório privado independente para cada origem, com branch gh-pages inicializada contendo apenas .nojekyll vazio. Configurar Pages na raiz dessa branch. Restringir os demais escritores. O destino não deve ter workflows acionados pelo envio.
+1. Criar no hub [Publicados](https://github.com/Publicados) um repositório privado independente para cada origem, com branch gh-pages inicializada contendo apenas .nojekyll vazio. Configurar Pages na raiz dessa branch. Restringir os demais escritores. O destino não deve ter workflows acionados pelo envio.
 2. Na origem privada, configurar MIRROR_TOKEN como secret de repositório para um único destino. Substituir os exemplos de `.github/guinalzid/destino.json` pelos nomes e IDs reais obtidos de GET /repos/{owner}/{repo}.
 
 ```json
-{"origem":"Origem/Produto","origem_id":123,"destino":"Hub/Origem_Produto","destino_id":456}
+{"origem":"Origem/Produto","origem_id":123,"destino":"Publicados/Origem_Produto","destino_id":456}
 ```
 
 3. Versionar site/index.html e os demais arquivos revisados sob site/. Gerar mirror.json na raiz com caminhos relativos e SHA-256 de cada arquivo em hexadecimal. Para o menor exemplo, executar `python -c "import json,hashlib,pathlib; print(json.dumps({'index.html':hashlib.sha256(pathlib.Path('site/index.html').read_bytes()).hexdigest()}))"` e salvar o JSON em UTF-8. Usar LF estável. Nunca autorizar automaticamente toda a pasta.
