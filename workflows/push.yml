@@ -1,0 +1,12 @@
+# GuinalzID/mirroring-from-free-to-paid · FT-002 · RCF.md · licença pendente
+name: Enviar revisão da documentação
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  documentacao:
+    uses: ./.github/workflows/mirror-reusable.yml
+    secrets:
+      MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
