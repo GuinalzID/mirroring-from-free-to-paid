@@ -1,3 +1,3 @@
-FT-001|tipo=implementacao_normativa|criado_em=2026-12-27T19:57:59.3720314-03:00|status=em andamento|nome=Distribuição estática interorganizacional|objetivo=Avaliar limites e termos, isolar destino, provar concorrência, reexecução e reversão sem divulgar fontes|depende=RCF-2|detalhe=.ia.rules/state/fronts/FT-001.ia|origem=https://github.com/GuinalzID/RCF-transversal/issues/2
-1/2 Reconciliação das origens e decisões | em andamento
-2/2 Contrato RCF e critérios de aceite | pendente
+FT-001|tipo=implementacao_normativa|criado_em=2026-12-27T19:57:59.3720314-03:00|status=pendente de validação|nome=Distribuição estática interorganizacional|objetivo=Avaliar limites e termos, isolar destino, provar concorrência, reexecução e reversão sem divulgar fontes|depende=RCF-2|detalhe=.ia.rules/state/fronts/FT-001.ia|origem=https://github.com/GuinalzID/RCF-transversal/issues/2
+1/2 Reconciliação das origens e decisões | concluído
+2/2 Contrato RCF e critérios de aceite | concluído

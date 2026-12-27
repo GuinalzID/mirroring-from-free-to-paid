@@ -1,0 +1,32 @@
+# Espelhamento de documentação no GitHub Pages
+
+Piloto para mantenedores de organizações distintas que publicam documentação própria. A origem mantém a gestão. O hub recebe somente arquivos públicos aprovados.
+
+1. [Viabilidade, custos e termos](docs/01-analise-viabilidade-e-tos.md) fundamentam a decisão de restringir a finalidade.
+2. [Arquitetura e segurança](docs/02-arquitetura-e-seguranca.md) comparam PAT e App e mapeiam incidentes.
+3. [Entrega e reversão](docs/03-estrategia-ci-cd-e-espelhamento.md) descrevem provisionamento, concorrência e recuperação.
+
+**ADR 1** · Enviar árvore positiva pela Git Data API. **ADR 2** · Isolar credenciais e provisionamento por destino. **ADR 3** · Recusar força na atualização e manter histórico independente.
+
+## Ensaio
+
+Executar `python -B -m unittest -v` com Python 3.12 ou superior. O teste usa diretório temporário e API simulada. Antes do piloto confirmar direitos de publicação, custo e titularidade.
+
+1. Criar no hub um repositório privado independente para cada origem, com branch gh-pages inicializada contendo apenas .nojekyll vazio. Configurar Pages na raiz dessa branch. Restringir os demais escritores. O destino não deve ter workflows acionados pelo envio.
+2. Na origem privada, configurar MIRROR_TOKEN como secret de repositório para um único destino. Substituir os exemplos de `.github/guinalzid/destino.json` pelos nomes e IDs reais obtidos de GET /repos/{owner}/{repo}.
+
+```json
+{"origem":"Origem/Produto","origem_id":123,"destino":"Hub/Origem_Produto","destino_id":456}
+```
+
+3. Versionar site/index.html e os demais arquivos revisados sob site/. Gerar mirror.json na raiz com caminhos relativos e SHA-256 de cada arquivo em hexadecimal. Para o menor exemplo, executar `python -c "import json,hashlib,pathlib; print(json.dumps({'index.html':hashlib.sha256(pathlib.Path('site/index.html').read_bytes()).hexdigest()}))"` e salvar o JSON em UTF-8. Usar LF estável. Nunca autorizar automaticamente toda a pasta.
+4. Instalar [mirror.py](workflows/mirror.py) em .github/guinalzid/ e os arquivos [reutilizável](workflows/mirror-reusable.yml) e [chamador](workflows/push.yml) em .github/workflows/ com os nomes fornecidos. Conferir hashes, impedir colisões e proteger esses caminhos, site/, mirror.json e main. Um push em main passa a acionar a publicação.
+5. Testar ponta desatualizada, token revogado, exclusão de arquivo, envio repetido e reversão. Confirmar conteúdo servido e status do Pages antes de registrar aceite. Para suspender, desabilitar o chamador e revogar o token.
+
+O script limita o piloto a 100 arquivos, 1 MB por item, 10 MB no total e um job de dez minutos. CNAME e conteúdo dinâmico ficam fora. Uma ref atualizada não comprova publicação HTTP.
+
+[Governança](AGENTS.md) · [Contrato](RCF.md) · [Frentes](handoff.md)
+
+## Autoria, repositório e licença
+
+[GuinalzID/mirroring-from-free-to-paid](https://github.com/GuinalzID/mirroring-from-free-to-paid). Autoria no histórico Git. Licença do produto pendente. A governança Axiotrel mantém MPL-2.0 e os componentes conservam seus avisos de origem.
