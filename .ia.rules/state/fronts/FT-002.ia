@@ -4,3 +4,8 @@ FT-002|tipo=implementacao_codigo|criado_em=2026-12-27T19:57:59.3753751-03:00|sta
 3/3 Homologação, reversão e aceite | em andamento
 
 15 testes Python, reversão por avanço e dois testes de hooks. Três workflows verificados. Aguardar par criado manualmente, aprovação operacional e implantação real conforme mirroring-from-free-to-paid#1.
+
+REQ-004 · retomada de 3/3 · validação técnica do contrato existente
+1/3 Conferir inventário, visibilidade, configuração, operadores e HTTP antes de escrever. Nenhum destino elegível inicialmente.
+2/3 Validar artefato real da execução e transporte Git em ambiente isolado, inspecionar seleção, repetir e restaurar. Vincular #2 às FT-003 e FT-004.
+3/3 Condicionar ativação ao par manual de documentação com permissão exclusiva, custo, licença, conteúdo e responsáveis aprovados. Confirmar publicação pública e retorno, preservar a última versão e aplicar decisão de fechamento individual a #1 e #3.
