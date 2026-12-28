@@ -210,6 +210,36 @@
       "sentenceSha256": "2b9e1be76b307ccec9f5ac2d3eb501ca53c6336de13cffc36c12152cd89e0919",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "instalar.py",
+        "test_preservacao.py",
+        "workflows/mirror.py"
+      ],
+      "commit": "",
+      "ft": "FT-012",
+      "id": "8ed005e198ce843ae10ceaea",
+      "line": 69,
+      "rcf": "RCF.md",
+      "sentenceSha256": "69b0239230b4fceb2f20998448dd612ff9ed8a5f78c119fb4dc564e6105894c0",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "instalar.py",
+        "test_preservacao.py",
+        "workflows/mirror.py"
+      ],
+      "commit": "",
+      "ft": "FT-012",
+      "id": "241feec186a7ae1fa9ff4564",
+      "line": 71,
+      "rcf": "RCF.md",
+      "sentenceSha256": "0b27c1ec845cdfd00b9ed8dc931e8974a6c36b2f6fcc3749d93feb23d7738064",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }

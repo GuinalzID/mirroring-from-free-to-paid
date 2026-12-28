@@ -1,2 +1,2 @@
-FT-011|tipo=implementacao_normativa|criado_em=2026-12-28T20:29:29.4450236-03:00|status=em andamento|nome=Preservação dos dados|objetivo=Restringir a atualização de árvores e a remoção de itens|depende=FT-009|detalhe=.ia.rules/state/fronts/FT-011.ia|origem=REQ-009
-1/1 Definir comportamento sob falha | em andamento
+FT-011|tipo=implementacao_normativa|criado_em=2026-12-28T20:29:29.4450236-03:00|status=concluido|nome=Preservação dos dados|objetivo=Restringir a atualização de árvores e a remoção de itens|depende=FT-009|detalhe=.ia.rules/state/fronts/FT-011.ia|origem=REQ-009
+1/1 Definir comportamento sob falha | concluído

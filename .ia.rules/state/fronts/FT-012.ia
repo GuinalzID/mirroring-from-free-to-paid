@@ -1,5 +1,5 @@
-FT-012|tipo=implementacao_codigo|criado_em=2026-12-28T20:29:29.4450236-03:00|status=planejado|nome=Resiliência e prevenção de perda|objetivo=Validar o histórico e o inventário antes de alterar dados|depende=FT-011|detalhe=.ia.rules/state/fronts/FT-012.ia|origem=REQ-009
-1/3 Proteger instalação e réplica | pendente
+FT-012|tipo=implementacao_codigo|criado_em=2026-12-28T20:29:29.4450236-03:00|status=em andamento|nome=Resiliência e prevenção de perda|objetivo=Validar o histórico e o inventário antes de alterar dados|depende=FT-011|detalhe=.ia.rules/state/fronts/FT-012.ia|origem=REQ-009
+1/3 Proteger instalação e réplica | em andamento
 2/3 Ensaiar concorrência, omissões e falhas | pendente
 3/3 Documentar recuperação e validar integração | pendente
 Prioridade crítica · autorização vigente. A árvore completa pode substituir uma branch equivocada e retirar itens por omissão. Restringir a branches dedicadas, validar origem da revisão e remoções por caminho, conferir concorrência, reexecução, links, falha de gravação e reversão. Preservar hooks, identidades, histórico e prova da FT-002. Limites de atomicidade entre organizações e de autorização administrativa documentados no README pela REQ-008.
