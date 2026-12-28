@@ -1,2 +1,2 @@
-FT-007|tipo=implementacao_normativa|criado_em=2026-12-28T20:10:39.8929228-03:00|status=em andamento|nome=Identidade do par privado|objetivo=Definir inferência e isolamento da configuração única|depende=FT-005|detalhe=.ia.rules/state/fronts/FT-007.ia|origem=REQ-006
-1/1 Consolidar contrato e conferir privacidade | em andamento
+FT-007|tipo=implementacao_normativa|criado_em=2026-12-28T20:10:39.8929228-03:00|status=concluido|nome=Identidade do par privado|objetivo=Definir inferência e isolamento da configuração única|depende=FT-005|detalhe=.ia.rules/state/fronts/FT-007.ia|origem=REQ-006
+1/1 Consolidar contrato e conferir privacidade | concluído

@@ -150,6 +150,36 @@
       "sentenceSha256": "8bd170af05bc34299832cfb843a50aaf4fcaef71a06853843ce8b2c3bdb958f5",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "test_papeis.py",
+        "workflows/mirror.py",
+        "workflows/publish.yml"
+      ],
+      "commit": "",
+      "ft": "FT-008",
+      "id": "13e38be275c7a7e62788680f",
+      "line": 57,
+      "rcf": "RCF.md",
+      "sentenceSha256": "8d0a8692ab39d69eb13f8719d1af1bfa287a5df35b43a46f3021bf8ec7837352",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "test_papeis.py",
+        "workflows/mirror.py",
+        "workflows/publish.yml"
+      ],
+      "commit": "",
+      "ft": "FT-008",
+      "id": "53d48615d80b5d135853f9be",
+      "line": 59,
+      "rcf": "RCF.md",
+      "sentenceSha256": "c1322a4f82d5bbe4927834981595d4d592f2e698a3198b4906515215e3f5cac0",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }
