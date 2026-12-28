@@ -254,8 +254,9 @@ def ler(api, path):
             time.sleep(atraso)
 
 
-def via_git(url, token, branch, pai, arquivos, sha, vigente):
+def via_git(url, token, branch, pai, arquivos, sha, vigente, *, config=None):
     """Recompõe o índice a partir dos mesmos bytes. Sem checkout, histórico da origem ou push forçado."""
+    exigir(config is not None or not token)
     with TemporaryDirectory() as tmp:
         env = {k: os.environ[k] for k in ("PATH", "SystemRoot", "TEMP", "TMP") if k in os.environ}
         env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0",
@@ -285,7 +286,9 @@ def via_git(url, token, branch, pai, arquivos, sha, vigente):
         if tree == git("rev-parse", pai + "^{tree}"):
             exigir(git("ls-remote", url, ref).split()[0] == pai)
             return pai
-        commit = git("commit-tree", tree, "-p", pai, "-m", "docs: " + sha)
+        texto = mensagem(config, sha, tree, pai) if config else "docs: " + sha
+        commit = git("commit-tree", tree, "-p", pai, "-m", texto)
+        exigir(git("ls-remote", url, ref).split()[0] == pai)
         try:
             git("push", url, commit + ":" + ref)
         except subprocess.SubprocessError:
@@ -298,6 +301,7 @@ def via_git(url, token, branch, pai, arquivos, sha, vigente):
 def branches(config):
     padrao = "mirror-project" if config.get("perfil") == "projeto" else "gh-pages"
     valores = config.get("branch_origem", "main"), config.get("branch_destino", padrao)
+    checar(isinstance(valores[1], str) and valores[1].casefold() not in {"main", "master", "dev"}, "BRANCH_RESERVADA")
     if config.get("perfil") == "projeto":
         checar(valores[1] != "gh-pages", "BRANCH_DE_FONTES")
     exigir(valores[0] in ("main", "master"))
@@ -353,6 +357,54 @@ def resolver_destino(origem, config):
     return dict(config, destino=destino)
 
 
+def objeto(dados):
+    """ID do blob no formato Git usado pela API. O manifesto de conteúdo usa SHA-256."""
+    return hashlib.sha1(f"blob {len(dados)}\0".encode() + dados, usedforsecurity=False).hexdigest()
+
+
+def mensagem(config, sha, arvore, pai):
+    """Rastreabilidade da árvore gerenciada. A autorização depende dos escritores privados."""
+    return (f"mirror-v1 {config['origem_id']} {config['destino_id']} {branches(config)[1]} "
+            f"{config.get('perfil', 'pages')} {arvore} {pai} {sha}")
+
+
+def inventario(api, arvore):
+    exigir(re.fullmatch("[a-f0-9]{40}", arvore))
+    dados = ler(api, f"/git/trees/{arvore}?recursive=1")
+    checar(dados["sha"] == arvore and dados["truncated"] is False, "INVENTARIO_INCOMPLETO")
+    itens = {}
+    for item in dados["tree"]:
+        if item["type"] == "tree" and item["mode"] == "040000":
+            continue
+        nome = item["path"]
+        checar(item["type"] == "blob" and item["mode"] == "100644" and nome not in itens
+               and re.fullmatch("[a-f0-9]{40}", item["sha"]), "ITEM_NAO_GERENCIADO")
+        itens[nome] = item["sha"]
+    return itens
+
+
+def validar_revisao(api, config, revisao, arquivos=None):
+    """Falhar antes de gravar um único blob em uma branch ocupada ou incerta."""
+    exigir(re.fullmatch("[a-f0-9]{40}", revisao))
+    commit = ler(api, "/git/commits/" + revisao)
+    exigir(commit["sha"] == revisao)
+    arvore = commit["tree"]["sha"]
+    itens = inventario(api, arvore)
+    pais = commit["parents"]
+    if not pais and arquivos is not None:
+        checar(itens in ({}, {".nojekyll": objeto(b"")}), "BRANCH_OCUPADA")
+        return arvore
+    texto = commit["message"].rstrip("\n")
+    sha = texto.split(" ")[-1]
+    checar(len(pais) == 1 and re.fullmatch("[a-f0-9]{40}", sha) and CONFIG in itens
+           and texto == mensagem(config, sha, arvore, pais[0]["sha"]), "REVISAO_NAO_GERENCIADA")
+    if arquivos is not None:
+        ausentes = itens.keys() - arquivos.keys()
+        checar(CONFIG not in ausentes and ausentes <= set(config.get("remocoes", [])),
+               "REMOCAO_NAO_AUTORIZADA")
+    return arvore
+
+
 def publicar(origem, destino, config, sha, arquivos, alternativo=None):
     """Os dois transportes compartilham as mesmas pré-condições."""
     exigir(re.fullmatch("[0-9a-f]{40}", sha))
@@ -364,7 +416,7 @@ def publicar(origem, destino, config, sha, arquivos, alternativo=None):
             repo = ler(api, "")
             if lado == "destino":
                 exigir(repo["default_branch"] != saida)
-                if config.get("perfil") == "projeto" and repo.get("has_pages"):
+                if repo.get("has_pages"):
                     checar(ler(destino, "/pages")["build_type"] == "workflow", "PAGES_AUTOMATICO")
             else:
                 exigir(repo["default_branch"] == entrada)
@@ -381,23 +433,34 @@ def publicar(origem, destino, config, sha, arquivos, alternativo=None):
 
     vigente()
     pai = ler(destino, ref)["object"]["sha"]
+    anterior = validar_revisao(destino, config, pai, arquivos)
+
+    def antes_de_avancar():
+        vigente()
+        checar(ler(destino, ref)["object"]["sha"] == pai, "PONTA_ALTERADA")
+
     if config.get("politica") == "volume":
         exigir(alternativo and config.get("perfil", "pages") in ("pages", "projeto"))
-        return alternativo(saida, pai, arquivos, sha, vigente)
+        return alternativo(saida, pai, arquivos, sha, antes_de_avancar)
     commit = None
     try:
-        anterior = ler(destino, "/git/commits/" + pai)["tree"]["sha"]
         itens = []
         for nome, dados in arquivos.items():
             blob = destino("/git/blobs", {"content": base64.b64encode(dados).decode(), "encoding": "base64"})
+            checar(blob["sha"] == objeto(dados), "BLOB_DIVERGENTE")
             itens.append({"path": nome, "mode": "100644", "type": "blob", "sha": blob["sha"]})
         tree = destino("/git/trees", {"tree": itens})["sha"]
+        checar(inventario(destino, tree) == {i["path"]: i["sha"] for i in itens}, "ARVORE_DIVERGENTE")
         if tree == anterior:
-            vigente()
-            exigir(ler(destino, ref)["object"]["sha"] == pai)
+            antes_de_avancar()
             return pai
-        commit = destino("/git/commits", {"tree": tree, "parents": [pai], "message": "docs: " + sha})["sha"]
-        vigente()
+        texto = mensagem(config, sha, tree, pai)
+        novo = destino("/git/commits", {"tree": tree, "parents": [pai], "message": texto})
+        commit = novo["sha"]
+        checar(re.fullmatch("[0-9a-f]{40}", commit) and novo["tree"]["sha"] == tree
+               and [p["sha"] for p in novo["parents"]] == [pai] and novo["message"].rstrip("\n") == texto,
+               "COMMIT_DIVERGENTE")
+        antes_de_avancar()
         resposta = destino("/git/refs/heads/" + saida, {"sha": commit, "force": False}, "PATCH")
         exigir(resposta["object"]["sha"] == commit)
         return commit
@@ -409,7 +472,7 @@ def publicar(origem, destino, config, sha, arquivos, alternativo=None):
         if commit and ponta == commit:
             return commit
         exigir(ponta == pai)
-        return alternativo(saida, pai, arquivos, sha, vigente)
+        return alternativo(saida, pai, arquivos, sha, antes_de_avancar)
 
 
 def habilitada(config):
@@ -512,8 +575,13 @@ def configuracao(bruto):
     checar(len(bruto) <= MANIFESTO and not SEGREDO.search(bruto), "CONFIGURACAO")
     dados = json.loads(bruto.decode("utf-8"), object_pairs_hook=unicos)
     permitidos = {"origem", "origem_id", "destino", "destino_id", "branch_origem",
-                  "branch_destino", "politica", "politica_publica", "perfil", "publicar"}
+                  "branch_destino", "politica", "politica_publica", "perfil", "publicar", "remocoes"}
     checar(isinstance(dados, dict) and dados.keys() <= permitidos, "CONFIGURACAO")
+    remocoes = dados.get("remocoes", [])
+    checar(isinstance(remocoes, list) and len(remocoes) <= 500 and
+           all(isinstance(n, str) and 0 < len(n) <= 512 and not n.startswith(("/", ".github/"))
+               and not any(c in n for c in "*?[]\\") and not {"", ".", ".."}.intersection(n.split("/"))
+               for n in remocoes) and len(set(remocoes)) == len(remocoes), "REMOCOES_INVALIDAS")
     destino, _ = identidades(dados)
     if dados.get("perfil", "pages") == "pages":
         exigir(destino.split("/")[1] == dados["origem"].replace("/", "_"))
@@ -550,6 +618,7 @@ def receber(env, evento, api, config, nome, revisao):
            and not repo["archived"] and not repo["fork"])
     if perfil == "pages":
         exigir(ler(api, "/pages")["build_type"] == "workflow")
+    validar_revisao(api, config, revisao)
     exigir(ler(api, "/git/ref/heads/" + principal)["object"]["sha"] == env["GITHUB_SHA"])
     exigir(ler(api, "/git/ref/heads/" + branch)["object"]["sha"] == revisao)
     print("Destino privado confirmado", revisao)
@@ -594,7 +663,7 @@ def executar(env):
     sha = env["GITHUB_SHA"]
 
     def recuperar(*args):
-        return via_git("https://github.com/" + dados["destino"] + ".git", env["MIRROR_TOKEN"], *args)
+        return via_git("https://github.com/" + dados["destino"] + ".git", env["MIRROR_TOKEN"], *args, config=dados)
 
     commit = publicar(origem, destino, dados, sha, arquivos, recuperar)
     exigir(re.fullmatch("[0-9a-f]{40}", commit))

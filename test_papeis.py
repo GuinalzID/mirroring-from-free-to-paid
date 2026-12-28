@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from test_mirror import CFG, SHA
+from test_mirror import CFG, SHA, revisao, arvore, ARVORE, SELECAO
 from workflows import mirror as m
 
 
@@ -33,6 +33,10 @@ class Papeis(unittest.TestCase):
         if caminho == "/contents/" + m.CONFIG + "?ref=" + SHA:
             dados = base64.encodebytes(json.dumps(self.config).encode()).decode()
             return dict(path=m.CONFIG, type="file", encoding="base64", content=dados)
+        if caminho == "/git/commits/" + SHA:
+            return revisao(self.config, SHA)
+        if caminho == "/git/trees/" + ARVORE + "?recursive=1":
+            return arvore(ARVORE, SELECAO | {m.CONFIG: json.dumps(self.config).encode()})
         if caminho == "":
             return self.repo
         if caminho == "/pages":

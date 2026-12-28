@@ -1,6 +1,8 @@
 # GuinalzID/mirroring-from-free-to-paid · FT-010 · RCF.md · licença pendente
 """Mesclar somente os arquivos do produto. Sem rede, remoção ou substituição."""
 import argparse
+import os
+from tempfile import NamedTemporaryFile
 from pathlib import Path
 
 PRODUTO = "guinalzid-mirroring-from-free-to-paid"
@@ -11,6 +13,21 @@ MODELOS = ("mirror.py", "mirror-reusable.yml", "push.yml", "publish.yml")
 def conferir(caminho):
     if caminho.is_symlink() or caminho.is_junction() or caminho.is_mount():
         raise ValueError(f"Vínculo ou montagem recusada em {caminho}")
+
+
+def gravar(destino, dados):
+    """Publicar o arquivo completo por vínculo exclusivo no mesmo sistema de arquivos."""
+    with NamedTemporaryFile(dir=destino.parent, prefix=".guinalzid-", delete=False) as temp:
+        nome = Path(temp.name)
+        try:
+            temp.write(dados)
+            temp.flush()
+            os.fsync(temp.fileno())
+            temp.close()
+            os.link(nome, destino)
+        finally:
+            temp.close()
+            nome.unlink(missing_ok=True)
 
 
 def instalar(raiz, *, envio=False, pages=False, aplicar=False):
@@ -53,8 +70,11 @@ def instalar(raiz, *, envio=False, pages=False, aplicar=False):
     if aplicar:
         for destino, dados in criar.items():
             destino.parent.mkdir(parents=True, exist_ok=True)
-            with destino.open("xb") as arquivo:
-                arquivo.write(dados)
+            for pasta in destino.parents:
+                conferir(pasta)
+                if pasta == raiz:
+                    break
+            gravar(destino, dados)
     return [p.relative_to(raiz).as_posix() for p in criar]
 
 

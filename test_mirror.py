@@ -4,10 +4,43 @@ import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from workflows import mirror as m
 from workflows.mirror import pacote, publicar
 
 SHA = "1"*40
 CFG = dict(origem="O/P", origem_id=1, destino="D/O_P", destino_id=2)
+
+
+PAI, NOVO, BASE, ARVORE = (c*40 for c in "2345")
+SELECAO = {m.CONFIG: json.dumps(CFG).encode(), "index.html": b"teste"}
+
+
+def arvore(sha, arquivos):
+    return dict(sha=sha, truncated=False, tree=[
+        dict(path=n, type="blob", mode="100644", sha=m.objeto(d)) for n, d in arquivos.items()])
+
+
+def revisao(config=CFG, sha=PAI, gerenciada=True):
+    return dict(sha=sha, tree={"sha": ARVORE if gerenciada else BASE},
+                parents=[{"sha": "a"*40}] if gerenciada else [],
+                message=m.mensagem(config, SHA, ARVORE, "a"*40) if gerenciada else "início")
+
+
+def dados_git(path, body=None, repetir=False):
+    if path == "/git/commits/" + PAI:
+        return revisao(gerenciada=repetir)
+    if path == "/git/trees/" + BASE + "?recursive=1":
+        return arvore(BASE, {})
+    if path == "/git/trees/" + ARVORE + "?recursive=1":
+        return arvore(ARVORE, SELECAO)
+    if path == "/git/blobs":
+        return {"sha": m.objeto(m.base64.b64decode(body["content"]))}
+    if path == "/git/trees":
+        return {"sha": ARVORE}
+    if path == "/git/commits":
+        return dict(sha=NOVO, tree={"sha": body["tree"]}, message=body["message"],
+                    parents=[{"sha": p} for p in body["parents"]])
+    raise AssertionError(path)
 
 
 class Teste(unittest.TestCase):
@@ -37,20 +70,18 @@ class Teste(unittest.TestCase):
             if not p:
                 return dict(full_name="D/O_P", private=not publico, id=2, default_branch="main",fork=False, archived=False)
             if p.startswith("/git/ref/"):
-                return {"object": {"sha": "pai"}}
-            if p.startswith("/git/commits/"):
-                return {"tree": {"sha": "mesma" if repetir else "outra"}}
+                return {"object": {"sha": PAI}}
             if p == "/git/commits":
-                self.assertEqual(body["parents"], ["pai"])
+                self.assertEqual(body["parents"], [PAI])
             if p == "/git/trees" and falha:
                 raise TimeoutError()
             if metodo == "PATCH":
                 self.assertFalse(body["force"])
                 chamadas.append(p)
                 return {"object": {"sha":body["sha"]}}
-            return {"sha":"mesma"}
+            return dados_git(p, body, repetir)
         try:
-            publicar(fonte, alvo, CFG, SHA, {"index.html": b"teste"})
+            publicar(fonte, alvo, CFG, SHA, SELECAO)
         finally:
             self.assertEqual(len(chamadas), int(not any([alterado, publico, repetir, falha])))
 
@@ -62,8 +93,8 @@ class Teste(unittest.TestCase):
 
 class Recuperacao(unittest.TestCase):
     def test_reconciliar(self):
-        for ponta in ("pai","novo","terceiro"):
-            refs = iter(["pai",ponta])
+        for ponta in (PAI, NOVO, "terceiro"):
+            refs = iter([PAI, PAI, ponta])
             def fonte(p):
                 if p:
                     return {"object":{"sha":SHA}}
@@ -73,19 +104,17 @@ class Recuperacao(unittest.TestCase):
                     return dict(full_name="D/O_P",private=True,id=2,default_branch="main",fork=False,archived=False)
                 if p.startswith("/git/ref/"):
                     return {"object":{"sha":next(refs)}}
-                if p.startswith("/git/commits/"):
-                    return {"tree":{"sha":"anterior"}}
                 if metodo=="PATCH":
                     raise TimeoutError()
-                return {"sha":"novo"}
+                return dados_git(p, body)
             def alternativo(*args):
-                self.assertEqual(ponta,"pai")
+                self.assertEqual(ponta, PAI)
                 return "via-git"
-            args=(fonte,alvo,CFG,SHA,{"index.html":b"a"},alternativo)
+            args=(fonte,alvo,CFG,SHA,SELECAO,alternativo)
             if ponta=="terceiro":
                 self.assertRaises(ValueError,publicar,*args)
             else:
-                self.assertEqual(publicar(*args),"novo" if ponta=="novo" else "via-git")
+                self.assertEqual(publicar(*args),NOVO if ponta==NOVO else "via-git")
 
     def test_git_local(self):
         from workflows.mirror import via_git

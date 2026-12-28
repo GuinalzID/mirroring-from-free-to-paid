@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 import zipfile
 
 from workflows import mirror as m
-from test_mirror import SHA, CFG
+from test_mirror import SHA, CFG, revisao, arvore, BASE
 
 
 def build(arquivos, extra=None):
@@ -55,7 +55,7 @@ class Pacotes(unittest.TestCase):
         lote = Mock(return_value=SHA)
         self.assertEqual(m.publicar(origem, destino, dict(CFG, politica="volume"), SHA, pacote, lote), SHA)
         lote.assert_called_once()
-        self.assertEqual(destino.call_count, 2)
+        self.assertEqual(destino.call_count, 4)
 
     def test_limites_e_segredos(self):
         for politica in m.LIMITES:
@@ -99,6 +99,10 @@ def par(branch="main"):
                 return dict(id=ident, full_name=nome, default_branch=principal, private=True, archived=False, fork=False)
             if path.startswith("/git/ref/heads/"):
                 return {"object": {"sha": SHA}}
+            if path == "/git/commits/" + SHA:
+                return revisao(sha=SHA, gerenciada=False)
+            if path == "/git/trees/" + BASE + "?recursive=1":
+                return arvore(BASE, {})
             raise AssertionError(path)
         return Mock(side_effect=responder)
     return api("O/P", 1, branch), api("D/O_P", 2, "main")
@@ -187,8 +191,6 @@ class Fluxo(unittest.TestCase):
                 def responder(path, corpo=None, metodo=None):
                     if path == "/pages":
                         return dict(build_type="workflow", html_url="https://example.org")
-                    if path.startswith("/git/commits/"):
-                        return {"tree": {"sha": "b"*40}}
                     if "/runs?" in path:
                         return {"workflow_runs": execucoes}
                     if path.endswith("/dispatches"):

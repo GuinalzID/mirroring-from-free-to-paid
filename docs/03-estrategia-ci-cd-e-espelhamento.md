@@ -90,3 +90,9 @@ O [adendo dos hooks](https://github.com/GuinalzID/RCF-transversal/issues/2#issue
 ## Homologação do par privado
 
 Executar o mesmo motor nas duas organizações e cadastrar o par somente na origem. No destino, comparar o SHA-256 de `.github/guinalzid/mirroring-from-free-to-paid/destino.json` com o da origem na integração. Verificar a privacidade por ID na API e conferir que a pasta de controle está ausente do artefato e da resposta HTTP. Testar uma segunda revisão com um arquivo exclusivo e reverter por avanço. A árvore deve voltar ao hash original e o marcador deve apontar para o novo commit. Medir as execuções nas duas organizações e provar o desligamento por revogação da credencial exclusiva. A aprovação externa da FT-002 requer os registros reais de cada etapa.
+
+## Atualização de uma árvore gerenciada
+
+Use um commit raiz vazio ou com apenas `.nojekyll` vazio na primeira instalação. Escolha uma branch nova para migrar uma distribuição antiga. O motor verifica o pai, a árvore e o inventário completo antes de qualquer escrita. O registro `mirror-v1` relaciona IDs do par, branch, perfil, árvore, pai e SHA da origem. Quem pode escrever diretamente na branch pode fabricar esse registro. Restrinja a escrita e guarde cópias independentes.
+
+A lista `remocoes` no JSON aceita somente caminhos exatos. Uma omissão sem autorização interrompe a promoção. Em caso de incidente, preserve a referência atual antes de investigar. Não use push forçado. Se a referência já mudou, reavalie o estado vigente. Um timeout durante a transmissão pode deixar objetos sem referência. Não é evidência de perda ou sucesso. Confira a árvore e a execução correspondente antes de repetir.
