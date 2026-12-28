@@ -187,13 +187,13 @@
         "test_instalacao.py",
         "workflows/mirror.py"
       ],
-      "commit": "",
+      "commit": "a706acf0c1a07f50befcc4946ada9cb871a42c47",
       "ft": "FT-010",
       "id": "f8438d5b75117c31777823e7",
       "line": 63,
       "rcf": "RCF.md",
       "sentenceSha256": "6c6ca7504a0dfdbbf1a29def56bdcdf8b34cf2c27d876fb87ebc6cdb5db285a0",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -202,13 +202,13 @@
         "test_instalacao.py",
         "workflows/mirror.py"
       ],
-      "commit": "",
+      "commit": "a706acf0c1a07f50befcc4946ada9cb871a42c47",
       "ft": "FT-010",
       "id": "3d63b5e87342a0861e0c1b1e",
       "line": 65,
       "rcf": "RCF.md",
       "sentenceSha256": "2b9e1be76b307ccec9f5ac2d3eb501ca53c6336de13cffc36c12152cd89e0919",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     }
   ]
