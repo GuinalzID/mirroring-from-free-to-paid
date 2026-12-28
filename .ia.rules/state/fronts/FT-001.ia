@@ -1,3 +1,6 @@
-FT-001|tipo=implementacao_normativa|criado_em=2026-12-27T19:57:59.3720314-03:00|status=pendente de validação|nome=Distribuição estática interorganizacional|objetivo=Avaliar limites e termos, isolar destino, provar concorrência, reexecução e reversão sem divulgar fontes|depende=RCF-2|detalhe=.ia.rules/state/fronts/FT-001.ia|origem=https://github.com/GuinalzID/RCF-transversal/issues/2
+FT-001|tipo=implementacao_normativa|criado_em=2026-12-27T19:57:59.3720314-03:00|status=concluído|nome=Distribuição estática interorganizacional|objetivo=Avaliar limites e termos, isolar destino, provar concorrência, reexecução e reversão sem divulgar fontes|depende=RCF-2|detalhe=.ia.rules/state/fronts/FT-001.ia|origem=https://github.com/GuinalzID/RCF-transversal/issues/2
 1/2 Reconciliação das origens e decisões | concluído
 2/2 Contrato RCF e critérios de aceite | concluído
+
+Validação técnica da norma pelo supervisor · 27/12/2026
+RCF.md e adendos conferidos com fa566f7. Quinze testes Python, dois testes de hooks e validação de três workflows. Nome derivado só com mantenedor confirmado, sem provisionamento. Reversão local comprovada. Implantação, orçamento e ensaio do par real na FT-002.
