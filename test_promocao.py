@@ -148,6 +148,67 @@ class Fluxo(unittest.TestCase):
                 self.assertEqual(m.verificar_http("https://example.org/", SHA, b"site"), esperado)
             self.assertRaises(ValueError, m.verificar_http, "http://example.org/", SHA, b"site")
 
+    def test_fluxo_integrado_principais_e_retomada(self):
+        """Executar o ponto de entrada completo, com dois servidores simulados e ZIP real."""
+        from contextlib import chdir
+        for branch in ("main", "master"):
+            with self.subTest(branch=branch), TemporaryDirectory() as tmp, chdir(tmp):
+                pasta = Path(".github/guinalzid")
+                pasta.mkdir(parents=True)
+                (pasta/"destino.json").write_text(json.dumps(dict(CFG, branch_origem=branch, politica="volume")))
+                origem, destino = par(branch)
+                ref = "refs/heads/" + branch
+                Path("push").write_text(json.dumps(dict(repository=origem(""), ref=ref, after=SHA,
+                                                        deleted=False, forced=False)))
+                env = dict(GITHUB_EVENT_NAME="push", GITHUB_REF=ref, GITHUB_REPOSITORY="O/P", GITHUB_SHA=SHA,
+                           GITHUB_EVENT_PATH="push", GITHUB_REF_PROTECTED="true", MIRROR_BRANCH_ORIGEM=branch,
+                           GITHUB_OUTPUT="saidas", ORIGIN_TOKEN="teste", MIRROR_TOKEN="teste", GITHUB_RUN_ID="9",
+                           MIRROR_ARTIFACT="42", MIRROR_REQUIRE_BUILD="true")
+                dados = build({"index.html": b"teste"})
+                env["MIRROR_DIGEST"] = hashlib.sha256(dados).hexdigest()
+                execucoes = []
+                padrao = destino.side_effect
+                fonte = origem.side_effect
+
+                def receber(path):
+                    if path.endswith("/zip"):
+                        raise m.HTTPError("https://example.org", 302, "", {"Location":"https://example.org/a"}, io.BytesIO())
+                    if path == "/actions/artifacts/42":
+                        return dict(id=42, digest="sha256:" + hashlib.sha256(dados).hexdigest(), expired=False,
+                                    size_in_bytes=len(dados), workflow_run=dict(id=9, head_branch=branch,
+                                    head_sha=SHA, repository_id=1, head_repository_id=1))
+                    return fonte(path)
+
+                def responder(path, corpo=None, metodo=None):
+                    if path == "/pages":
+                        return dict(build_type="workflow", html_url="https://example.org")
+                    if path.startswith("/git/commits/"):
+                        return {"tree": {"sha": "b"*40}}
+                    if "/runs?" in path:
+                        return {"workflow_runs": execucoes}
+                    if path.endswith("/dispatches"):
+                        execucoes.append(dict(display_title="publish-"+SHA, head_branch="main", status="completed",
+                                             conclusion="success", id=7, path=".github/workflows/publish.yml",
+                                             event="workflow_dispatch"))
+                        return {"workflow_run_id": 7}
+                    if path == "/actions/runs/7":
+                        return execucoes[0]
+                    return padrao(path)
+
+                origem.side_effect, destino.side_effect = receber, responder
+                with patch.object(m, "canal", side_effect=lambda repo, token: origem if repo=="O/P" else destino), \
+                     patch.object(m, "build_opener") as abrir, patch.object(m, "via_git") as lote:
+                    resposta = abrir.return_value.open.return_value.__enter__.return_value
+                    resposta.status = 200
+                    resposta.read.side_effect = [dados, dados, SHA.encode(), b"teste", dados, SHA.encode(), b"teste"]
+                    lote.side_effect = [TimeoutError(), SHA, SHA]
+                    self.assertRaises(TimeoutError, m.executar, env)
+                    self.assertFalse(execucoes or Path("saidas").exists())
+                    m.executar(env)
+                    m.executar(env)
+                    self.assertEqual(len(execucoes), 1)
+                    self.assertEqual(Path("saidas").read_text().count("execucao=7\nverificado=true"), 2)
+
     def test_token_revogado(self):
         origem, destino = par()
         destino.side_effect = m.HTTPError("https://example.org", 401, "negado", {}, io.BytesIO())
