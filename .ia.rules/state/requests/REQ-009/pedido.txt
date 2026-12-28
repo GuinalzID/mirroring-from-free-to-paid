@@ -1,0 +1,1 @@
+Faça múltiplos tentes antes, garanta que potenciais erros, falhas e outros sejam previamente tratados. Torne tudo blindado e resiliente a falhas e, em especial, a destruição de dados.

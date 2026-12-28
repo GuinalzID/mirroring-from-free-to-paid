@@ -1,0 +1,1 @@
+REQ-009 | 2026-12-28T20:29:29.4450236-03:00 | solicitante no Codex | SHA-256 de pedido.txt BF09A2E5582EDBBA53751488A2651724113D977F11B13ED75C16FDB1EBFFF6B8 | RCF.md | FT-011 e FT-012 | Preservar dados e provar resposta a falhas antes de distribuir.
