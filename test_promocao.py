@@ -25,6 +25,15 @@ def build(arquivos, extra=None):
     return buffer.getvalue()
 
 
+def amostra_volume():
+    """Reproduzir a distribuição de tamanhos da issue #2 com 425 blobs distintos."""
+    tamanhos = [2606569] + [2000000]*15 + [58000]*408
+    tamanhos.append(56528177 - sum(tamanhos))
+    nomes = ["index.html", "a.svg", "a.json", "a.xml", "a.mjs"]
+    nomes += [f"img/{i}.webp" for i in range(145)] + [f"{i}.html" for i in range(275)]
+    return {n: (n.encode() + b"\n").ljust(k, b"x") for n, k in zip(nomes, tamanhos, strict=True)}
+
+
 class Pacotes(unittest.TestCase):
     def promover(self, dados, politica="padrao", **mudancas):
         digest = hashlib.sha256(dados).hexdigest()
@@ -35,11 +44,7 @@ class Pacotes(unittest.TestCase):
         return m.validar_build(meta, env, dict(CFG, politica=politica), lambda _: dados)
 
     def test_volume_equivalente_e_transporte_em_lote(self):
-        tamanhos = [2606569] + [2000000]*15 + [58000]*408
-        tamanhos.append(56528177 - sum(tamanhos))
-        nomes = ["index.html", "a.svg", "a.json", "a.xml", "a.mjs"]
-        nomes += [f"img/{i}.webp" for i in range(145)] + [f"{i}.html" for i in range(275)]
-        dados = build({n: b"x"*k for n, k in zip(nomes, tamanhos, strict=True)})
+        dados = build(amostra_volume())
         self.assertRaises(ValueError, self.promover, dados)
         pacote = self.promover(dados, "volume")
         self.assertEqual(len(pacote)-1, 425)
