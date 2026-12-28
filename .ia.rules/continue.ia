@@ -6,6 +6,6 @@ FT-002|tipo=implementacao_codigo|criado_em=2026-12-27T19:57:59.3753751-03:00|sta
 FT-007|tipo=implementacao_normativa|criado_em=2026-12-28T20:10:39.8929228-03:00|status=concluido|nome=Identidade do par privado|objetivo=Definir inferência e isolamento da configuração única|depende=FT-005|detalhe=.ia.rules/state/fronts/FT-007.ia|origem=REQ-006
 1/1 Consolidar contrato e conferir privacidade | concluído
 FT-008|tipo=implementacao_codigo|criado_em=2026-12-28T20:10:39.8929228-03:00|status=em andamento|nome=Configuração compartilhada|objetivo=Inferir papel com o mesmo motor nas duas pontas privadas|depende=FT-007|detalhe=.ia.rules/state/fronts/FT-008.ia|origem=REQ-006
-1/3 Unificar configuração e validar identidade | em andamento
-2/3 Provar recusa de divergência e isolamento dos hooks | pendente
-3/3 Documentar, validar e distribuir | pendente
+1/3 Unificar configuração e validar identidade | concluído
+2/3 Provar recusa de divergência e isolamento dos hooks | concluído
+3/3 Documentar, validar e distribuir | em andamento
