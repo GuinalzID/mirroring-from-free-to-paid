@@ -1,0 +1,30 @@
+Release v0.0.1
+
+- f7e6aa0 chore: prepara release v0.0.1
+- 16ac01f test: extrai o YAML do guia e isola a seleção de arquivos das releases anteriores
+- 8b87a14 docs: orienta instalação, teste e promoção de builds com exemplo verificado
+- ed11f51 docs(rcf): sincroniza a FT-004 e identifica o aceite externo da FT-002
+- dc4e1ea fix: fecha a resposta de redirecionamento e confere saídas da promoção
+- b756f94 test: valida o fluxo de promoção e a instalação dos workflows no consumidor
+- 235d320 feat: promove builds da principal e confirma o Pages por revisão e HTTPS
+- 25b4520 docs(rcf): reserva main ao produto e dev ao desenvolvimento
+- 1eff808 docs(rcf): define a promoção na principal, limites, confirmação do Pages e versão
+- edae536 planejamento: concilia as issues #1 a #3 nas FT-003 e FT-004
+- d216cac ajuste: sincroniza governanca v0.1.29
+- a8d7da7 docs(ft): encerrar norma validada e manter homologação na FT-002
+- fa566f7 fix(mirror): admitir operadores explícitos em origem privada Free sem proteção nativa
+- e720a0a feat(mirror): conferir mantenedor e integrar release e publish aos hooks oficiais
+- 4402efa feat(publish): dispara Pages por revisão confirmada com desligamento explícito
+- c9df502 docs(publish): separa a confirmação de transporte da publicação
+- 4d34601 feat(mirror): reconcilia respostas perdidas e recupera envio via Git HTTPS
+- 9259190 docs(contrato): separa perfis e define recuperação de efeitos ambíguos
+- 1155f8e docs(piloto): vincula perfil a Publicados conforme adendo da issue 2
+- 5b9d0a3 docs: orienta piloto e registra impedimentos de ativação
+- 64c032d feat(ci): promove árvore estática por evento e impede avanço forçado
+- 8fbc8be docs(ci): compara builds e define retorno seguro
+- 161da06 docs(seguranca): isola credenciais e fronteiras do espelhamento
+- 37f7dce docs(viabilidade): avalia termos, elegibilidade e custo do Pages
+- e2d5be5 docs(rcf): delimita contratos, provas e impedimentos de promoção
+- 3fa4b9d ajuste: sincroniza governanca v0.1.28
+- c368e4b chore: identifica o consumidor privado da governança
+- b5914eb chore(ft): separa contrato e execução de mirroring-from-free-to-paid
