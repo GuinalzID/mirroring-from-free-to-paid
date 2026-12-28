@@ -1,0 +1,1 @@
+Fica expressamente autorizada a criação de um par de repositórios privados exclusivos para homologação em GuinalzID e Publicados, exclusivamente para testes. Prossiga com a FT-002, valide a publicação e a reversão no Pages e encerre as issues #1 e #3.
