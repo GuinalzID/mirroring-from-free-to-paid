@@ -92,6 +92,34 @@
       "sentenceSha256": "97f1725596798ad6ea917d9a61af86437ea13248b1091d21296e81742e7fc76d",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "test_politica.py",
+        "workflows/mirror.py"
+      ],
+      "commit": "",
+      "ft": "FT-006",
+      "id": "91d9d79de6c69611ae9bc333",
+      "line": 45,
+      "rcf": "RCF.md",
+      "sentenceSha256": "9714fbeffd2330c052da63b8bf19a9357260ea8b290d8315219d798d67e40ebb",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "test_politica.py",
+        "workflows/mirror.py"
+      ],
+      "commit": "",
+      "ft": "FT-006",
+      "id": "bd64cb0351f2a5933b7bc8c9",
+      "line": 47,
+      "rcf": "RCF.md",
+      "sentenceSha256": "594060e19bddc143211cff8ca1714bb9f5ef7c8a167927cb57777587cb8e301b",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }

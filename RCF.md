@@ -39,3 +39,9 @@ A [issue #1](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/1) 
 ### Distribuição
 
 Neste repositório, `main` é sempre a branch padrão e a referência do produto. O projeto DEVE usar `dev` exclusivamente para desenvolvimento e preparação. A substituição por `master` acima restringe-se a origens consumidoras externas. Integrar o histórico de `dev` após validação. Iniciar em `0.0.1` e incrementar exclusivamente o patch em um a cada release subsequente, salvo solicitação explícita em contrário. Distribuir pelo orquestrador oficial, com testes automatizados, notas, documentação, integridade e conferência de tag e anexos. O README mantém exemplos reproduzíveis, requisitos, suporte, autoria e indicadores verificáveis, atualizados ou retirados quando a evidência mudar. [d495cb7]
+
+## Caminhos e downloads públicos
+
+A [issue #4](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/4), FT-005 e FT-006, especializa apenas Pages com a política de volume. O motor DEVE conservar a grafia original e aceitar diretórios com pontos internos, GIF e arquivos LICENSE ou LICENCE de bibliotecas. O perfil padrão mantém sua seleção. [PENDENTE-CODIGO]
+
+A origem PODE declarar em destino.json a política exclusiva de versão 1, campo politica_publica, com arquivos por caminho exato, tipo, bytes e sha256. Exigir essa autorização individual para modelos ai, cdr e psd e diretórios históricos com dois-pontos internos. Estes últimos exigem Linux e ZIP sem extração na origem. Recusar ampliação pelo build, política desconhecida, item divergente ou excedente, travessia, unidade, link, oculto, colisão de caixa ou prefixo e extensão proibida antes de escrever ou despachar. Preservar manifesto, limites, integridade, credenciais e revisão prévia. Diagnosticar por classe sem expor dados. Demonstrar transporte, leitura HTTPS e retorno isolados com bytes idênticos. [PENDENTE-CODIGO]
