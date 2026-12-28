@@ -17,7 +17,7 @@ FT-010|tipo=implementacao_codigo|criado_em=2026-12-28T20:19:17.7854522-03:00|sta
 3/3 Integrar pacote à entrega | em andamento
 FT-011|tipo=implementacao_normativa|criado_em=2026-12-28T20:29:29.4450236-03:00|status=concluido|nome=Preservação dos dados|objetivo=Restringir a atualização de árvores e a remoção de itens|depende=FT-009|detalhe=.ia.rules/state/fronts/FT-011.ia|origem=REQ-009
 1/1 Definir comportamento sob falha | concluído
-FT-012|tipo=implementacao_codigo|criado_em=2026-12-28T20:29:29.4450236-03:00|status=em andamento|nome=Resiliência e prevenção de perda|objetivo=Validar o histórico e o inventário antes de alterar dados|depende=FT-011|detalhe=.ia.rules/state/fronts/FT-012.ia|origem=REQ-009
-1/3 Proteger instalação e réplica | em andamento
-2/3 Ensaiar concorrência, omissões e falhas | pendente
-3/3 Documentar recuperação e validar integração | pendente
+FT-012|tipo=implementacao_codigo|criado_em=2026-12-28T20:29:29.4450236-03:00|status=concluido|nome=Resiliência e prevenção de perda|objetivo=Validar o histórico e o inventário antes de alterar dados|depende=FT-011|detalhe=.ia.rules/state/fronts/FT-012.ia|origem=REQ-009
+1/3 Proteger instalação e réplica | concluído
+2/3 Ensaiar concorrência, omissões e falhas | concluído
+3/3 Documentar recuperação e validar integração | concluído
