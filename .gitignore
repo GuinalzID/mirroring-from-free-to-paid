@@ -287,3 +287,4 @@
 !/.ia.rules/state/traceability/rcf-map.json
 !/.ia.rules/state/requests/REQ-004/
 !/.ia.rules/state/requests/REQ-004/*.txt
+!/.ia.rules/state/requests/REQ-004/issue-4.json

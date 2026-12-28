@@ -1,0 +1,8 @@
+FT-005|tipo=implementacao_normativa|criado_em=2026-12-28T19:48:41.3815359-03:00|status=em andamento|nome=Política de caminhos e downloads|objetivo=Preservar caminhos públicos e bytes sem autorização global|depende=FT-003|detalhe=.ia.rules/state/fronts/FT-005.ia|origem=REQ-004
+1/1 Definir contrato e conferir preservação | em andamento
+issue_id=github:GuinalzID/mirroring-from-free-to-paid#4
+issue_repo=GuinalzID/mirroring-from-free-to-paid
+issue_number=4
+issue_state=em_desenvolvimento
+release=pendente
+Técnico · prioridade alta · base 9fa5e0c · RCF.md único para consumidor, motor e testes. Aceite pela matriz da issue-4.json, recusa de escapes e política adulterada, preservação em Linux e prova HTTPS isolada. Solicitação REQ-004 e autorização expressa para as FTs que surgirem no aceite da REQ-003.
