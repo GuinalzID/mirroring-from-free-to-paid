@@ -183,7 +183,6 @@
       "release:trigger": "7f2e16a3a8b363258724b8523a6c5bb057e68728a6e5675a5581281faaa9e238",
       "test": "3bea3479c8caac1aa0541b6a82391e88e26da53e8e60ceaf3d8aca988a09c299"
     },
-    "repositoryProfile": "consumer",
     "release": {
       "assets": [
         {
@@ -203,6 +202,7 @@
           "source": "workflows/publish.yml"
         }
       ]
-    }
+    },
+    "repositoryProfile": "consumer"
   }
 }
