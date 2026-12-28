@@ -15,3 +15,27 @@ O [segundo comentário](https://github.com/GuinalzID/RCF-transversal/issues/2#is
 ## Manutenção e distribuição
 
 A [criação manual](https://github.com/GuinalzID/RCF-transversal/issues/2#issuecomment-8133403158) prevalece sobre o estudo de provisionamento. Com destino omitido, usar Publicados somente se jeanCarloEM tiver papel efetivo maintain ou admin na origem. Exigir IDs distintos previamente cadastrados. Manter o destino explícito para os demais. Vincular [release e publish](https://github.com/GuinalzID/RCF-transversal/issues/2#issuecomment-8133435144) aos hooks oficiais sem editar o núcleo instalado. A aprovação de conteúdo, licença, custo e ativação compete aos responsáveis do par manual.
+
+## Contrato da biblioteca 0.0.1
+
+[REQ-003](.ia.rules/state/requests/REQ-003/registro.txt) · [FT-003](.ia.rules/state/fronts/FT-003.ia) · [FT-004](.ia.rules/state/fronts/FT-004.ia). Os requisitos seguintes especializam o piloto e preservam os adendos acima.
+
+### Origem e integração
+
+A [issue #3](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/3) restringe os gatilhos da [#2](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/2). Somente push de avanço na principal efetiva autoriza a promoção, inclusive após merge, squash ou fast-forward. Exigir igualdade entre política (`main` ou substituta explícita `master`), chamador, evento, API da origem privada e ref completa. Vincular ID, nome e SHA atual. Rejeitar exclusão, força, tag, PR, dev mesmo padrão, agenda e seleção manual. Preservar proteção ou IDs de operadores com escrita exclusiva e mesmo ator na reexecução. Revalidar identidade e ponta antes da atualização e antes do despacho. Nenhum hook amplia essa permissão. [pendente]
+
+### Artefato e custo
+
+Aceitar a árvore revisada do checkout ou ZIP imutável produzido em job anterior do mesmo push, identificado por ID, origem, execução, SHA e SHA-256 conferidos com o provedor e os bytes. Gerador, seleção editorial, cache e calendário pertencem ao consumidor sem credencial do destino. O motor não executa o pacote nem versiona o build na origem. Exigir manifesto positivo de hashes, arquivos regulares, caminhos relativos inequívocos e recusa de links, segredos detectáveis, fontes indevidas, comandos e excedentes. [pendente]
+
+Preservar limites de 100 arquivos, 1.000.000 bytes por item e 10.000.000 no total. Apenas o perfil Pages optativo de volume permite até 500 arquivos, 3.000.000 por item e 64.000.000 no total, inclusive SVG, XML, JSON e MJS revisados. Usar Git HTTPS em lote nesse perfil, sem custo de uma mutação de API por blob. Provar 425 arquivos, 56.528.177 bytes, 16 acima de 1 MB e máximo de 2.606.569 bytes. [pendente]
+
+### Resultado e retomada
+
+Após confirmar as duas pontas, correlacionar SHA integrado, árvore, commit de distribuição, execução de publish.yml e implantação no destino. Somente sucesso da execução correspondente e leitura HTTPS da versão esperada no Pages liberam o pós-processamento do consumidor. Diferenciar réplica isolada, despacho, falha, espera limitada e conteúdo verificado. Em resposta perdida reconciliar antes de repetir, reutilizar árvore e execução válidas e interromper diante de ambiguidade. Testar falha de build, transporte, corrida, revogação, timeout, reexecução e reversão por avanço. [pendente]
+
+A [issue #1](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/1) e a prova externa da #3 permanecem na [FT-002](.ia.rules/state/fronts/FT-002.ia). Exigir par privado manual em organizações distintas, credencial exclusiva por destino, revisão de visibilidade, responsáveis, licença, conteúdo e orçamento. Excluir autenticação, pagamento e aplicação comercial. Registrar hashes, custo, execução, resposta HTTP, desligamento e retorno reais antes de ativar. Distribuir a biblioteca não provisiona o par nem implanta Pages na origem. [pendente]
+
+### Distribuição
+
+A branch padrão e produto é `main`. Integrar o histórico de `dev` após validação. Iniciar em `0.0.1` e incrementar exclusivamente o patch em um a cada release subsequente, salvo solicitação explícita em contrário. Distribuir pelo orquestrador oficial, com testes automatizados, notas, documentação, integridade e conferência de tag e anexos. O README mantém exemplos reproduzíveis, requisitos, suporte, autoria e indicadores verificáveis, atualizados ou retirados quando a evidência mudar. [pendente]
