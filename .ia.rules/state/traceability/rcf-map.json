@@ -98,13 +98,13 @@
         "test_politica.py",
         "workflows/mirror.py"
       ],
-      "commit": "",
+      "commit": "4649aa97cc4e37fb49155370b57f0de4cd74d412",
       "ft": "FT-006",
       "id": "91d9d79de6c69611ae9bc333",
       "line": 45,
       "rcf": "RCF.md",
       "sentenceSha256": "9714fbeffd2330c052da63b8bf19a9357260ea8b290d8315219d798d67e40ebb",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -112,13 +112,13 @@
         "test_politica.py",
         "workflows/mirror.py"
       ],
-      "commit": "",
+      "commit": "4649aa97cc4e37fb49155370b57f0de4cd74d412",
       "ft": "FT-006",
       "id": "bd64cb0351f2a5933b7bc8c9",
       "line": 47,
       "rcf": "RCF.md",
       "sentenceSha256": "594060e19bddc143211cff8ca1714bb9f5ef7c8a167927cb57777587cb8e301b",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -127,13 +127,13 @@
         "workflows/mirror-reusable.yml",
         "workflows/mirror.py"
       ],
-      "commit": "",
+      "commit": "4649aa97cc4e37fb49155370b57f0de4cd74d412",
       "ft": "FT-006",
       "id": "663174cab9f85e9db6003d53",
       "line": 51,
       "rcf": "RCF.md",
       "sentenceSha256": "f7a95a1eb6132b62198709b48027349b12a2041cecb98fcb79f5257d494dff3f",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -142,13 +142,13 @@
         "workflows/mirror-reusable.yml",
         "workflows/mirror.py"
       ],
-      "commit": "",
+      "commit": "4649aa97cc4e37fb49155370b57f0de4cd74d412",
       "ft": "FT-006",
       "id": "b826984703e002f2d2c0640b",
       "line": 53,
       "rcf": "RCF.md",
       "sentenceSha256": "8bd170af05bc34299832cfb843a50aaf4fcaef71a06853843ce8b2c3bdb958f5",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     }
   ]
