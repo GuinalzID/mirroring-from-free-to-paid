@@ -1,0 +1,5 @@
+FT-008|tipo=implementacao_codigo|criado_em=2026-12-28T20:10:39.8929228-03:00|status=planejado|nome=Configuração compartilhada|objetivo=Inferir papel com o mesmo motor nas duas pontas privadas|depende=FT-007|detalhe=.ia.rules/state/fronts/FT-008.ia|origem=REQ-006
+1/3 Unificar configuração e validar identidade | pendente
+2/3 Provar recusa de divergência e isolamento dos hooks | pendente
+3/3 Documentar, validar e distribuir | pendente
+Prioridade alta · REQ-006 · autorização de execução das FTs subsequentes. Uma identidade privada por lado, sem retroalimentação. Preservar transporte positivo, hooks livres, conteúdo elegível idêntico e controle fora do site. Testes de papéis, isolamento, reexecução e regressão. Prova externa na FT-002.
