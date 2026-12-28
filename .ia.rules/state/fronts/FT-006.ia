@@ -8,3 +8,4 @@ issue_number=4
 issue_state=em_desenvolvimento
 release=pendente
 Técnico · prioridade alta · base 9fa5e0c · RCF.md único para consumidor, motor e testes. Aceite pela matriz da issue-4.json, recusa de escapes e política adulterada, preservação em Linux e prova HTTPS isolada. Solicitação REQ-004 e autorização expressa para as FTs que surgirem no aceite da REQ-003.
+REQ-004, adendo-projeto.txt · o contrato e os ensaios passam a distinguir o transporte de fontes por manifesto da publicação estática de Pages. A origem decide a seleção e o destino decide a compilação, transpilação, validação e publicação. Nenhuma mudança nas restrições do piloto operacional da FT-002.

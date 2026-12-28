@@ -1,0 +1,1 @@
+Este projeto DEVE ser agnóstico de framework da origem e não DEVE exigir que o destino será apenas o conteúdo estático, já que o original pode conter arquivo fonte que necessitam de transpiração. Não compete a até repositório impor framework, ou linguagens, cada repositório é responsável por hookear e garantir aderência a publicação adequada.
