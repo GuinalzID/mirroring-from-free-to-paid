@@ -1,0 +1,1 @@
+REQ-008 | 2026-12-28T20:27:34.1449118-03:00 | solicitante no Codex | SHA-256 de pedido.txt 7CED1C9E094E73A9C2B09E70AFB6B03B90EB4730228EF8752864DAA76405CF08 | RCF.md § Distribuição | FT-008 e FT-010 §3 | README.md, apresentação, uso, gatilhos, configuração, localização e badges. Revalidar após homologação da FT-002.

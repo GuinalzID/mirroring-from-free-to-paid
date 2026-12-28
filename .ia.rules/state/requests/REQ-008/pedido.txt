@@ -1,0 +1,1 @@
+Após concluir, o readme.md Deve seguir padrão da indústria com badhes e demais apropriados, indicação de fratures diferenciada, os gatilhos disponíveis em conjunto com uma explicação suscinta, coesa e explícita de como usar, para que serve e o que faz. De igual modo deverá ter explicação das configurações e sua localização.
