@@ -1,0 +1,19 @@
+Release v0.0.2
+
+- 7afb65c chore: prepara release v0.0.2
+- df15a70 docs(ft): vincula as FT-005 e FT-006 à correção da issue #4 na versão 0.0.2
+- fbc06a6 docs: orienta hooks de transpilação e publicação e a política de downloads
+- 18e0716 docs(rcf): sincroniza somente as quatro entregas da FT-006
+- 4649aa9 feat: transporta fontes sem impor stack e preserva caminhos autorizados de Pages
+- b5f3460 docs(rcf): separa transporte de fontes e publicação sob controle do consumidor
+- e144477 planejamento: inclui fontes e hooks independentes de linguagem na FT-006
+- eb3f3fd docs(rcf): delimita exceções de caminhos e downloads no perfil de volume
+- 37c11c1 planejamento: vincula a issue #4 às FT-005 e FT-006
+- c0e9025 docs(ft-002): registra vínculos da issue #2, prova Git e limites do piloto
+- 9fa5e0c test(ft-002): valida o ZIP real da execução e a reversão do lote em Git isolado
+- d2e4878 docs(ft): retoma homologação da FT-002 e separa evidências por issue
+- 6857cb1 docs(ft): registra a entrega v0.0.1 e mantém o piloto externo na FT-002
+
+Issues corrigidas:
+- FT-005: github:GuinalzID/mirroring-from-free-to-paid#4
+- FT-006: github:GuinalzID/mirroring-from-free-to-paid#4
