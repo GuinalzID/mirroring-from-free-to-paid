@@ -150,9 +150,9 @@ class Fluxo(unittest.TestCase):
 
     def test_fluxo_integrado_principais_e_retomada(self):
         """Executar o ponto de entrada completo, com dois servidores simulados e ZIP real."""
-        from contextlib import chdir
+        from contextlib import chdir, redirect_stdout
         for branch in ("main", "master"):
-            with self.subTest(branch=branch), TemporaryDirectory() as tmp, chdir(tmp):
+            with self.subTest(branch=branch), TemporaryDirectory() as tmp, chdir(tmp), redirect_stdout(io.StringIO()) as log:
                 pasta = Path(".github/guinalzid")
                 pasta.mkdir(parents=True)
                 (pasta/"destino.json").write_text(json.dumps(dict(CFG, branch_origem=branch, politica="volume")))
@@ -206,6 +206,7 @@ class Fluxo(unittest.TestCase):
                     self.assertFalse(execucoes or Path("saidas").exists())
                     m.executar(env)
                     m.executar(env)
+                    self.assertIn("Pages verificado", log.getvalue())
                     self.assertEqual(len(execucoes), 1)
                     self.assertEqual(Path("saidas").read_text().count("execucao=7\nverificado=true"), 2)
 
@@ -214,3 +215,4 @@ class Fluxo(unittest.TestCase):
         destino.side_effect = m.HTTPError("https://example.org", 401, "negado", {}, io.BytesIO())
         self.assertRaises(m.HTTPError, m.publicar, origem, destino, CFG, SHA, {}, self.fail)
         destino.assert_called_once_with("")
+        destino.side_effect.close()

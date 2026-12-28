@@ -138,7 +138,7 @@ def entrada_build(origem, env, config):
     """A URL assinada é efêmera e recebe uma requisição sem token nem redirecionamento."""
     ident = env.get("MIRROR_ARTIFACT", "")
     if not ident:
-        exigir(not env.get("MIRROR_DIGEST") and not env.get("MIRROR_REQUIRE_BUILD") == "true")
+        exigir(not env.get("MIRROR_DIGEST") and env.get("MIRROR_REQUIRE_BUILD") != "true")
         return pacote(Path.cwd(), config.get("perfil", "pages"), config.get("politica", "padrao"))
     exigir(re.fullmatch("[1-9][0-9]*", ident))
     path = "/actions/artifacts/" + ident
@@ -149,6 +149,7 @@ def entrada_build(origem, env, config):
         except HTTPError as erro:
             exigir(erro.code == 302)
             url = erro.headers["Location"]
+            erro.close()
             exigir(urlsplit(url).scheme == "https")
             with build_opener(SemRedirecionamento()).open(url, timeout=60) as resposta:
                 return resposta.read(tamanho + 1)
