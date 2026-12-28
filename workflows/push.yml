@@ -5,6 +5,7 @@ on:
     branches: [main]
 permissions:
   contents: read
+  actions: read
 jobs:
   documentacao:
     uses: ./.github/workflows/mirror-reusable.yml

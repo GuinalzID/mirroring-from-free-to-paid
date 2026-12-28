@@ -1,0 +1,33 @@
+# GuinalzID · https://github.com/GuinalzID/mirroring-from-free-to-paid · RCF.md · licença pendente
+name: Testes
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python3 -B -m unittest -v
+      - run: node --test test-hooks.cjs
+      - run: npm run publish -- --check
+      - name: Validar workflows internos e modelos distribuídos
+        run: |
+          curl --fail --silent --show-error --location --retry 2 --max-time 90 -o "$RUNNER_TEMP/lint.tar.gz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/lint.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/lint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" .github/workflows/*.yml workflows/*.yml

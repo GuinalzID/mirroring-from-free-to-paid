@@ -39,9 +39,13 @@ jobs:
           persist-credentials: false
           path: site
       - name: Exigir distribuição estática sem links
+        env:
+          SHA: ${{ inputs.revisao }}
         run: |
           test -f site/index.html
           test -z "$(find site -type l -print -quit)"
+          test ! -e site/mirror-version.txt
+          printf '%s' "$SHA" > site/mirror-version.txt
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site

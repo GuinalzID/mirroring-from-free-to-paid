@@ -1,0 +1,57 @@
+# GuinalzID · https://github.com/GuinalzID/mirroring-from-free-to-paid · RCF.md · licença pendente
+name: Release da biblioteca
+on:
+  push:
+    branches: [dev]
+    paths: [release]
+permissions:
+  contents: read
+concurrency:
+  group: release-biblioteca
+  cancel-in-progress: false
+jobs:
+  testes:
+    uses: ./.github/workflows/ci.yml
+  distribuir:
+    needs: testes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Validar gatilho exclusivo e ancestralidade da principal
+        run: |
+          set -euo pipefail
+          trigger=$(node .ia.rules/scenarios/release/scripts/release-workflow.js detect HEAD^ HEAD)
+          jq -e --arg sha "$GITHUB_SHA" '.triggered and .commit == $sha' <<<"$trigger"
+          version=$(jq -r .version <<<"$trigger")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$version" = "$(node -p "require('./package.json').version")"
+          git merge-base --is-ancestor origin/main HEAD
+          test "$(git rev-parse origin/dev)" = "$GITHUB_SHA"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Montar, publicar e confirmar anexos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node .ia.rules/core/runtime/scripts/repo-tools.js agent:release "$VERSION"
+          dir="dist/releases/v$VERSION"
+          mapfile -t assets < <(jq -r --arg dir "$dir" '.assets[] | $dir + "/" + .name' "$dir/release.json")
+          if ! gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release create "v$VERSION" "${assets[@]}" --target "$GITHUB_SHA" --latest --title "Espelhamento estático v$VERSION" --notes-file "$dir/release-note.txt"
+          fi
+          node .ia.rules/scenarios/release/scripts/release-hooks.js published "$VERSION"
+      - name: Finalizar e integrar em main sem força
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node .ia.rules/scenarios/release/scripts/release-workflow.js finalize "$VERSION"
+          git push --atomic origin HEAD:refs/heads/dev HEAD:refs/heads/main

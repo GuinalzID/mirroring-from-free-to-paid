@@ -17,3 +17,19 @@ test("publish bloqueia parâmetros estranhos antes do transporte", () => {
   verifyLifecycle(__dirname, "publish");
   assert.throws(() => require("./.ia.rules/hooks/publish")({args: ["--force"]}), /autorizado/);
 });
+
+
+test("o hook recusa dev mesmo com proteção e configuração coincidentes", () => {
+  const anterior = process.env;
+  try {
+    process.env = {...anterior, GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "push", GITHUB_REF_PROTECTED: "true",
+      MIRROR_TOKEN: "teste", ORIGIN_TOKEN: "teste", MIRROR_BRANCH_ORIGEM: "dev", GITHUB_REF: "refs/heads/dev"};
+    const validar = require("./.ia.rules/hooks/publish.pre");
+    assert.throws(() => validar({args: []}), /autorizado/);
+    process.env.GITHUB_REF = "refs/heads/main";
+    process.env.MIRROR_BRANCH_ORIGEM = "main";
+    validar({args: []});
+  } finally {
+    process.env = anterior;
+  }
+});

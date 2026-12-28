@@ -32,10 +32,10 @@ class Teste(unittest.TestCase):
         def fonte(p):
             if p:
                 return {"object": {"sha": next(refs)}}
-            return dict(full_name="O/P", private=True, id=1, fork=False, archived=False)
+            return dict(full_name="O/P", private=True, id=1, default_branch="main",fork=False, archived=False)
         def alvo(p, body=None, metodo=None):
             if not p:
-                return dict(full_name="D/O_P", private=not publico, id=2, fork=False, archived=False)
+                return dict(full_name="D/O_P", private=not publico, id=2, default_branch="main",fork=False, archived=False)
             if p.startswith("/git/ref/"):
                 return {"object": {"sha": "pai"}}
             if p.startswith("/git/commits/"):
@@ -67,10 +67,10 @@ class Recuperacao(unittest.TestCase):
             def fonte(p):
                 if p:
                     return {"object":{"sha":SHA}}
-                return dict(full_name="O/P",private=True,id=1,fork=False,archived=False)
+                return dict(full_name="O/P",private=True,id=1,default_branch="main",fork=False,archived=False)
             def alvo(p,body=None,metodo=None):
                 if not p:
-                    return dict(full_name="D/O_P",private=True,id=2,fork=False,archived=False)
+                    return dict(full_name="D/O_P",private=True,id=2,default_branch="main",fork=False,archived=False)
                 if p.startswith("/git/ref/"):
                     return {"object":{"sha":next(refs)}}
                 if p.startswith("/git/commits/"):
@@ -117,19 +117,22 @@ class Recuperacao(unittest.TestCase):
             (path/"mirror.json").write_text(json.dumps({"dados.csv": hashlib.sha256(b"a,b").hexdigest()}))
             self.assertEqual(pacote(path, "artefatos"), {"dados.csv": b"a,b"})
             self.assertRaises(ValueError, pacote, path)
-            self.assertEqual(branches({"branch_origem":"dev","branch_destino":"espelho"}), ("dev","espelho"))
+            self.assertRaises(ValueError, branches, {"branch_origem":"dev","branch_destino":"espelho"})
             self.assertRaises(ValueError, branches, {"branch_destino":"../refs"})
 
 class Publicacao(unittest.TestCase):
     def test_desligada(self):
         from workflows.mirror import disparar
-        self.assertEqual(disparar(self.fail,dict(CFG,publicar=False),SHA),"somente-replica")
-        self.assertEqual(disparar(self.fail,dict(CFG,perfil="artefatos"),SHA),"somente-replica")
-        self.assertRaises(ValueError, disparar, self.fail, dict(CFG,publicar="false"),SHA)
-        self.assertRaises(ValueError, disparar, self.fail, dict(CFG,perfil="artefatos",publicar=True),SHA)
+        self.assertEqual(disparar(self.fail,dict(CFG,publicar=False),SHA,self.fail),"somente-replica")
+        self.assertEqual(disparar(self.fail,dict(CFG,perfil="artefatos"),SHA,self.fail),"somente-replica")
+        self.assertRaises(ValueError, disparar, self.fail, dict(CFG,publicar="false"),SHA,self.fail)
+        self.assertRaises(ValueError, disparar, self.fail, dict(CFG,perfil="artefatos",publicar=True),SHA,self.fail)
 
     def test_disparo(self):
         from workflows.mirror import disparar
+        def verificar(api):
+            if api("/git/ref/heads/gh-pages")["object"]["sha"] != SHA:
+                raise ValueError
         for modo in ("novo","repetido","incerto","superado"):
             chamadas=[]
             def alvo(path,corpo=None,metodo=None):
@@ -140,7 +143,7 @@ class Publicacao(unittest.TestCase):
                 if path.startswith("/git/ref/"):
                     return {"object":{"sha":"antigo" if modo=="superado" else SHA}}
                 if "/runs?" in path:
-                    runs=[dict(display_title="publish-"+SHA,status="queued")] if modo=="repetido" or chamadas else []
+                    runs=[dict(id=17,head_branch="main",display_title="publish-"+SHA,status="queued")] if modo=="repetido" or chamadas else []
                     return {"workflow_runs":runs}
                 self.assertEqual(path,"/actions/workflows/publish.yml/dispatches")
                 self.assertEqual(corpo["inputs"],dict(revisao=SHA,branch="gh-pages"))
@@ -149,9 +152,9 @@ class Publicacao(unittest.TestCase):
                     raise TimeoutError()
                 return {}
             if modo=="superado":
-                self.assertRaises(ValueError,disparar,alvo,CFG,SHA)
+                self.assertRaises(ValueError,disparar,alvo,CFG,SHA,lambda: verificar(alvo))
             else:
-                self.assertIn(disparar(alvo,CFG,SHA),("disparado","ja-solicitado"))
+                self.assertEqual(disparar(alvo,CFG,SHA,lambda: verificar(alvo)),17)
             self.assertEqual(len(chamadas),int(modo in ("novo","incerto")))
 
 class Destino(unittest.TestCase):
@@ -186,7 +189,12 @@ class Destino(unittest.TestCase):
 class Origem(unittest.TestCase):
     def test_operadores(self):
         from workflows.mirror import verificar_push
-        env = dict(GITHUB_REF="refs/heads/main", GITHUB_REPOSITORY="O/P",
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name)/"push.json"
+        path.write_text(json.dumps(dict(repository=dict(default_branch="main", private=True, full_name="O/P", id=1),
+                                        ref="refs/heads/main", deleted=False, forced=False, after=SHA)))
+        env = dict(MIRROR_BRANCH_ORIGEM="main", GITHUB_EVENT_PATH=str(path), GITHUB_SHA=SHA, GITHUB_REF="refs/heads/main", GITHUB_REPOSITORY="O/P",
                    GITHUB_EVENT_NAME="push", GITHUB_REF_PROTECTED="false",
                    GITHUB_ACTOR_ID="15", GITHUB_ACTOR="op", GITHUB_TRIGGERING_ACTOR="op")
         self.assertRaises(ValueError, verificar_push, env, CFG)

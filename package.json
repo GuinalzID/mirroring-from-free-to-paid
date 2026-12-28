@@ -204,5 +204,16 @@
       ]
     },
     "repositoryProfile": "consumer"
+  },
+  "description": "Promove documentação estática revisada entre repositórios privados e verifica a versão servida pelo GitHub Pages.",
+  "files": [
+    "workflows/mirror.py",
+    "workflows/mirror-reusable.yml",
+    "workflows/push.yml",
+    "workflows/publish.yml"
+  ],
+  "homepage": "https://github.com/GuinalzID/mirroring-from-free-to-paid",
+  "bugs": {
+    "url": "https://github.com/GuinalzID/mirroring-from-free-to-paid/issues"
   }
 }

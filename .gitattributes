@@ -1,0 +1,4 @@
+# Preservar os bytes da distribuição entre Windows e runners Linux.
+workflows/* text eol=lf
+dist/releases/** -text
+.github/workflows/*.yml text eol=lf

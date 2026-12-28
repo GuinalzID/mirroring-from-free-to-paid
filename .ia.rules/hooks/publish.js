@@ -12,6 +12,6 @@ module.exports = context => {
     ? ["-c", "import ast,sys,pathlib; ast.parse(pathlib.Path(sys.argv[1]).read_bytes())", programa]
     : [programa];
   execFileSync(process.platform === "win32" ? "python" : "python3", ["-I", "-B", ...comando],
-    { cwd: rootDir, stdio: "inherit", timeout: 540000 });
+    { cwd: rootDir, stdio: "inherit", timeout: 1440000 });
   return { ok: true };
 };

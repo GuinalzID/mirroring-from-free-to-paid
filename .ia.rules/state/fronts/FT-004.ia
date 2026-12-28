@@ -1,5 +1,5 @@
-FT-004|tipo=implementacao_codigo|criado_em=2026-12-28T19:14:18-03:00|status=pendente|nome=Biblioteca de espelhamento 0.0.1|objetivo=Implementar e distribuir a partir do contrato aprovado|depende=FT-003|detalhe=.ia.rules/state/fronts/FT-004.ia|origem=REQ-003
-1/3 Validar principal, pacote, réplica e publicação | pendente
+FT-004|tipo=implementacao_codigo|criado_em=2026-12-28T19:14:18-03:00|status=em andamento|nome=Biblioteca de espelhamento 0.0.1|objetivo=Implementar e distribuir a partir do contrato aprovado|depende=FT-003|detalhe=.ia.rules/state/fronts/FT-004.ia|origem=REQ-003
+1/3 Validar principal, pacote, réplica e publicação | em andamento
 2/3 Exercitar falhas, CI, guia e exemplos | pendente
 3/3 Entregar em main e conferir a release | pendente
 
