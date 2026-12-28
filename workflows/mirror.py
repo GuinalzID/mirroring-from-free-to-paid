@@ -1,5 +1,6 @@
 # https://github.com/GuinalzID/mirroring-from-free-to-paid · FT-002 · RCF.md · licença pendente
 """Promove exclusivamente uma árvore estática revisada. Sem checkout ou execução do site."""
+import sys
 import io
 import stat
 import zipfile
@@ -53,44 +54,113 @@ def unicos(pares):
 # A política vem exclusivamente da revisão integrada, fora do ZIP.
 LIMITES = {"padrao": (100, 1_000_000, 10_000_000), "volume": (500, 3_000_000, 64_000_000)}
 FORMATOS = {"html", "css", "js", "webp", "png", "jpg", "woff2", "ico", "txt"}
-EXTRAS = {"svg", "xml", "json", "mjs"}
+EXTRAS = {"svg", "xml", "json", "mjs", "gif"}
 MANIFESTO = 256_000
 SEGREDO = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[\w]{30,}|github_pat_[\w]{30,}|AKIA[A-Z0-9]{16}")
 
 
 def limites(perfil, politica):
     """Preservar o piloto, inclusive no perfil sem Pages."""
-    exigir(perfil in ("pages", "artefatos") and politica in LIMITES)
-    exigir(politica == "padrao" or perfil == "pages")
+    exigir(perfil in ("pages", "artefatos", "projeto") and politica in LIMITES)
+    exigir(politica == "padrao" or perfil in ("pages", "projeto"))
     return LIMITES[politica]
 
 
-def pacote(raiz, perfil="pages", politica="padrao", zip_build=None):
+class Recusa(ValueError):
+    """Somente códigos internos fixos podem aparecer no diagnóstico do runner."""
+
+
+def checar(condicao, classe):
+    if not condicao:
+        raise Recusa(classe)
+
+
+def permissoes(publica, perfil, politica, quantidade):
+    """Ler apenas o contrato da revisão aprovada, nunca campos do build."""
+    if publica is None:
+        return {}
+    checar(perfil == "pages" and politica == "volume" and isinstance(publica, dict)
+           and set(publica) == {"versao", "arquivos"} and type(publica["versao"]) is int
+           and publica["versao"] == 1 and isinstance(publica["arquivos"], dict)
+           and 0 < len(publica["arquivos"]) <= quantidade, "POLITICA")
+    return publica["arquivos"]
+
+
+def validar_caminho(nome, perfil, politica, zip_build, regras, vistos):
+    """Evitar alias de caixa, arquivo usado como diretório e travessia antes da leitura."""
+    partes = nome.split("/")
+    projeto = perfil == "projeto"
+    volume = perfil == "pages" and politica == "volume"
+    historico = ":" in nome
+    checar(0 < len(nome) <= 512 and len(partes) <= 64, "CAMINHO")
+    if historico:
+        checar(volume and zip_build is not None and sys.platform == "linux", "PLATAFORMA")
+        checar(nome in regras and ":" not in partes[-1], "AUTORIZACAO")
+    for i, parte in enumerate(partes):
+        folha = i == len(partes) - 1
+        chave = "/".join(partes[:i+1])
+        identidade = (chave, folha)
+        checar(vistos.setdefault(chave.lower(), identidade) == identidade, "COLISAO")
+        checar(0 < len(parte) <= 255 and not re.match(r"^[a-zA-Z]:", parte), "CAMINHO")
+        if projeto:
+            # Extensões e descritores de build pertencem ao projeto. Nunca importar controle Git.
+            checar(re.fullmatch(r"[\w@+., -]+", parte, re.ASCII) and parte == parte.strip()
+                   and not parte.endswith(".") and parte.lower() not in
+                   {".git", ".github", ".gitmodules", ".gitattributes", ".gitconfig", ".ssh",
+                    ".npmrc", ".pypirc", ".netrc", ".aws", ".docker", ".gnupg", ".kube"}
+                   and not parte.lower().startswith(".env"), "CAMINHO")
+        else:
+            padrao = r"[\w-]+(?:\.[\w-]+)*" if folha or volume else r"[\w-]+"
+            if historico and not folha:
+                padrao = r"[\w-]+(?:[.:][\w-]+)*"
+            checar(re.fullmatch(padrao, parte, re.ASCII), "CAMINHO")
+    checar(not re.search(r"(?i)(^|/)(?:mirror-version\.txt|(?:credentials|secrets?)\.json|id_(rsa|ed25519))$|\.(?:env|pem|key|p12|pfx)$", nome), "RESERVADO")
+    if projeto:
+        return
+    checar(not re.search(r"(?i)(^|/)package(?:-lock)?\.json$|\.(?:map|sh|bat|cmd|ps1|py|ya?ml)$", nome), "RESERVADO")
+    if perfil != "pages":
+        return
+    tipo = Path(nome).suffix[1:]
+    formatos = FORMATOS | EXTRAS if volume else FORMATOS
+    if volume and partes[-1] in ("LICENSE", "LICENCE"):
+        tipo = "licenca"
+    elif tipo not in formatos:
+        checar(volume and tipo in {"ai", "cdr", "psd"} and nome in regras, "FORMATO")
+    if nome in regras:
+        regra = regras[nome]
+        checar(isinstance(regra, dict) and set(regra) == {"tipo", "bytes", "sha256"}
+               and regra["tipo"] == tipo and type(regra["bytes"]) is int and regra["bytes"] > 0
+               and isinstance(regra["sha256"], str) and re.fullmatch("[0-9a-f]{64}", regra["sha256"]), "POLITICA")
+
+
+def pacote(raiz, perfil="pages", politica="padrao", zip_build=None, *, politica_publica=None):
     """Mesmo manifesto e limites para disco e build. Nunca extrair nem executar o ZIP."""
     quantidade, individual, maximo = limites(perfil, politica)
-    prefixo = "site/" if perfil == "pages" else "dist/"
+    prefixo = {"pages": "site/", "artefatos": "dist/", "projeto": "projeto/"}[perfil]
+    regras = permissoes(politica_publica, perfil, politica, quantidade)
+    vistos = {}
     nomes = set()
     if zip_build is not None:
         itens = zip_build.infolist()
         exigir(0 < len(itens) <= quantidade + 1)
         for item in itens:
-            exigir(item.filename == item.orig_filename and item.filename not in nomes
+            checar(item.filename == item.orig_filename and item.filename not in nomes
                    and stat.S_IFMT(item.external_attr >> 16) in (0, stat.S_IFREG)
                    and not item.is_dir() and not item.flag_bits & 1
-                   and item.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED))
+                   and item.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED), "ESTRUTURA_ZIP")
             nomes.add(item.filename)
 
     def ler_item(nome, teto):
         if zip_build is not None:
-            exigir(nome in nomes and zip_build.getinfo(nome).file_size <= teto)
+            checar(nome in nomes and zip_build.getinfo(nome).file_size <= teto, "LIMITE_ZIP")
             with zip_build.open(nome) as arquivo:
                 dados = arquivo.read(teto + 1)
         else:
             atual = raiz
             for parte in nome.split("/"):
                 atual /= parte
-                exigir(not atual.is_symlink() and not atual.is_junction())
-            exigir(atual.is_file() and atual.stat().st_nlink == 1 and atual.stat().st_size <= teto)
+                checar(not atual.is_symlink() and not atual.is_junction(), "LINK")
+            checar(atual.is_file() and atual.stat().st_nlink == 1 and atual.stat().st_size <= teto, "ARQUIVO")
             with atual.open("rb") as arquivo:
                 dados = arquivo.read(teto + 1)
         exigir(len(dados) <= teto)
@@ -98,21 +168,22 @@ def pacote(raiz, perfil="pages", politica="padrao", zip_build=None):
 
     arquivos = json.loads(ler_item("mirror.json", MANIFESTO), object_pairs_hook=unicos)
     exigir(isinstance(arquivos, dict) and 0 < len(arquivos) <= quantidade)
-    exigir(len({n.lower() for n in arquivos}) == len(arquivos))
+    checar(len({n.lower() for n in arquivos}) == len(arquivos), "COLISAO")
+    checar(regras.keys() <= arquivos.keys(), "AUTORIZACAO")
     exigir(perfil != "pages" or "index.html" in arquivos)
     if zip_build is not None:
-        exigir(nomes == {"mirror.json"} | {prefixo + n for n in arquivos})
+        checar(nomes == {"mirror.json"} | {prefixo + n for n in arquivos}, "INVENTARIO_ZIP")
     saida = {".nojekyll": b""} if perfil == "pages" else {}
-    formatos = FORMATOS | EXTRAS if politica == "volume" else FORMATOS
     total = 0
     for nome, digest in sorted(arquivos.items()):
-        exigir(len(nome) <= 512 and re.fullmatch(r"(?:[\w-]+/)*[\w-]+(?:\.[\w-]+)*", nome, re.ASCII))
-        exigir(not re.search(r"(?i)(^|/)(?:mirror-version\.txt|(?:credentials|secrets?|package(?:-lock)?)\.json)$|\.(?:env|pem|key|map|sh|bat|cmd|ps1|py|ya?ml)$", nome))
-        if perfil == "pages":
-            exigir(Path(nome).suffix[1:] in formatos)
+        validar_caminho(nome, perfil, politica, zip_build, regras, vistos)
         dados = ler_item(prefixo + nome, min(individual, maximo - total))
         total += len(dados)
-        exigir(hashlib.sha256(dados).hexdigest() == digest and not SEGREDO.search(dados))
+        checar(hashlib.sha256(dados).hexdigest() == digest, "INTEGRIDADE")
+        checar(not SEGREDO.search(dados), "SEGREDO")
+        if nome in regras:
+            regra = regras[nome]
+            checar(regra["sha256"] == digest and regra["bytes"] == len(dados), "AUTORIZACAO")
         saida[nome] = dados
     return saida
 
@@ -131,7 +202,7 @@ def validar_build(meta, env, config, baixar):
     dados = baixar(meta["size_in_bytes"])
     exigir(len(dados) == meta["size_in_bytes"] and hashlib.sha256(dados).hexdigest() == digest)
     with zipfile.ZipFile(io.BytesIO(dados)) as arquivo:
-        return pacote(None, perfil, politica, arquivo)
+        return pacote(None, perfil, politica, arquivo, politica_publica=config.get("politica_publica"))
 
 
 def entrada_build(origem, env, config):
@@ -139,7 +210,8 @@ def entrada_build(origem, env, config):
     ident = env.get("MIRROR_ARTIFACT", "")
     if not ident:
         exigir(not env.get("MIRROR_DIGEST") and env.get("MIRROR_REQUIRE_BUILD") != "true")
-        return pacote(Path.cwd(), config.get("perfil", "pages"), config.get("politica", "padrao"))
+        return pacote(Path.cwd(), config.get("perfil", "pages"), config.get("politica", "padrao"),
+                      politica_publica=config.get("politica_publica"))
     exigir(re.fullmatch("[1-9][0-9]*", ident))
     path = "/actions/artifacts/" + ident
 
@@ -219,7 +291,10 @@ def via_git(url, token, branch, pai, arquivos, sha, vigente):
 
 
 def branches(config):
-    valores = config.get("branch_origem", "main"), config.get("branch_destino", "gh-pages")
+    padrao = "mirror-project" if config.get("perfil") == "projeto" else "gh-pages"
+    valores = config.get("branch_origem", "main"), config.get("branch_destino", padrao)
+    if config.get("perfil") == "projeto":
+        checar(valores[1] != "gh-pages", "BRANCH_DE_FONTES")
     exigir(valores[0] in ("main", "master"))
     for valor in valores:
         exigir(re.fullmatch("[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}", valor))
@@ -273,12 +348,14 @@ def publicar(origem, destino, config, sha, arquivos, alternativo=None):
             repo = ler(api, "")
             if lado == "destino":
                 exigir(repo["default_branch"] != saida)
+                if config.get("perfil") == "projeto" and repo.get("has_pages"):
+                    checar(ler(destino, "/pages")["build_type"] == "workflow", "PAGES_AUTOMATICO")
             else:
                 exigir(repo["default_branch"] == entrada)
             exigir(repo["full_name"] == config[lado] and repo["private"] is True
                    and repo["id"] == config[lado + "_id"] and not repo["fork"] and not repo["archived"])
         exigir(config["origem_id"] != config["destino_id"])
-        exigir(config.get("perfil", "pages") in ("pages", "artefatos"))
+        exigir(config.get("perfil", "pages") in ("pages", "artefatos", "projeto"))
         if config.get("perfil", "pages") == "pages":
             exigir(config["destino"].split("/")[1] == config["origem"].replace("/", "_"))
 
@@ -289,7 +366,7 @@ def publicar(origem, destino, config, sha, arquivos, alternativo=None):
     vigente()
     pai = ler(destino, ref)["object"]["sha"]
     if config.get("politica") == "volume":
-        exigir(alternativo and config.get("perfil", "pages") == "pages")
+        exigir(alternativo and config.get("perfil", "pages") in ("pages", "projeto"))
         return alternativo(saida, pai, arquivos, sha, vigente)
     commit = None
     try:
@@ -320,9 +397,11 @@ def publicar(origem, destino, config, sha, arquivos, alternativo=None):
 
 
 def habilitada(config):
-    pages = config.get("perfil", "pages") == "pages"
+    perfil = config.get("perfil", "pages")
+    exigir(perfil in ("pages", "artefatos", "projeto"))
+    pages = perfil == "pages"
     publicar_site = config.get("publicar", pages)
-    exigir(type(publicar_site) is bool and (pages or not publicar_site))
+    exigir(type(publicar_site) is bool and (perfil != "artefatos" or not publicar_site))
     return publicar_site
 
 
@@ -334,8 +413,10 @@ def disparar(destino, config, revisao, conferir):
     branch = branches(config)[1]
     exigir(repo["id"] == config["destino_id"] and repo["full_name"] == config["destino"]
            and repo["private"] is True and branch != repo["default_branch"])
-    exigir(ler(destino, "/pages")["build_type"] == "workflow")
-    path = "/actions/workflows/publish.yml"
+    projeto = config.get("perfil") == "projeto"
+    if not projeto:
+        exigir(ler(destino, "/pages")["build_type"] == "workflow")
+    path = "/actions/workflows/" + ("publish-project.yml" if projeto else "publish.yml")
 
     def localizar():
         runs = ler(destino, path + "/runs?event=workflow_dispatch&per_page=100")["workflow_runs"]
@@ -380,16 +461,21 @@ def verificar_http(url, revisao, indice):
     return True
 
 
-def acompanhar(destino, run_id, revisao, indice, conferir, limite=600):
+def acompanhar(destino, run_id, revisao, indice, conferir, limite=600, *, projeto=False):
     """Falha, cancelamento, timeout e conteúdo antigo não liberam o consumidor."""
     exigir(type(run_id) is int and run_id > 0)
+    workflow = "publish-project.yml" if projeto else "publish.yml"
     prazo = time.monotonic() + limite
     while time.monotonic() < prazo:
         run = ler(destino, f"/actions/runs/{run_id}")
         exigir(run["id"] == run_id and run["display_title"] == "publish-" + revisao
-               and run["event"] == "workflow_dispatch" and run["path"].split("@")[0] == ".github/workflows/publish.yml")
+               and run["event"] == "workflow_dispatch" and run["path"].split("@")[0] == ".github/workflows/" + workflow)
         if run["status"] == "completed":
             exigir(run["conclusion"] == "success")
+            if projeto:
+                # A publicação cabe ao workflow da principal. Não inferir sucesso HTTP.
+                conferir()
+                return
             url = ler(destino, "/pages")["html_url"]
             try:
                 if verificar_http(url, revisao, indice):
@@ -435,18 +521,22 @@ def executar(env):
     exigir(re.fullmatch("[0-9a-f]{40}", arvore))
     print("Origem", sha, "árvore", arvore, "réplica confirmada", commit, flush=True)
     run = disparar(destino, dados, commit, confirmar)
-    verificado = run != "somente-replica"
-    if verificado:
+    projeto = dados.get("perfil") == "projeto"
+    concluido = run != "somente-replica"
+    verificado = concluido and not projeto
+    if concluido:
         print("Execução no destino", run, flush=True)
-        acompanhar(destino, run, commit, arquivos["index.html"], confirmar)
-        print("Pages verificado por HTTPS")
+        acompanhar(destino, run, commit, arquivos.get("index.html"), confirmar, projeto=projeto)
+        print("Hook do destino concluído" if projeto else "Pages verificado por HTTPS")
     with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as saida_job:
-        print(f"origem={sha}\narvore={arvore}\nreplica={commit}\nexecucao={run if verificado else ''}"
-              f"\nverificado={str(verificado).lower()}", file=saida_job)
+        print(f"origem={sha}\narvore={arvore}\nreplica={commit}\nexecucao={run if concluido else ''}"
+              f"\nverificado={str(verificado).lower()}\nhook_concluido={str(projeto and concluido).lower()}", file=saida_job)
 
 
 if __name__ == "__main__":
     try:
         executar(os.environ)
+    except Recusa as erro:
+        raise SystemExit(f"Pacote recusado ({erro}).") from None
     except (ValueError, KeyError, TypeError, OSError, IncompleteRead, zipfile.BadZipFile, subprocess.SubprocessError) as erro:
         raise SystemExit(f"Operação incompleta ({type(erro).__name__}). Conferir ponta, permissões, execução e Pages.") from None

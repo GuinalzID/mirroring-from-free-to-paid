@@ -27,6 +27,8 @@ on:
         value: ${{ jobs.enviar.outputs.replica }}
       execucao:
         value: ${{ jobs.enviar.outputs.execucao }}
+      hook_concluido:
+        value: ${{ jobs.enviar.outputs.hook_concluido }}
       verificado:
         value: ${{ jobs.enviar.outputs.verificado }}
     secrets:
@@ -46,6 +48,7 @@ jobs:
       replica: ${{ steps.motor.outputs.replica }}
       execucao: ${{ steps.motor.outputs.execucao }}
       verificado: ${{ steps.motor.outputs.verificado }}
+      hook_concluido: ${{ steps.motor.outputs.hook_concluido }}
     if: >-
       (inputs.branch_origem == 'main' || inputs.branch_origem == 'master') &&
       inputs.branch_origem == github.event.repository.default_branch &&
@@ -65,7 +68,7 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      # O script protegido só lê arquivos estáticos. Nenhum comando do site roda aqui.
+      # O motor só transporta bytes. Os hooks de build e publicação ficam fora deste job.
       - name: Conferir e avançar a distribuição
         id: motor
         env:
