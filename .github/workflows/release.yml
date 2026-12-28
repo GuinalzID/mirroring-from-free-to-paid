@@ -46,7 +46,7 @@ jobs:
           dir="dist/releases/v$VERSION"
           mapfile -t assets < <(jq -r --arg dir "$dir" '.assets[] | $dir + "/" + .name' "$dir/release.json")
           if ! gh release view "v$VERSION" >/dev/null 2>&1; then
-            gh release create "v$VERSION" "${assets[@]}" --target "$GITHUB_SHA" --latest --title "Espelhamento estático v$VERSION" --notes-file "$dir/release-note.txt"
+            gh release create "v$VERSION" "${assets[@]}" --target "$GITHUB_SHA" --latest --title "Espelhamento de fontes e artefatos v$VERSION" --notes-file "$dir/release-note.txt"
           fi
           node .ia.rules/scenarios/release/scripts/release-hooks.js published "$VERSION"
       - name: Finalizar e integrar em main sem força

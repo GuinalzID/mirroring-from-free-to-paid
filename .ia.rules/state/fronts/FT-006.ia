@@ -5,8 +5,9 @@ FT-006|tipo=implementacao_codigo|criado_em=2026-12-28T19:48:41.4040796-03:00|sta
 issue_id=github:GuinalzID/mirroring-from-free-to-paid#4
 issue_repo=GuinalzID/mirroring-from-free-to-paid
 issue_number=4
-issue_state=em_desenvolvimento
+issue_state=corrigida
 release=0.0.2
 Técnico · prioridade alta · base 9fa5e0c · RCF.md único para consumidor, motor e testes. Aceite pela matriz da issue-4.json, recusa de escapes e política adulterada, preservação em Linux e prova HTTPS isolada. Solicitação REQ-004 e autorização expressa para as FTs que surgirem no aceite da REQ-003.
 REQ-004, adendo-projeto.txt · o contrato e os ensaios passam a distinguir o transporte de fontes por manifesto da publicação estática de Pages. A origem decide a seleção e o destino decide a compilação, transpilação, validação e publicação. Nenhuma mudança nas restrições do piloto operacional da FT-002.
 Validação técnica · commit 4649aa9 · CI Linux 52403473902 e 52403811283. 31 testes Python, 3 de hooks e actionlint nos modelos incluindo o hook de projeto. Módulo versionado, licença, GIF, URL com dois-pontos e três formatos de download conferidos por HTTPS local, retorno Git por avanço. A simulação do despacho do projeto não requer Pages. Perfis anteriores preservados. FT-002 segue separada.
+Entrega confirmada https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.2 · 8468d51226a69661269279496efd202f28789c23 · 52404061963 · hashes dos seis anexos conferidos · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/4#issuecomment-8167131762

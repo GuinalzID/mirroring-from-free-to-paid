@@ -1,3 +1,4 @@
 REQ-004 | 2026-12-28T19:43:32.3956546-03:00 | solicitante no Codex | SHA-256 de pedido.txt B4F8567690CA8ADC846F0A4B2D83AF40284B893FF577E8FB8ED181192219E343 | RCF.md | FT-002 §3, FT-003 e FT-004 entregues | issues #1–3
 Adendo github:GuinalzID/mirroring-from-free-to-paid#4 · FT-005 e FT-006 · RCF.md · SHA-256 LF A6CF87B2ABF1F16FA1DCCEB6A231B4F39D5D49CA4922DD4CD8B42CCB78A3C5BC
 2026-12-28T19:49:49.3750224-03:00 · Codex · adendo-projeto.txt SHA-256 DA5B63F113190D1DCA73EEED780BCCBC043777BF5B05D0A7F9D7914AC788FBCA · FT-005 e FT-006, ampliação de escopo para fontes e hooks.
+FT-005/006 validadas · release 0.0.2. Encerradas #2 e #4. A FT-002 preserva as provas externas exigidas pelas issues #1 e #3.
