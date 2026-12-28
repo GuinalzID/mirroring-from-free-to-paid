@@ -120,6 +120,36 @@
       "sentenceSha256": "594060e19bddc143211cff8ca1714bb9f5ef7c8a167927cb57777587cb8e301b",
       "state": "pending",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "test_projeto.py",
+        "workflows/mirror-reusable.yml",
+        "workflows/mirror.py"
+      ],
+      "commit": "",
+      "ft": "FT-006",
+      "id": "663174cab9f85e9db6003d53",
+      "line": 51,
+      "rcf": "RCF.md",
+      "sentenceSha256": "f7a95a1eb6132b62198709b48027349b12a2041cecb98fcb79f5257d494dff3f",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "test_projeto.py",
+        "workflows/mirror-reusable.yml",
+        "workflows/mirror.py"
+      ],
+      "commit": "",
+      "ft": "FT-006",
+      "id": "b826984703e002f2d2c0640b",
+      "line": 53,
+      "rcf": "RCF.md",
+      "sentenceSha256": "8bd170af05bc34299832cfb843a50aaf4fcaef71a06853843ce8b2c3bdb958f5",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }
