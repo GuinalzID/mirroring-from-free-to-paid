@@ -205,7 +205,7 @@
     },
     "repositoryProfile": "consumer"
   },
-  "description": "Promove documentação estática revisada entre repositórios privados e verifica a versão servida pelo GitHub Pages.",
+  "description": "Replica fontes ou artefatos entre repositórios privados, com hooks próprios do consumidor e suporte opcional ao GitHub Pages.",
   "files": [
     "workflows/mirror.py",
     "workflows/mirror-reusable.yml",

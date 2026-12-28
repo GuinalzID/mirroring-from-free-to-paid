@@ -34,4 +34,6 @@ jobs:
           cp workflows/*.yml .github/workflows/
           python3 -c 'from pathlib import Path; print(Path("docs/04-build.md").read_text().split(chr(96)*3+"yaml")[1].split(chr(96)*3)[0])' > .github/workflows/exemplo.yml
           test -s .github/workflows/exemplo.yml
+          python3 -c 'from pathlib import Path; print(Path("docs/05-projetos.md").read_text().split(chr(96)*3+"yaml")[1].split(chr(96)*3)[0])' > .github/workflows/publish-project.yml
+          test -s .github/workflows/publish-project.yml
           "$RUNNER_TEMP/actionlint" .github/workflows/*.yml

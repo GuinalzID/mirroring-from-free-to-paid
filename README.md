@@ -5,11 +5,13 @@
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB)](.github/workflows/ci.yml)
 [![GitHub Pages via Actions](https://img.shields.io/badge/Pages-GitHub%20Actions-24292f)](workflows/publish.yml)
 
-Biblioteca para equipes que mantêm documentação em uma organização e publicam o site em outra. Um push na principal promove apenas os arquivos estáticos aprovados para um repositório privado dedicado. O histórico de desenvolvimento fica na origem. O destino implanta no GitHub Pages e a origem confirma a versão pública por HTTPS.
+A biblioteca replica arquivos selecionados entre repositórios privados após a integração na branch principal. A origem escolhe o que enviar. O destino pode compilar, transpilar, testar e publicar com os próprios hooks, em qualquer linguagem ou framework. O histórico de desenvolvimento fica na origem.
 
-**Estado do piloto** · A biblioteca tem testes automatizados com Git local e APIs simuladas. A [homologação entre organizações](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/1) depende de aprovação do par real. Os modelos em [workflows/](workflows/) ficam inativos nesta biblioteca. O site de documentação é público, mesmo quando os dois repositórios são privados.
+**[Transportar fontes e configurar hooks](docs/05-projetos.md)** · [Publicar no Pages](#instalação-para-pages) · [Preservar URLs e downloads](docs/05-projetos.md#preservar-urls-no-perfil-pages)
 
-[Ensaio local](#ensaio-local) · [Instalação](#instalação) · [Build gerado](#build-gerado-em-ci) · [Diagnóstico](#diagnóstico-e-retorno) · [Referências](#referências)
+**Estado do piloto** · A [prova de volume](https://github.com/GuinalzID/mirroring-from-free-to-paid/actions/runs/52402252870) usa o ZIP real do Actions e Git isolado. A CI valida os downloads com HTTPS local no Linux. A [homologação entre organizações](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/1) depende de aprovação do par real. Os modelos em [workflows/](workflows/) ficam inativos nesta biblioteca. O site de documentação é público, mesmo quando os dois repositórios são privados.
+
+[Ensaio local](#ensaio-local) · [Instalação para Pages](#instalação-para-pages) · [Build gerado](#build-gerado-em-ci) · [Diagnóstico](#diagnóstico-e-retorno) · [Referências](#referências)
 
 ## Ensaio local
 
@@ -40,7 +42,7 @@ with tempfile.TemporaryDirectory() as pasta:
     assert pacote(raiz)["index.html"] == pagina
 ```
 
-## Instalação
+## Instalação para Pages
 
 Baixar os quatro arquivos da [release](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/latest) e conferir os SHA-256 no manifesto, em `dist/releases/v<versão>/release.json` da tag. Manter todos na mesma versão. Revisar diferenças antes de substituir instalações locais.
 
@@ -73,26 +75,27 @@ Sem proteção nativa, restringir a escrita a operadores de confiança e cadastr
 
 | Opção no JSON | Comportamento |
 | --- | --- |
+| `"perfil": "projeto"` | Lê `projeto/`. Usa a branch `mirror-project` e o hook opcional do destino [publish-project.yml](docs/05-projetos.md). |
 | `"perfil": "pages"` | Padrão. Requer `index.html` e Pages em modo workflow. Inclui `.nojekyll`. |
 | `"publicar": false` | Somente réplica. Retirar Actions escrita do token. |
 | `"perfil": "artefatos"` | Lê `dist/`, admite destino com nome próprio, sem Pages nem execução. Proíbe `publicar: true`. |
 | `"branch_destino": "gh-pages"` | Branch de distribuição. Deve ser diferente da principal do destino. |
-| `"politica": "volume"` | Optativa para Pages. Usa Git HTTPS em lote. |
+| `"politica": "volume"` | Optativa para Pages e projeto. Usa Git HTTPS em lote. |
 
 Omitir `destino` seleciona `Publicados/Origem_Produto` somente quando a API confirma o papel `maintain` ou `admin` de jeanCarloEM na origem. O ID do destino é obrigatório em todos os casos.
 
 | Política | Arquivos | Bytes por arquivo | Bytes totais | Formatos de Pages |
 | --- | ---: | ---: | ---: | --- |
 | Padrão | 100 | 1.000.000 | 10.000.000 | HTML, CSS, JS, WebP, PNG, JPG, WOFF2, ICO, TXT |
-| Volume | 500 | 3.000.000 | 64.000.000 | Os anteriores e SVG, XML, JSON, MJS |
+| Volume | 500 | 3.000.000 | 64.000.000 | Os anteriores, GIF, SVG, XML, JSON, MJS e licenças |
 
-O índice entra na contagem. Reservar `mirror-version.txt` para a prova do deploy. A validação recusa links, caminhos ocultos, arquivos excedentes no ZIP e padrões conhecidos de credenciais. A revisão humana continua essencial, sobretudo em JS, SVG e JSON. Manter fontes privadas, CNAME, autenticação, pagamento e aplicações comerciais fora do piloto.
+No perfil de projeto os limites de volume valem sem restrição de linguagem. No Pages, o índice entra na contagem. Reservar `mirror-version.txt` para a prova do deploy. A validação recusa links, caminhos ocultos, arquivos excedentes no ZIP e padrões conhecidos de credenciais. A revisão humana continua essencial, sobretudo em JS, SVG e JSON. Manter fontes privadas, CNAME, autenticação, pagamento e aplicações comerciais fora do piloto.
 
 ## Build gerado em CI
 
 O [exemplo de promoção](docs/04-build.md) substitui o chamador simples. Um job sem o token do destino produz o ZIP no mesmo push. O motor confere o artefato do GitHub Actions, o manifesto e as duas pontas. A geração, o cache, o domínio e a divulgação ficam no consumidor.
 
-O workflow retorna `origem`, `arvore`, `replica`, `execucao` e `verificado`. Condicionar o próximo job a `needs.promover.outputs.verificado == 'true'` e usar `replica` como chave de idempotência. O valor só passa a verdadeiro após sucesso de `publish.yml` e leitura HTTPS do marcador e do índice esperado. Uma cópia sem implantação retorna falso e execução vazia.
+Para a publicação no Pages, o workflow retorna `origem`, `arvore`, `replica`, `execucao` e `verificado`. Condicionar o próximo job a `needs.promover.outputs.verificado == 'true'` e usar `replica` como chave de idempotência. O valor só passa a verdadeiro após sucesso de `publish.yml` e leitura HTTPS do marcador e do índice esperado. Uma cópia sem implantação retorna falso e execução vazia.
 
 ## Diagnóstico e retorno
 
@@ -110,7 +113,7 @@ O workflow retorna `origem`, `arvore`, `replica`, `execucao` e `verificado`. Con
 
 ## Contribuição e suporte
 
-`main` é a referência do produto. Desenvolver em `dev`, incluir testes e conferir a CI antes da integração. O fluxo oficial de release usa `npm run release -- <versão> --primary main`. Após `0.0.1`, incrementar o patch em uma unidade por versão, salvo decisão explícita. Para ensaiar, acrescentar `--dry-run`. A release distribui a biblioteca sem publicar sites.
+`main` é a referência do produto. Desenvolver em `dev`, incluir testes e conferir a CI antes da integração. O fluxo oficial de release usa `npm run release -- <versão> --primary main`. A partir de `0.0.1`, incrementar o patch em uma unidade por versão, salvo decisão explícita. Para ensaiar, acrescentar `--dry-run`. A release distribui a biblioteca sem publicar sites.
 
 Abrir [issues](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues) com revisão, etapa e reprodução sanitizada. Comunicar vulnerabilidades em canal privado aos mantenedores. Revogar imediatamente credenciais expostas.
 
