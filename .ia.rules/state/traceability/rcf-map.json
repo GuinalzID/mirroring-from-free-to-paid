@@ -70,13 +70,13 @@
       "artifacts": [
         "docs/03-estrategia-ci-cd-e-espelhamento.md"
       ],
-      "commit": "",
+      "commit": "458681a4cca9b1b6066855db4fe565ae2c468e3e",
       "ft": "FT-002",
       "id": "d718c41a929a3e017d581fc5",
       "line": 37,
       "rcf": "RCF.md",
       "sentenceSha256": "4eb8d8167bf2505e4124ef0d7b18714cebcf7c83b1efdb24d0e8b1a6d677e7e3",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -157,13 +157,13 @@
         "workflows/mirror.py",
         "workflows/publish.yml"
       ],
-      "commit": "",
+      "commit": "458681a4cca9b1b6066855db4fe565ae2c468e3e",
       "ft": "FT-008",
       "id": "13e38be275c7a7e62788680f",
       "line": 57,
       "rcf": "RCF.md",
       "sentenceSha256": "8d0a8692ab39d69eb13f8719d1af1bfa287a5df35b43a46f3021bf8ec7837352",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -172,13 +172,13 @@
         "workflows/mirror.py",
         "workflows/publish.yml"
       ],
-      "commit": "",
+      "commit": "458681a4cca9b1b6066855db4fe565ae2c468e3e",
       "ft": "FT-008",
       "id": "53d48615d80b5d135853f9be",
       "line": 59,
       "rcf": "RCF.md",
       "sentenceSha256": "c1322a4f82d5bbe4927834981595d4d592f2e698a3198b4906515215e3f5cac0",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     }
   ]
