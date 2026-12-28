@@ -9,3 +9,9 @@ FT-008|tipo=implementacao_codigo|criado_em=2026-12-28T20:10:39.8929228-03:00|sta
 1/3 Unificar configuração e validar identidade | concluído
 2/3 Provar recusa de divergência e isolamento dos hooks | concluído
 3/3 Documentar, validar e distribuir | em andamento
+FT-009|tipo=implementacao_normativa|criado_em=2026-12-28T20:19:17.7854522-03:00|status=em andamento|nome=Instalação no consumidor|objetivo=Preservar pastas e evitar colisões|depende=FT-007|detalhe=.ia.rules/state/fronts/FT-009.ia|origem=REQ-007
+1/1 Fixar contrato de coexistência | em andamento
+FT-010|tipo=implementacao_codigo|criado_em=2026-12-28T20:19:17.7854522-03:00|status=planejado|nome=Pacote de instalação isolado|objetivo=Aninhar arquivos, mesclar pastas e testar instalação repetível|depende=FT-009,FT-008|detalhe=.ia.rules/state/fronts/FT-010.ia|origem=REQ-007
+1/3 Isolar arquivos e referências do produto | pendente
+2/3 Validar montagem e colisões | pendente
+3/3 Integrar pacote à entrega | pendente

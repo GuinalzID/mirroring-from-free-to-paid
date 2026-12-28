@@ -1,0 +1,5 @@
+FT-010|tipo=implementacao_codigo|criado_em=2026-12-28T20:19:17.7854522-03:00|status=planejado|nome=Pacote de instalação isolado|objetivo=Aninhar arquivos, mesclar pastas e testar instalação repetível|depende=FT-009,FT-008|detalhe=.ia.rules/state/fronts/FT-010.ia|origem=REQ-007
+1/3 Isolar arquivos e referências do produto | pendente
+2/3 Validar montagem e colisões | pendente
+3/3 Integrar pacote à entrega | pendente
+Prioridade alta · autorização vigente. Escopo de instalação, referências de workflows, pacote determinístico pelo hook oficial, proteção de diretórios e ativos alheios, orientação de migração e ensaios de colisão. Manter a seleção dos consumidores e os controles da FT-008.

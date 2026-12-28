@@ -1,0 +1,1 @@
+REQ-007 | 2026-12-28T20:19:17.7854522-03:00 | solicitante no Codex | SHA-256 de pedido.txt C737B10EF07C5740D5A2CB470D8B61784DB211EB746B1DFEB99B4DB20968BF58 | RCF.md | FT-009 e FT-010 | Isolar a instalação no consumidor sem substituir diretórios ou fluxos preexistentes.
