@@ -1,5 +1,5 @@
 # https://github.com/GuinalzID/mirroring-from-free-to-paid · FT-002 · RCF.md · licença pendente
-"""Promove exclusivamente uma árvore estática revisada. Sem checkout ou execução do site."""
+"""Espelha arquivos autorizados entre repositórios privados sem executar o conteúdo."""
 import sys
 import io
 import stat
@@ -301,12 +301,13 @@ def branches(config):
     return valores
 
 
-def verificar_push(env, config):
+def verificar_push(env, config, evento=None):
     """Sem proteção nativa, o administrador deve restringir todos os escritores."""
     exigir(env["GITHUB_EVENT_NAME"] == "push" and env["GITHUB_REF"] == "refs/heads/" + branches(config)[0])
     exigir(env["GITHUB_REPOSITORY"] == config["origem"])
     exigir(env["MIRROR_BRANCH_ORIGEM"] == branches(config)[0])
-    evento = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_bytes(), object_pairs_hook=unicos)
+    if evento is None:
+        evento = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_bytes(), object_pairs_hook=unicos)
     repo = evento["repository"]
     exigir(repo["default_branch"] == branches(config)[0] and repo["private"] is True
            and repo["full_name"] == config["origem"] and repo["id"] == config["origem_id"]
@@ -322,18 +323,28 @@ def verificar_push(env, config):
            env["GITHUB_TRIGGERING_ACTOR"] == env["GITHUB_ACTOR"])
 
 
-def resolver_destino(origem, config):
-    """Apenas um mantenedor confirmado habilita a convenção. Nunca provisionar."""
+def identidades(config):
+    """Calcular o par sem consultar a outra organização."""
     for chave in ("origem_id", "destino_id"):
         exigir(type(config[chave]) is int and config[chave] > 0)
     exigir(config["origem_id"] != config["destino_id"])
+    exigir(re.fullmatch(r"[\w-]+/[\w-][\w.-]*", config["origem"], re.ASCII))
     destino = config.get("destino")
-    if destino is None or (isinstance(destino, str) and not destino.strip()):
+    implicito = destino is None or (isinstance(destino, str) and not destino.strip())
+    if implicito:
+        destino = "Publicados/" + config["origem"].replace("/", "_")
+    exigir(isinstance(destino, str) and re.fullmatch(r"[\w-]+/[\w-][\w.-]*", destino, re.ASCII))
+    exigir(destino.casefold() != config["origem"].casefold())
+    return destino, implicito
+
+
+def resolver_destino(origem, config):
+    """Apenas um mantenedor confirmado habilita a convenção. Nunca provisionar."""
+    destino, implicito = identidades(config)
+    if implicito:
         papel = ler(origem, "/collaborators/jeanCarloEM/permission")
         exigir(papel["user"]["login"].casefold() == "jeancarloem" and
                papel["role_name"] in ("maintain", "admin"))
-        destino = "Publicados/" + config["origem"].replace("/", "_")
-    exigir(isinstance(destino, str) and re.fullmatch(r"[\w-]+/[\w-][\w.-]*", destino, re.ASCII))
     return dict(config, destino=destino)
 
 
@@ -488,17 +499,93 @@ def acompanhar(destino, run_id, revisao, indice, conferir, limite=600, *, projet
     raise TimeoutError("Execução ou conteúdo ainda não confirmado")
 
 
+CONFIG = ".github/guinalzid/destino.json"
+
+
+def configuracao(bruto):
+    """O único arquivo de controle que viaja com a réplica é declarativo."""
+    checar(len(bruto) <= MANIFESTO and not SEGREDO.search(bruto), "CONFIGURACAO")
+    dados = json.loads(bruto.decode("utf-8"), object_pairs_hook=unicos)
+    permitidos = {"origem", "origem_id", "destino", "destino_id", "branch_origem",
+                  "branch_destino", "politica", "politica_publica", "perfil", "publicar"}
+    checar(isinstance(dados, dict) and dados.keys() <= permitidos, "CONFIGURACAO")
+    destino, _ = identidades(dados)
+    if dados.get("perfil", "pages") == "pages":
+        exigir(destino.split("/")[1] == dados["origem"].replace("/", "_"))
+    branches(dados)
+    habilitada(dados)
+    limites(dados.get("perfil", "pages"), dados.get("politica", "padrao"))
+    return dados, destino
+
+
+def identificar(env, evento, config, destino):
+    """O papel depende da identidade do repositório. O evento só limita a operação."""
+    atual = evento["repository"]
+    checar(atual["private"] is True and type(atual["id"]) is int
+           and env["GITHUB_REPOSITORY"] == atual["full_name"]
+           and env["GITHUB_REPOSITORY_ID"] == str(atual["id"]), "IDENTIDADE")
+    for lado, nome in (("origem", config["origem"]), ("destino", destino)):
+        if (atual["full_name"], atual["id"]) == (nome, config[lado + "_id"]):
+            return lado
+    raise Recusa("FORA_DO_PAR")
+
+
+def receber(env, evento, api, config, nome, revisao):
+    """Somente leitura com github.token. Nunca executar código da réplica."""
+    perfil = config.get("perfil", "pages")
+    fluxo = {"pages": "publish.yml", "projeto": "publish-project.yml"}
+    exigir(habilitada(config) and perfil in fluxo)
+    branch = branches(config)[1]
+    principal = evento["repository"]["default_branch"]
+    exigir(evento["inputs"]["branch"] == branch and branch != principal
+           and env["GITHUB_REF"] == "refs/heads/" + principal
+           and env["GITHUB_WORKFLOW_REF"] == nome + "/.github/workflows/" + fluxo[perfil] + "@" + env["GITHUB_REF"])
+    repo = ler(api, "")
+    exigir(repo["full_name"] == nome and repo["id"] == config["destino_id"]
+           and repo["default_branch"] == principal and repo["private"] is True
+           and not repo["archived"] and not repo["fork"])
+    if perfil == "pages":
+        exigir(ler(api, "/pages")["build_type"] == "workflow")
+    exigir(ler(api, "/git/ref/heads/" + principal)["object"]["sha"] == env["GITHUB_SHA"])
+    exigir(ler(api, "/git/ref/heads/" + branch)["object"]["sha"] == revisao)
+    print("Destino privado confirmado", revisao)
+
+
 def executar(env):
-    """As saídas só ficam disponíveis após a confirmação do estado anunciado."""
-    dados = json.loads(Path(".github/guinalzid/destino.json").read_bytes(), object_pairs_hook=unicos)
-    verificar_push(env, dados)
+    """Ler a política da integração ou da réplica imutável, nunca de inputs livres."""
+    evento = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_bytes(), object_pairs_hook=unicos)
+    despacho = env["GITHUB_EVENT_NAME"] == "workflow_dispatch"
+    if despacho:
+        revisao = evento["inputs"]["revisao"]
+        exigir(re.fullmatch("[0-9a-f]{40}", revisao))
+        api = canal(env["GITHUB_REPOSITORY"], env["GITHUB_TOKEN"])
+        item = ler(api, "/contents/" + CONFIG + "?ref=" + revisao)
+        exigir(item["type"] == "file" and item["path"] == CONFIG and item["encoding"] == "base64")
+        bruto = base64.b64decode(item["content"].replace("\n", ""), validate=True)
+    else:
+        exigir(env["GITHUB_EVENT_NAME"] == "push")
+        caminho = Path(CONFIG)
+        for parte in (caminho, *caminho.parents):
+            exigir(not parte.is_symlink() and not parte.is_junction())
+        exigir(caminho.is_file() and caminho.stat().st_size <= MANIFESTO)
+        bruto = caminho.read_bytes()
+    dados, nome = configuracao(bruto)
+    papel = identificar(env, evento, dados, nome)
+    if papel == "destino":
+        if not despacho:
+            print("Destino privado sem envio de retorno.")
+            return
+        return receber(env, evento, api, dados, nome, revisao)
+    exigir(not despacho)
+    verificar_push(env, dados, evento)
     origem = canal(dados["origem"], env["ORIGIN_TOKEN"])
     dados = resolver_destino(origem, dados)
     destino = canal(dados["destino"], env["MIRROR_TOKEN"])
-    habilitada(dados)
     if dados.get("perfil", "pages") == "pages":
         exigir(ler(destino, "/pages")["build_type"] == "workflow")
     arquivos = entrada_build(origem, env, dados)
+    exigir(CONFIG not in arquivos)
+    arquivos[CONFIG] = bruto
     entrada, saida = branches(dados)
     sha = env["GITHUB_SHA"]
 

@@ -167,7 +167,7 @@ class Fluxo(unittest.TestCase):
                                                         deleted=False, forced=False)))
                 env = dict(GITHUB_EVENT_NAME="push", GITHUB_REF=ref, GITHUB_REPOSITORY="O/P", GITHUB_SHA=SHA,
                            GITHUB_EVENT_PATH="push", GITHUB_REF_PROTECTED="true", MIRROR_BRANCH_ORIGEM=branch,
-                           GITHUB_OUTPUT="saidas", ORIGIN_TOKEN="teste", MIRROR_TOKEN="teste", GITHUB_RUN_ID="9",
+                           GITHUB_REPOSITORY_ID="1", GITHUB_OUTPUT="saidas", ORIGIN_TOKEN="teste", MIRROR_TOKEN="teste", GITHUB_RUN_ID="9",
                            MIRROR_ARTIFACT="42", MIRROR_REQUIRE_BUILD="true")
                 dados = build({"index.html": b"teste"})
                 env["MIRROR_DIGEST"] = hashlib.sha256(dados).hexdigest()
@@ -212,6 +212,7 @@ class Fluxo(unittest.TestCase):
                     m.executar(env)
                     m.executar(env)
                     self.assertIn("Pages verificado", log.getvalue())
+                    self.assertEqual(lote.call_args.args[4][m.CONFIG], Path(m.CONFIG).read_bytes())
                     self.assertEqual(len(execucoes), 1)
                     self.assertEqual(Path("saidas").read_text().count("execucao=7\nverificado=true"), 2)
 

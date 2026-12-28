@@ -4,14 +4,14 @@
 flowchart LR
   P["Push na main protegida"] --> V["Origem privada · manifesto + hashes"]
   V --> G{"Destino privado autorizado e ponta atual?"}
-  G -->|Sim| C["Blobs públicos e commit descendente"]
+  G -->|Sim| C["Seleção e configuração privadas"]
   G -->|Não| F["Falhar sem mover a referência"]
   C --> R["gh-pages exclusiva"]
   R --> S["Pages · verificar site público"]
   S -->|Falha| B["Reverter publicação por novo commit"]
 ```
 
-O repositório independente do hub chama-se OrganizaçãoOrigem_Produto. Para cada par, conferir nomes e IDs numéricos imutáveis. A API recebe somente os bytes da lista positiva e metadados técnicos mínimos. Nenhum histórico da origem, issue, PR, identidade de autor ou segredo integra o commit. A origem dispara a execução. O destino não escuta pushes externos por conta própria.
+O repositório independente do hub chama-se OrganizaçãoOrigem_Produto. Para cada par, conferir nomes e IDs numéricos imutáveis. A API recebe a lista positiva, o JSON do par e metadados técnicos mínimos. O destino lê a política na revisão recebida e remove a pasta de controle antes do upload. Proteger a escrita das duas pontas e reservar a branch da réplica ao motor. A configuração replicada não autentica, sozinha, quem a escreveu. Nenhum histórico da origem, issue, PR, identidade de autor ou segredo integra o commit. A origem dispara a execução. O destino não escuta pushes externos por conta própria.
 
 ## Credenciais
 

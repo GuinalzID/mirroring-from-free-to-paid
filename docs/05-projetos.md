@@ -25,7 +25,7 @@ A política padrão e a de volume têm os mesmos orçamentos dos perfis de Pages
 
 ### Contrato do destino
 
-Instalar `.github/workflows/publish-project.yml` na principal protegida do destino e definir `MIRROR_BRANCH`. Preservar o nome de execução e os dois parâmetros abaixo. Este exemplo delega a preparação a uma ação local do próprio destino, em `.github/actions/preparar/action.yml`. O consumidor escolhe como implementá-la ou substitui esse passo pelos próprios jobs. Não ativar o exemplo sem definir o hook.
+Instalar `.github/workflows/publish-project.yml` na principal protegida do destino com o mesmo `mirror.py` da origem em `.github/guinalzid/`. O motor lê a configuração replicada pelo SHA e exige o perfil `projeto`. Preservar o nome de execução e os dois parâmetros abaixo. Este exemplo delega a preparação a uma ação local do próprio destino, em `.github/actions/preparar/action.yml`. O consumidor escolhe como implementá-la ou substitui esse passo pelos próprios jobs. Não ativar o exemplo sem definir o hook.
 
 ```yaml
 name: Entrega do projeto
@@ -49,30 +49,22 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - name: Conferir a execução e a ponta recebida
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PRINCIPAL: ${{ github.event.repository.default_branch }}
-          PRIVADO: ${{ github.event.repository.private }}
-          BRANCH: ${{ inputs.branch }}
-          APROVADA: ${{ vars.MIRROR_BRANCH }}
-          SHA: ${{ inputs.revisao }}
-        run: |
-          set -euo pipefail
-          [[ "$PRIVADO" == true && "$GITHUB_REF" == "refs/heads/$PRINCIPAL" ]]
-          [[ "$BRANCH" =~ ^[a-zA-Z0-9_-]+$ && "$BRANCH" == "$APROVADA" && "$BRANCH" != "$PRINCIPAL" ]]
-          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" --jq .object.sha)" = "$SHA"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          path: controle
-          persist-credentials: false
           ref: ${{ github.sha }}
+          persist-credentials: false
+          path: controle
+      - name: Conferir identidade, política e pontas privadas
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I controle/.github/guinalzid/mirror.py
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: entrada
           persist-credentials: false
           ref: ${{ inputs.revisao }}
+      - name: Separar controle privado do conteúdo
+        run: mv entrada/.github controle-privado
       - uses: ./controle/.github/actions/preparar
         with:
           diretorio: entrada
