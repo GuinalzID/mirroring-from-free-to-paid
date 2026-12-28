@@ -1,0 +1,1 @@
+REQ-006 | 2026-12-28T20:10:39.8929228-03:00 | solicitante no Codex | SHA-256 de pedido.txt BC3D2ABBC85626FF770B969F7A8E006974654A7A7473F481E0D6919F99578E79 | RCF.md | FT-007, FT-008, FT-002 §3 | IDs, privacidade e perfil partilhados. Token temporário exclusivo da REQ-005.

@@ -290,3 +290,5 @@
 !/.ia.rules/state/requests/REQ-004/issue-4.json
 !/.ia.rules/state/requests/REQ-005/
 !/.ia.rules/state/requests/REQ-005/*.txt
+!/.ia.rules/state/requests/REQ-006/
+!/.ia.rules/state/requests/REQ-006/*.txt

@@ -1,0 +1,5 @@
+Sim, criar, usar e revogar o token exclusivo
+
+Importante: o principal objetivo é manter ouro tornar tanto origem quanto destino como privados, daí surge este projeto. Este é contexto base.
+
+Eu entende, e por isso avalie, que o próprio script deverá entender a partir de configuração e da localização atual, se ele está atuando como origem ou como destino, pois, como é espelhamento, não há como terem conteúdos diferentes. Ou seja, tudo precisa ser inferidos automaticamente, a partir de uma única configuração, que será compartilhada pelo mirror.
