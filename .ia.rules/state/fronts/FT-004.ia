@@ -1,0 +1,6 @@
+FT-004|tipo=implementacao_codigo|criado_em=2026-12-28T19:14:18-03:00|status=pendente|nome=Biblioteca de espelhamento 0.0.1|objetivo=Implementar e distribuir a partir do contrato aprovado|depende=FT-003|detalhe=.ia.rules/state/fronts/FT-004.ia|origem=REQ-003
+1/3 Validar principal, pacote, réplica e publicação | pendente
+2/3 Exercitar falhas, CI, guia e exemplos | pendente
+3/3 Entregar em main e conferir a release | pendente
+
+Técnico · prioridade alta · REQ-003 em .ia.rules/state/requests/REQ-003. Etapas sequenciais em três ciclos, condicionadas ao contrato RCF.md e à autorização posterior. #1 preserva isolamento e ensaio local, #2 cobre volume, proveniência e HTTP, #3 impõe principal efetiva. Aceite por unittest, hooks Node, workflows, Git local, README, manifesto e conferência remota da versão. A FT-002 conserva a validação interorganizacional externa e o retorno real das issues #1 e #3. Sem ativar Pages.

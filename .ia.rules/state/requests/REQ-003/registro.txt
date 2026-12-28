@@ -1,0 +1,5 @@
+REQ-003 | 2026-12-28T19:14:16-03:00 | solicitante no Codex | destino exclusivo GuinalzID/mirroring-from-free-to-paid | RCF.md | FT-003 e FT-004 | #1 e #3 também FT-002 | incorporação em andamento
+pedido.txt e adendo.txt de autorização da troca da raiz. issues.json contém as três fontes GitHub com revisão temporal. SHA-256 dos blobs UTF-8 LF
+pedido.txt 0A92BFA72E02C48F10944E3363B1C9877793669A1B426A443EFD5F77161D27C4
+adendo.txt 78FDB40091C2307AE8DE8EA199008792E3C947284CB7E48CEAD0563FE178CF28
+issues.json EE947B0BBE2D02B349EC64A4E0B481E510DEB5F506821C0550174F7D03266B6E

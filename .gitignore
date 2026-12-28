@@ -279,3 +279,7 @@
 !/.ia.rules/hooks/release.js
 !/.ia.rules/hooks/publish.js
 !/.ia.rules/hooks/publish.pre.js
+!/.ia.rules/state/requests/
+!/.ia.rules/state/requests/REQ-003/
+!/.ia.rules/state/requests/REQ-003/*.txt
+!/.ia.rules/state/requests/REQ-003/*.json
