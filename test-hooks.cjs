@@ -8,7 +8,8 @@ const pkg = require("./package.json");
 
 test("release verifica todos os hashes da declaração oficial", () => {
   verifyLifecycle(__dirname, "release");
-  const { files } = productPlan(__dirname, pkg.version, pkg.agentsGovernance.release);
+  // Ensaiar a seleção de entrada sem reaproveitar uma versão já publicada em dist/.
+  const { files } = productPlan(__dirname, "0.0.0-ensaio", pkg.agentsGovernance.release);
   assert.equal(files.length, 4);
   assert.equal(runReleaseHook("verify", { assets: files }).executed, true);
   assert.throws(() => runReleaseHook("verify", { assets: files.slice(1) }), /Integridade/);

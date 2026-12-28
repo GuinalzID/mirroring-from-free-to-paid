@@ -32,6 +32,6 @@ jobs:
           tar -xzf "$RUNNER_TEMP/lint.tar.gz" -C "$RUNNER_TEMP" actionlint
           # Instalar as cópias como no consumidor, inclusive o caminho local de workflow_call.
           cp workflows/*.yml .github/workflows/
-          sed -n '/^```yaml$/,/^```$/p' docs/04-build.md | sed '1d;$d' > .github/workflows/exemplo.yml
+          python3 -c 'from pathlib import Path; print(Path("docs/04-build.md").read_text().split(chr(96)*3+"yaml")[1].split(chr(96)*3)[0])' > .github/workflows/exemplo.yml
           test -s .github/workflows/exemplo.yml
           "$RUNNER_TEMP/actionlint" .github/workflows/*.yml
