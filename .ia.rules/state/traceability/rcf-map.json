@@ -1,0 +1,97 @@
+{
+  "format": "agents-rcf-trace/v1",
+  "schema": 1,
+  "entries": [
+    {
+      "artifacts": [
+        "test_promocao.py",
+        "workflows/mirror-reusable.yml",
+        "workflows/mirror.py",
+        "workflows/publish.yml"
+      ],
+      "commit": "235d32002306bb4334136a89cabba98e5d495cb7",
+      "ft": "FT-004",
+      "id": "7edd316ae61f16d976dbd218",
+      "line": 25,
+      "rcf": "RCF.md",
+      "sentenceSha256": "693aadc5e4f8ebed2192804ca28077c588035c9cf4acba1367f27f2005d1c52c",
+      "state": "synchronized",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "test_promocao.py",
+        "workflows/mirror-reusable.yml",
+        "workflows/mirror.py",
+        "workflows/publish.yml"
+      ],
+      "commit": "235d32002306bb4334136a89cabba98e5d495cb7",
+      "ft": "FT-004",
+      "id": "78aa084a3c1ca434dff8484a",
+      "line": 29,
+      "rcf": "RCF.md",
+      "sentenceSha256": "46fac126e93e555e5aa288e5e167e64aa0c49566a5b72ef943b481054a815464",
+      "state": "synchronized",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "test_promocao.py",
+        "workflows/mirror-reusable.yml",
+        "workflows/mirror.py",
+        "workflows/publish.yml"
+      ],
+      "commit": "235d32002306bb4334136a89cabba98e5d495cb7",
+      "ft": "FT-004",
+      "id": "3f919df481fc1e826c218105",
+      "line": 31,
+      "rcf": "RCF.md",
+      "sentenceSha256": "b1897edfb309ec3b52ee9eaed832670dfd17db4ace7eed7cb8d8df222524afec",
+      "state": "synchronized",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "test_promocao.py",
+        "workflows/mirror-reusable.yml",
+        "workflows/mirror.py",
+        "workflows/publish.yml"
+      ],
+      "commit": "235d32002306bb4334136a89cabba98e5d495cb7",
+      "ft": "FT-004",
+      "id": "f4132fc097cc28f40ac9a7ca",
+      "line": 35,
+      "rcf": "RCF.md",
+      "sentenceSha256": "772621df39d9bc475fa9dddfe909b6a944f09913f998f6f524d570496d54c0e5",
+      "state": "synchronized",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "docs/03-estrategia-ci-cd-e-espelhamento.md"
+      ],
+      "commit": "",
+      "ft": "FT-002",
+      "id": "d718c41a929a3e017d581fc5",
+      "line": 37,
+      "rcf": "RCF.md",
+      "sentenceSha256": "4eb8d8167bf2505e4124ef0d7b18714cebcf7c83b1efdb24d0e8b1a6d677e7e3",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        ".github/workflows/release.yml",
+        ".ia.rules/hooks/release.js"
+      ],
+      "commit": "235d32002306bb4334136a89cabba98e5d495cb7",
+      "ft": "FT-004",
+      "id": "11a733da784993e924ece9e2",
+      "line": 41,
+      "rcf": "RCF.md",
+      "sentenceSha256": "97f1725596798ad6ea917d9a61af86437ea13248b1091d21296e81742e7fc76d",
+      "state": "synchronized",
+      "syncCommit": ""
+    }
+  ]
+}
