@@ -2,17 +2,23 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { verifyLifecycle } = require("./.ia.rules/core/runtime/scripts/shared-lifecycle");
-const { productPlan } = require("./.ia.rules/core/runtime/scripts/release-trigger-policy");
+const { productPlan, hashInputs } = require("./.ia.rules/core/runtime/scripts/release-trigger-policy");
 const { runReleaseHook } = require("./.ia.rules/scenarios/release/scripts/release-hooks");
 const pkg = require("./package.json");
 
 test("release verifica todos os hashes da declaração oficial", () => {
   verifyLifecycle(__dirname, "release");
   // Ensaiar a seleção de entrada sem reaproveitar uma versão já publicada em dist/.
-  const { files } = productPlan(__dirname, "0.0.0-ensaio", pkg.agentsGovernance.release);
-  assert.equal(files.length, 4);
-  assert.equal(runReleaseHook("verify", { assets: files }).executed, true);
-  assert.throws(() => runReleaseHook("verify", { assets: files.slice(1) }), /Integridade/);
+  const version = "0.0.0-ensaio";
+  const commit = require("node:child_process").execFileSync("git", ["rev-parse", "HEAD"], {encoding:"utf8"}).trim();
+  const plan = productPlan(__dirname, version, pkg.agentsGovernance.release);
+  assert.equal(plan.files.length, 1);
+  assert.equal(runReleaseHook("assemble", {version, commit, plan}).executed, true);
+  hashInputs(__dirname, plan);
+  const directory = require("node:path").dirname(plan.files[0].source);
+  const payload = {version, commit, directory, assets:plan.files};
+  assert.equal(runReleaseHook("verify", payload).executed, true);
+  assert.throws(() => runReleaseHook("verify", {...payload, assets:[]}), /Integridade/);
 });
 test("publish bloqueia parâmetros estranhos antes do transporte", () => {
   verifyLifecycle(__dirname, "publish");

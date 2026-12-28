@@ -184,22 +184,11 @@
       "test": "3bea3479c8caac1aa0541b6a82391e88e26da53e8e60ceaf3d8aca988a09c299"
     },
     "release": {
+      "assembly": true,
       "assets": [
         {
-          "name": "mirror.py",
-          "source": "workflows/mirror.py"
-        },
-        {
-          "name": "mirror-reusable.yml",
-          "source": "workflows/mirror-reusable.yml"
-        },
-        {
-          "name": "push.yml",
-          "source": "workflows/push.yml"
-        },
-        {
-          "name": "publish.yml",
-          "source": "workflows/publish.yml"
+          "name": "guinalzid-mirroring-from-free-to-paid-{version}.zip",
+          "source": ".ia.rules/cache/assembly/{commit}/guinalzid-mirroring-from-free-to-paid-{version}.zip"
         }
       ]
     },
@@ -207,6 +196,7 @@
   },
   "description": "Replica fontes ou artefatos entre repositórios privados, com hooks próprios do consumidor e suporte opcional ao GitHub Pages.",
   "files": [
+    "instalar.py",
     "workflows/mirror.py",
     "workflows/mirror-reusable.yml",
     "workflows/push.yml",

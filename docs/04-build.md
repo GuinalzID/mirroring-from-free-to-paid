@@ -1,18 +1,19 @@
 # Promover um build do mesmo push
 
-Usar este modelo no lugar de `push.yml` após instalar o motor e o workflow reutilizável. No exemplo, o primeiro job cria o índice e monta uma lista positiva de um arquivo. Em produção, adaptar somente a geração e a seleção validada. Para sites maiores, revisar a política `volume` em `destino.json`.
+Usar este modelo no lugar de `guinalzid-mirroring-from-free-to-paid-push.yml` após instalar o motor e o workflow reutilizável. No exemplo, o primeiro job cria o índice e monta uma lista positiva de um arquivo. Em produção, adaptar somente a geração e a seleção validada. Para sites maiores, revisar a política `volume` em `destino.json`.
 
 ```yaml
 name: Documentação gerada
 on:
   push:
-    branches: [main]
+    branches: [main, master]
 permissions:
   contents: read
   actions: read
 jobs:
   gerar:
     runs-on: ubuntu-24.04
+    if: github.ref_name == github.event.repository.default_branch && github.event.repository.private
     outputs:
       id: ${{ steps.zip.outputs.artifact-id }}
       digest: ${{ steps.zip.outputs.artifact-digest }}
@@ -32,8 +33,9 @@ jobs:
           retention-days: 1
   promover:
     needs: gerar
-    uses: ./.github/workflows/mirror-reusable.yml
+    uses: ./.github/workflows/guinalzid-mirroring-from-free-to-paid-mirror-reusable.yml
     with:
+      branch_origem: ${{ github.ref_name }}
       build: true
       artefato: ${{ needs.gerar.outputs.id }}
       digest: ${{ needs.gerar.outputs.digest }}

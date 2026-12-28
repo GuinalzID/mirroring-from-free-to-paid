@@ -20,7 +20,7 @@ class Papeis(unittest.TestCase):
         self.repo = dict(full_name=CFG["destino"], id=2, private=True, default_branch="main",
                          archived=False, fork=False)
         self.evento = dict(repository=self.repo.copy(), inputs=dict(revisao=SHA, branch="gh-pages"))
-        self.fluxo = CFG["destino"] + "/.github/workflows/publish.yml@refs/heads/main"
+        self.fluxo = CFG["destino"] + "/.github/workflows/guinalzid-mirroring-from-free-to-paid-publish.yml@refs/heads/main"
         self.env = dict(GITHUB_REPOSITORY=CFG["destino"], GITHUB_REPOSITORY_ID="2", GITHUB_SHA="a"*40,
                         GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_TOKEN="local", GITHUB_EVENT_PATH="evento",
                         GITHUB_REF="refs/heads/main", GITHUB_WORKFLOW_REF=self.fluxo)
@@ -56,7 +56,7 @@ class Papeis(unittest.TestCase):
         self.config.update(perfil="projeto", publicar=True)
         self.evento["inputs"]["branch"] = "mirror-project"
         self.assertRaises(ValueError, self.executar)
-        self.env["GITHUB_WORKFLOW_REF"] = self.fluxo.replace("publish.yml", "publish-project.yml")
+        self.env["GITHUB_WORKFLOW_REF"] = self.fluxo.replace("guinalzid-mirroring-from-free-to-paid-publish.yml", "guinalzid-mirroring-from-free-to-paid-publish-project.yml")
         self.executar()
         self.assertNotIn("/pages", self.chamadas)
 
@@ -105,5 +105,5 @@ class Papeis(unittest.TestCase):
         modelo = (Path(__file__).parent / "workflows/publish.yml").read_text(encoding="utf-8")
         self.assertNotIn("vars.MIRROR_BRANCH", modelo)
         self.assertNotIn("MIRROR_TOKEN", modelo)
-        self.assertEqual(modelo.count("python3 -I controle/.github/guinalzid/mirror.py"), 2)
+        self.assertEqual(modelo.count("python3 -I controle/.github/guinalzid/mirroring-from-free-to-paid/mirror.py"), 2)
         self.assertLess(modelo.index("mv site/.github "), modelo.index("actions/upload-pages-artifact"))

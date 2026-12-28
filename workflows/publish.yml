@@ -29,7 +29,7 @@ jobs:
       - name: Conferir identidade, política e pontas privadas
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -I controle/.github/guinalzid/mirror.py
+        run: python3 -I controle/.github/guinalzid/mirroring-from-free-to-paid/mirror.py
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.revisao }}
@@ -70,6 +70,6 @@ jobs:
       - name: Conferir identidade, política e pontas privadas
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -I controle/.github/guinalzid/mirror.py
+        run: python3 -I controle/.github/guinalzid/mirroring-from-free-to-paid/mirror.py
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

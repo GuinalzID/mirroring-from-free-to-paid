@@ -85,5 +85,5 @@ jobs:
           if [[ "$GOVERNANCA" = true ]]; then
             npm run publish
           else
-            python3 -I .github/guinalzid/mirror.py
+            python3 -I .github/guinalzid/mirroring-from-free-to-paid/mirror.py
           fi

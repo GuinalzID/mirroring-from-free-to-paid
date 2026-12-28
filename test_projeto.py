@@ -49,7 +49,7 @@ class Projeto(unittest.TestCase):
     def test_despacho_sem_pages(self):
         config = dict(CFG, perfil="projeto", publicar=True)
         conferir = Mock()
-        caminho = "/actions/workflows/publish-project.yml"
+        caminho = "/actions/workflows/guinalzid-mirroring-from-free-to-paid-publish-project.yml"
         chamadas = []
 
         def destino(path, corpo=None, metodo=None):
@@ -62,7 +62,7 @@ class Projeto(unittest.TestCase):
                 self.assertEqual(corpo, dict(ref="main", inputs=dict(revisao=SHA, branch="mirror-project")))
                 return dict(workflow_run_id=10)
             if path == "/actions/runs/10":
-                return dict(id=10, path=".github/workflows/publish-project.yml", event="workflow_dispatch",
+                return dict(id=10, path=".github/workflows/guinalzid-mirroring-from-free-to-paid-publish-project.yml", event="workflow_dispatch",
                             display_title="publish-"+SHA, status="completed", conclusion="success")
             self.fail(path)
 

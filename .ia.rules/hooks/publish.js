@@ -6,7 +6,7 @@ const path = require("node:path");
 module.exports = context => {
   require("./publish.pre")(context);
   const { rootDir, args } = context;
-  const instalado = path.join(rootDir, ".github/guinalzid/mirror.py");
+  const instalado = path.join(rootDir, ".github/guinalzid/mirroring-from-free-to-paid/mirror.py");
   const programa = fs.existsSync(instalado) ? instalado : path.join(rootDir, "workflows/mirror.py");
   const comando = args.includes("--check")
     ? ["-c", "import ast,sys,pathlib; ast.parse(pathlib.Path(sys.argv[1]).read_bytes())", programa]

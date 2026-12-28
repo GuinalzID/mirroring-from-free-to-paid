@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as pasta:
 
 ## Uma configuração para os dois lados
 
-Defina o par uma vez em `.github/guinalzid/destino.json` na origem. O mesmo `mirror.py` identifica o repositório pela combinação de nome e ID numérico do GitHub Actions. A cópia do JSON acompanha cada revisão privada, byte a byte. Nunca salve credenciais nesse arquivo.
+Defina o par uma vez em `.github/guinalzid/mirroring-from-free-to-paid/destino.json` na origem. O mesmo `mirror.py` identifica o repositório pela combinação de nome e ID numérico do GitHub Actions. A cópia do JSON acompanha cada revisão privada, byte a byte. Nunca salve credenciais nesse arquivo.
 
 | Onde o motor roda | Decisão |
 | --- | --- |
@@ -56,18 +56,39 @@ O espelho mantém os mesmos bytes dos arquivos selecionados. Os históricos Git,
 
 ## Instalação para Pages
 
-Baixar os quatro arquivos da [release](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/latest) e conferir os SHA-256 no manifesto, em `dist/releases/v<versão>/release.json` da tag. Manter todos na mesma versão. Revisar diferenças antes de substituir instalações locais.
+A partir da v0.0.3, baixe o ZIP `guinalzid-mirroring-from-free-to-paid-<versão>.zip` na [release](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/latest). Confira o SHA-256 em `dist/releases/v<versão>/release.json` da tag e extraia o pacote fora do consumidor. Entre na pasta extraída. Use Python 3.12 ou superior.
 
-| Repositório | Arquivo da distribuição | Instalar em |
-| --- | --- | --- |
-| Destino | [publish.yml](workflows/publish.yml) | `.github/workflows/publish.yml` na principal |
-| Ambos | [mirror.py](workflows/mirror.py) | `.github/guinalzid/mirror.py` |
-| Origem | [mirror-reusable.yml](workflows/mirror-reusable.yml) | `.github/workflows/mirror-reusable.yml` |
-| Origem | [push.yml](workflows/push.yml) | `.github/workflows/push.yml` por último |
+```sh
+# Simule primeiro. Substitua os dois caminhos pelas raízes Git locais.
+python -I -B instalar.py /caminho/destino --pages
+python -I -B instalar.py /caminho/origem --envio
+
+# Depois de revisar o plano, crie os arquivos ausentes.
+python -I -B instalar.py /caminho/destino --pages --aplicar
+python -I -B instalar.py /caminho/origem --envio --aplicar
+```
+
+O [instalador](instalar.py) acrescenta arquivos às pastas existentes sem substituir `.github`, configurações, workflows ou arquivos do consumidor. Sem as opções de modelos, instala apenas o motor. As opções escolhem quais integrações copiar. O papel em execução vem do JSON e da identidade do GitHub. O instalador não cria commits, credenciais ou o par remoto.
+
+```text
+.github/
+├── guinalzid/mirroring-from-free-to-paid/
+│   ├── mirror.py
+│   ├── destino.json                 # definido uma vez na origem
+│   └── entrada/                     # opcional para arquivos do checkout
+│       ├── mirror.json
+│       └── site/                    # ou projeto/ ou dist/
+└── workflows/
+    ├── guinalzid-mirroring-from-free-to-paid-push.yml
+    ├── guinalzid-mirroring-from-free-to-paid-mirror-reusable.yml
+    └── guinalzid-mirroring-from-free-to-paid-publish.yml
+```
+
+A árvore acima reúne as duas instalações. O GitHub descobre os workflows diretamente em `.github/workflows/`. Por isso os modelos têm prefixo próprio. Uma repetição ignora arquivos idênticos. Se houver conteúdo divergente, outra grafia de pasta, links ou diretórios incompatíveis, a conferência para antes de criar arquivos. Compare com a versão distribuída e mescle manualmente as personalizações. Não substitua a pasta inteira.
 
 1. **Destino** · Criar manualmente um repositório privado independente por origem. Para `Origem/Produto`, usar o nome `Origem_Produto`. Inicializar uma branch de distribuição separada, por padrão `gh-pages`, com `.nojekyll` vazio. Após aprovação, configurar Pages em modo GitHub Actions e proteger o ambiente `github-pages`. Instalar o motor na principal de ambos e manter apenas o workflow de implantação no destino.
 2. **Acesso** · Reservar um token por destino. Conceder Contents com escrita, Pages com leitura e Actions com escrita para o despacho. Guardar como secret de repositório `MIRROR_TOKEN` na origem. Não conceder administração. Revisar todos os escritores, permissões, visibilidade, licença, orçamento e conteúdo antes do primeiro envio.
-3. **Identidade** · Consultar os IDs com `gh api repos/Origem/Produto --jq .id` e o equivalente do destino. Salvar a configuração revisada em `.github/guinalzid/destino.json` na origem, substituindo os valores de exemplo.
+3. **Identidade** · Consultar os IDs com `gh api repos/Origem/Produto --jq .id` e o equivalente do destino. Salvar a configuração revisada em `.github/guinalzid/mirroring-from-free-to-paid/destino.json` na origem, substituindo os valores de exemplo.
 
 ```json
 {
@@ -78,20 +99,20 @@ Baixar os quatro arquivos da [release](https://github.com/GuinalzID/mirroring-fr
 }
 ```
 
-4. **Conteúdo** · Manter `site/index.html` e os demais arquivos públicos em `site/`. Versionar `mirror.json` na raiz com os caminhos relativos a essa pasta e o SHA-256 hexadecimal de cada arquivo. Preservar os bytes entre máquinas, inclusive as quebras de linha. A próxima réplica remove itens omitidos do manifesto. Revisar explicitamente cada inclusão.
+4. **Conteúdo** · Em `.github/guinalzid/mirroring-from-free-to-paid/entrada/`, manter o índice e os arquivos aprovados em `site/`. Versionar `entrada/mirror.json` ao lado dessa pasta com os caminhos relativos a essa pasta e o SHA-256 hexadecimal de cada arquivo. Preservar os bytes entre máquinas, inclusive as quebras de linha. A próxima réplica remove itens omitidos do manifesto. Revisar explicitamente cada inclusão.
 5. **Principal** · Proteger a configuração, os workflows, o motor, o manifesto e a principal. O push resultante da integração em `main` inicia o envio. Em consumidor com `master` formalmente aprovada como padrão, definir `branch_origem` como `master` somente no JSON. O modelo usa a ref do push e a confere com a principal efetiva. A ref, a política, o evento e a API precisam concordar. PR, tag, exclusão, push forçado, agenda e disparo manual na origem ficam bloqueados.
 
 Sem proteção nativa, restringir a escrita a operadores de confiança e cadastrar seus IDs numéricos em `MIRROR_OPERATORS`, separados por vírgulas sem espaços. A reexecução exige o mesmo ator. Quem altera workflows consegue acessar o secret. Suspender o piloto se a exclusividade de escrita estiver em dúvida.
 
 ### Atualização a partir da v0.0.2
 
-Suspender o chamador, atualizar o motor e o workflow do destino primeiro e depois atualizar a origem. A versão nova dispensa a variável `MIRROR_BRANCH`. A primeira promoção inclui o JSON na árvore privada e gera uma revisão mesmo quando o site é idêntico. Para reverter o conteúdo, promover novamente os bytes aprovados com a configuração revisada. Não despachar uma revisão antiga sem o JSON.
+Suspender o chamador antigo. Instalar primeiro o destino e depois a origem. Mover apenas o JSON do par para a pasta nova. Para envios do checkout, copiar o manifesto e a seleção para `entrada/`. Para builds, preservar a estrutura interna do ZIP. Migrar referências personalizadas e desativar os modelos antigos do produto antes do primeiro push. Preservar os arquivos de outros projetos. A versão nova dispensa a variável `MIRROR_BRANCH`. A primeira promoção inclui o JSON na árvore privada e gera uma revisão mesmo quando o site é idêntico. Para reverter o conteúdo, promover novamente os bytes aprovados com a configuração revisada. Não despachar uma revisão antiga sem o JSON.
 
 ### Perfis e opções
 
 | Opção no JSON | Comportamento |
 | --- | --- |
-| `"perfil": "projeto"` | Lê `projeto/`. Usa a branch `mirror-project` e o hook opcional do destino [publish-project.yml](docs/05-projetos.md). |
+| `"perfil": "projeto"` | Lê `projeto/`. Usa a branch `mirror-project` e o hook opcional do destino [guinalzid-mirroring-from-free-to-paid-publish-project.yml](docs/05-projetos.md). |
 | `"perfil": "pages"` | Padrão. Requer `index.html` e Pages em modo workflow. Inclui `.nojekyll`. |
 | `"publicar": false` | Somente réplica. Retirar Actions escrita do token. |
 | `"perfil": "artefatos"` | Lê `dist/`, admite destino com nome próprio, sem Pages nem execução. Proíbe `publicar: true`. |
@@ -109,9 +130,9 @@ No perfil de projeto os limites de volume valem sem restrição de linguagem. No
 
 ## Build gerado em CI
 
-O [exemplo de promoção](docs/04-build.md) substitui o chamador simples. Um job sem o token do destino produz o ZIP no mesmo push. O motor confere o artefato do GitHub Actions, o manifesto e as duas pontas. A geração, o cache, o domínio e a divulgação ficam no consumidor.
+O ZIP de build usa `mirror.json` na raiz do próprio artefato. Ele permite manter a estrutura de fontes do consumidor intacta. O [exemplo de promoção](docs/04-build.md) substitui o chamador simples. Um job sem o token do destino produz o ZIP no mesmo push. O motor confere o artefato do GitHub Actions, o manifesto e as duas pontas. A geração, o cache, o domínio e a divulgação ficam no consumidor.
 
-Para a publicação no Pages, o workflow retorna `origem`, `arvore`, `replica`, `execucao` e `verificado`. Condicionar o próximo job a `needs.promover.outputs.verificado == 'true'` e usar `replica` como chave de idempotência. O valor só passa a verdadeiro após sucesso de `publish.yml` e leitura HTTPS do marcador e do índice esperado. Uma cópia sem implantação retorna falso e execução vazia.
+Para a publicação no Pages, o workflow retorna `origem`, `arvore`, `replica`, `execucao` e `verificado`. Condicionar o próximo job a `needs.promover.outputs.verificado == 'true'` e usar `replica` como chave de idempotência. O valor só passa a verdadeiro após sucesso de `guinalzid-mirroring-from-free-to-paid-publish.yml` e leitura HTTPS do marcador e do índice esperado. Uma cópia sem implantação retorna falso e execução vazia.
 
 ## Diagnóstico e retorno
 

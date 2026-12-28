@@ -145,7 +145,7 @@ class Publicacao(unittest.TestCase):
                 if "/runs?" in path:
                     runs=[dict(id=17,head_branch="main",display_title="publish-"+SHA,status="queued")] if modo=="repetido" or chamadas else []
                     return {"workflow_runs":runs}
-                self.assertEqual(path,"/actions/workflows/publish.yml/dispatches")
+                self.assertEqual(path,"/actions/workflows/guinalzid-mirroring-from-free-to-paid-publish.yml/dispatches")
                 self.assertEqual(corpo["inputs"],dict(revisao=SHA,branch="gh-pages"))
                 chamadas.append(corpo)
                 if modo=="incerto":

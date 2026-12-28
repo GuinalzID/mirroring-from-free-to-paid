@@ -132,7 +132,7 @@ class Fluxo(unittest.TestCase):
 
     def test_implantacao(self):
         run = dict(id=7, display_title="publish-"+SHA, status="completed", conclusion="success",
-                   path=".github/workflows/publish.yml", event="workflow_dispatch")
+                   path=".github/workflows/guinalzid-mirroring-from-free-to-paid-publish.yml", event="workflow_dispatch")
         api = Mock(side_effect=lambda path: run if path != "/pages" else {"html_url": "https://example.org/"})
         conferir = Mock()
         with patch.object(m, "verificar_http", side_effect=[False, True]) as http, patch.object(m.time, "sleep"):
@@ -158,7 +158,7 @@ class Fluxo(unittest.TestCase):
         from contextlib import chdir, redirect_stdout
         for branch in ("main", "master"):
             with self.subTest(branch=branch), TemporaryDirectory() as tmp, chdir(tmp), redirect_stdout(io.StringIO()) as log:
-                pasta = Path(".github/guinalzid")
+                pasta = Path(".github/guinalzid/mirroring-from-free-to-paid")
                 pasta.mkdir(parents=True)
                 (pasta/"destino.json").write_text(json.dumps(dict(CFG, branch_origem=branch, politica="volume")))
                 origem, destino = par(branch)
@@ -193,7 +193,7 @@ class Fluxo(unittest.TestCase):
                         return {"workflow_runs": execucoes}
                     if path.endswith("/dispatches"):
                         execucoes.append(dict(display_title="publish-"+SHA, head_branch="main", status="completed",
-                                             conclusion="success", id=7, path=".github/workflows/publish.yml",
+                                             conclusion="success", id=7, path=".github/workflows/guinalzid-mirroring-from-free-to-paid-publish.yml",
                                              event="workflow_dispatch"))
                         return {"workflow_run_id": 7}
                     if path == "/actions/runs/7":

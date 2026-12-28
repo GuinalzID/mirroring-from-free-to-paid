@@ -8,7 +8,7 @@ permissions:
   actions: read
 jobs:
   documentacao:
-    uses: ./.github/workflows/mirror-reusable.yml
+    uses: ./.github/workflows/guinalzid-mirroring-from-free-to-paid-mirror-reusable.yml
     with:
       branch_origem: ${{ github.ref_name }}
     secrets:

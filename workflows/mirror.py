@@ -51,6 +51,9 @@ def unicos(pares):
     return dict(pares)
 
 
+BASE = ".github/guinalzid/mirroring-from-free-to-paid"
+CONFIG = BASE + "/destino.json"
+
 # A política vem exclusivamente da revisão integrada, fora do ZIP.
 LIMITES = {"padrao": (100, 1_000_000, 10_000_000), "volume": (500, 3_000_000, 64_000_000)}
 FORMATOS = {"html", "css", "js", "webp", "png", "jpg", "woff2", "ico", "txt"}
@@ -210,7 +213,9 @@ def entrada_build(origem, env, config):
     ident = env.get("MIRROR_ARTIFACT", "")
     if not ident:
         exigir(not env.get("MIRROR_DIGEST") and env.get("MIRROR_REQUIRE_BUILD") != "true")
-        return pacote(Path.cwd(), config.get("perfil", "pages"), config.get("politica", "padrao"),
+        entrada = Path(BASE) / "entrada"
+        checar(not entrada.is_symlink() and not entrada.is_junction(), "LINK")
+        return pacote(entrada, config.get("perfil", "pages"), config.get("politica", "padrao"),
                       politica_publica=config.get("politica_publica"))
     exigir(re.fullmatch("[1-9][0-9]*", ident))
     path = "/actions/artifacts/" + ident
@@ -416,6 +421,10 @@ def habilitada(config):
     return publicar_site
 
 
+FLUXOS = {"pages": "guinalzid-mirroring-from-free-to-paid-publish.yml",
+          "projeto": "guinalzid-mirroring-from-free-to-paid-publish-project.yml"}
+
+
 def disparar(destino, config, revisao, conferir):
     """Usar a execução correspondente, inclusive após perda da resposta ao POST."""
     if not habilitada(config):
@@ -424,10 +433,9 @@ def disparar(destino, config, revisao, conferir):
     branch = branches(config)[1]
     exigir(repo["id"] == config["destino_id"] and repo["full_name"] == config["destino"]
            and repo["private"] is True and branch != repo["default_branch"])
-    projeto = config.get("perfil") == "projeto"
-    if not projeto:
+    if config.get("perfil") != "projeto":
         exigir(ler(destino, "/pages")["build_type"] == "workflow")
-    path = "/actions/workflows/" + ("publish-project.yml" if projeto else "publish.yml")
+    path = "/actions/workflows/" + FLUXOS[config.get("perfil", "pages")]
 
     def localizar():
         runs = ler(destino, path + "/runs?event=workflow_dispatch&per_page=100")["workflow_runs"]
@@ -475,7 +483,7 @@ def verificar_http(url, revisao, indice):
 def acompanhar(destino, run_id, revisao, indice, conferir, limite=600, *, projeto=False):
     """Falha, cancelamento, timeout e conteúdo antigo não liberam o consumidor."""
     exigir(type(run_id) is int and run_id > 0)
-    workflow = "publish-project.yml" if projeto else "publish.yml"
+    workflow = FLUXOS["projeto" if projeto else "pages"]
     prazo = time.monotonic() + limite
     while time.monotonic() < prazo:
         run = ler(destino, f"/actions/runs/{run_id}")
@@ -497,9 +505,6 @@ def acompanhar(destino, run_id, revisao, indice, conferir, limite=600, *, projet
                     raise
         time.sleep(10)
     raise TimeoutError("Execução ou conteúdo ainda não confirmado")
-
-
-CONFIG = ".github/guinalzid/destino.json"
 
 
 def configuracao(bruto):
@@ -533,13 +538,12 @@ def identificar(env, evento, config, destino):
 def receber(env, evento, api, config, nome, revisao):
     """Somente leitura com github.token. Nunca executar código da réplica."""
     perfil = config.get("perfil", "pages")
-    fluxo = {"pages": "publish.yml", "projeto": "publish-project.yml"}
-    exigir(habilitada(config) and perfil in fluxo)
+    exigir(habilitada(config) and perfil in FLUXOS)
     branch = branches(config)[1]
     principal = evento["repository"]["default_branch"]
     exigir(evento["inputs"]["branch"] == branch and branch != principal
            and env["GITHUB_REF"] == "refs/heads/" + principal
-           and env["GITHUB_WORKFLOW_REF"] == nome + "/.github/workflows/" + fluxo[perfil] + "@" + env["GITHUB_REF"])
+           and env["GITHUB_WORKFLOW_REF"] == nome + "/.github/workflows/" + FLUXOS[perfil] + "@" + env["GITHUB_REF"])
     repo = ler(api, "")
     exigir(repo["full_name"] == nome and repo["id"] == config["destino_id"]
            and repo["default_branch"] == principal and repo["private"] is True

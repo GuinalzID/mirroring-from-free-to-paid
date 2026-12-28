@@ -1,6 +1,6 @@
 // GuinalzID · FT-002 · verificação local antes da distribuição
 const { execFileSync } = require("node:child_process");
-const { readFileSync } = require("node:fs");
+const { readFileSync, mkdirSync, writeFileSync } = require("node:fs");
 const { createHash } = require("node:crypto");
 const path = require("node:path");
 const root = path.resolve(__dirname, "../..");
@@ -19,15 +19,37 @@ exports.prepare = ({ payload }) => {
   return { ok: true };
 };
 
-exports.verify = ({ payload }) => {
-  for (const { name, source } of assets) {
-    const hash = createHash("sha256").update(readFileSync(path.join(root, source))).digest("hex");
-    if (!payload.assets?.some(a => a.name === name && a.source === source && a.sha256 === hash))
-      throw Error("Integridade da distribuição divergente em " + name);
-  }
-  return { ok: true, arquivos: assets.length };
+function pacote({ version, commit }) {
+  if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version) || !/^[0-9a-f]{40}$/.test(commit))
+    throw Error("Versão ou revisão inválida");
+  const name = assets[0].name.replace("{version}", version);
+  const source = assets[0].source.replace("{version}", version).replace("{commit}", commit);
+  if (assets.length !== 1 || source !== ".ia.rules/cache/assembly/" + commit + "/" + name ||
+      name !== "guinalzid-mirroring-from-free-to-paid-" + version + ".zip")
+    throw Error("Destino do pacote divergente");
+  const bytes = execFileSync(process.platform === "win32" ? "python" : "python3",
+    ["-I", "-B", "montar.py", version], { cwd: root, timeout: 30000 });
+  return { name, source, bytes, sha256: createHash("sha256").update(bytes).digest("hex") };
+}
+
+exports.assemble = ({ payload }) => {
+  const { name, source, bytes } = pacote(payload);
+  const files = payload.plan.files;
+  if (files.length !== 1 || files[0].name !== name || files[0].source !== source)
+    throw Error("Plano de montagem divergente");
+  const destino = path.join(root, source);
+  mkdirSync(path.dirname(destino), { recursive: true });
+  writeFileSync(destino, bytes);
+  return { ok: true };
 };
 
+exports.verify = ({ payload }) => {
+  const { name, source, sha256, bytes } = pacote(payload);
+  if (!payload.assets?.some(a => a.name === name && a.source === source && a.sha256 === sha256) ||
+      !readFileSync(path.join(root, payload.directory || "", name)).equals(bytes))
+    throw Error("Integridade da distribuição divergente em " + name);
+  return { ok: true, arquivos: 1 };
+};
 
 // Falhar antes da integração se o provedor não comprovar tag, estado ou hashes.
 exports.published = ({payload: {version}}) => {

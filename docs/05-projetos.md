@@ -5,8 +5,8 @@
 O perfil `projeto` replica os arquivos escolhidos pela origem. A biblioteca não escolhe linguagem, gerador, extensão, comando de build ou hospedagem. A árvore pode incluir fontes, recursos, descritores de dependências e instruções de compilação. A origem deve autorizar a transferência desses arquivos ao destino privado e revisar a presença de dados confidenciais.
 
 1. Criar um par privado exclusivo e inicializar uma branch separada no destino, por padrão `mirror-project`. Proteger a principal, confiar apenas nos operadores e impedir que pushes na branch de entrada ativem builds ou deploys automáticos. Se houver Pages, usar o modo workflow e conceder Pages leitura para essa verificação.
-2. Na origem, instalar o motor e os dois workflows de envio descritos no [README](../README.md). Preparar a seleção no checkout ou em job sem credenciais do destino. Usar `projeto/` e `mirror.json` com chaves relativas a essa pasta. Por exemplo, `projeto/src/app.ts` com chave `src/app.ts` chegará a `src/app.ts`. Para ZIP, seguir o [contrato do produtor](04-build.md) e conferir se o gerador incluiu todos os caminhos selecionados, inclusive arquivos ocultos intencionais.
-3. Adotar a configuração abaixo em `.github/guinalzid/destino.json` com as identidades reais. Omitir `publicar` ou usar `false` para somente replicar. Habilitar o despacho apenas depois de instalar o hook e conceder Actions escrita para o destino.
+2. Na origem, instalar o motor e os dois workflows de envio descritos no [README](../README.md). Preparar a seleção no checkout ou em job sem credenciais do destino. No checkout, usar `projeto/` e `mirror.json` dentro de `.github/guinalzid/mirroring-from-free-to-paid/entrada/`, com chaves relativas a `projeto/`. No ZIP, manter ambos na raiz do artefato. Por exemplo, `projeto/src/app.ts` com chave `src/app.ts` chegará a `src/app.ts`. Para ZIP, seguir o [contrato do produtor](04-build.md) e conferir se o gerador incluiu todos os caminhos selecionados, inclusive arquivos ocultos intencionais.
+3. Adotar a configuração abaixo em `.github/guinalzid/mirroring-from-free-to-paid/destino.json` com as identidades reais. Omitir `publicar` ou usar `false` para somente replicar. Habilitar o despacho apenas depois de instalar o hook e conceder Actions escrita para o destino.
 
 ```json
 {
@@ -25,7 +25,7 @@ A política padrão e a de volume têm os mesmos orçamentos dos perfis de Pages
 
 ### Contrato do destino
 
-Instalar `.github/workflows/publish-project.yml` na principal protegida do destino com o mesmo `mirror.py` da origem em `.github/guinalzid/`. O motor lê a configuração replicada pelo SHA e exige o perfil `projeto`. Preservar o nome de execução e os dois parâmetros abaixo. Este exemplo delega a preparação a uma ação local do próprio destino, em `.github/actions/preparar/action.yml`. O consumidor escolhe como implementá-la ou substitui esse passo pelos próprios jobs. Não ativar o exemplo sem definir o hook.
+Instalar `.github/workflows/guinalzid-mirroring-from-free-to-paid-publish-project.yml` na principal protegida do destino com o mesmo `mirror.py` da origem em `.github/guinalzid/mirroring-from-free-to-paid/`. O motor lê a configuração replicada pelo SHA e exige o perfil `projeto`. Preservar o nome de execução e os dois parâmetros abaixo. Este exemplo delega a preparação a uma ação local do próprio destino, em `.github/actions/preparar/action.yml`. O consumidor escolhe como implementá-la ou substitui esse passo pelos próprios jobs. Não ativar o exemplo sem definir o hook.
 
 ```yaml
 name: Entrega do projeto
@@ -57,7 +57,7 @@ jobs:
       - name: Conferir identidade, política e pontas privadas
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -I controle/.github/guinalzid/mirror.py
+        run: python3 -I controle/.github/guinalzid/mirroring-from-free-to-paid/mirror.py
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: entrada
