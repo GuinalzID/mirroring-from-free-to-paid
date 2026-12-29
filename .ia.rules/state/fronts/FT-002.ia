@@ -26,3 +26,4 @@ REQ-009 · Motor validado em 329842c, SHA-256 d4470b48748d2e1e3356b428b811e1cd8c
 REQ-010 · autorização para concluir prova externa e lançamento 0.0.3. Conferir A, repetição, corrida, resposta perdida, B, retorno, revogação e desligamento, documentação e vínculo individual das issues.
 
 REQ-010 · Prova externa concluída conforme docs/06-homologacao.md. Execuções 52425390833, 52425961812 e 52426212396. Árvore 4688dbdf1e9c415deca12ec584b60a66a520050c restaurada. Permissão revogada e testada, secret removido, envio e implantação desativados. Ambos privados com main padrão. Custo líquido consultado US$ 0,00.
+github:GuinalzID/mirroring-from-free-to-paid#1 · release=0.0.3 · issue_state=corrigida · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/1#issuecomment-8170852706

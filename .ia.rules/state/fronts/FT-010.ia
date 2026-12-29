@@ -1,7 +1,7 @@
-FT-010|tipo=implementacao_codigo|criado_em=2026-12-28T20:19:17.7854522-03:00|status=em andamento|nome=Pacote de instalação isolado|objetivo=Aninhar arquivos, mesclar pastas e testar instalação repetível|depende=FT-009,FT-008|detalhe=.ia.rules/state/fronts/FT-010.ia|origem=REQ-007
+FT-010|tipo=implementacao_codigo|criado_em=2026-12-28T20:19:17.7854522-03:00|status=concluido|nome=Pacote de instalação isolado|objetivo=Aninhar arquivos, mesclar pastas e testar instalação repetível|depende=FT-009,FT-008|detalhe=.ia.rules/state/fronts/FT-010.ia|origem=REQ-007
 1/3 Isolar arquivos e referências do produto | concluído
 2/3 Validar montagem e colisões | concluído
-3/3 Integrar pacote à entrega | em andamento
+3/3 Integrar pacote à entrega | concluído
 Prioridade alta · autorização vigente. Escopo de instalação, referências de workflows, pacote determinístico pelo hook oficial, proteção de diretórios e ativos alheios, orientação de migração e ensaios de colisão. Manter a seleção dos consumidores e os controles da FT-008.
 
 Execução técnica a706acf · CI Linux https://github.com/GuinalzID/mirroring-from-free-to-paid/actions/runs/52408117330 · 45 testes Python, três de hooks e actionlint. Windows com 43 testes Python e dois específicos ignorados. Instalador por simulação e aplicação explícita, coexistência em .github, repetição, colisão e link. Simulação de release 0.0.3 pelo orquestrador aprovada em b97958b. ZIP reproduzido com SHA-256 7b8d4bd387919fe5d0a74f012770cf571df8b4aefa14e347194c0f66bfda2a16. Aguardar a prova externa da FT-002 antes da distribuição.
@@ -9,3 +9,4 @@ REQ-008 · Etapa 3/3 · revisar README da raiz contra gatilhos, perfis, opções
 Após FT-012, ZIP candidato em 329842c atualizado para 5c07b47ebd33d3087610935aec9bdf634a34527e4b04d94a732ff0e6dbfdf769. Preservar a referência da versão publicada no README até confirmar a nova distribuição.
 
 REQ-010 · Prova real da FT-002 confirmada em docs/06-homologacao.md com o motor do pacote candidato. Distribuição v0.0.3 autorizada.
+Entrega v0.0.3 · ZIP publicado e conferido por SHA-256. Instalação dupla em consumidor temporário aplicou 4 e depois 0 arquivos. Workflow preexistente preservado.

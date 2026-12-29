@@ -4,3 +4,4 @@ FT-001|tipo=implementacao_normativa|criado_em=2026-12-27T19:57:59.3720314-03:00|
 
 Validação técnica da norma pelo supervisor · 27/12/2026
 RCF.md e adendos conferidos com fa566f7. Quinze testes Python, dois testes de hooks e validação de três workflows. Nome derivado só com mantenedor confirmado, sem provisionamento. Reversão local comprovada. Implantação, orçamento e ensaio do par real na FT-002.
+github:GuinalzID/mirroring-from-free-to-paid#1 · release=0.0.3 · issue_state=corrigida · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/1#issuecomment-8170852706
