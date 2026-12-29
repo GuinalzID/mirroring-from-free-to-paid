@@ -729,13 +729,13 @@
         "test_retomada.py",
         "tools/retomar_projeto.py"
       ],
-      "commit": "",
+      "commit": "858a53e6045bbacc409ca5fd576fb48e7712f65a",
       "ft": "FT-057",
       "id": "9ddf163ef2f91923918e9fc1",
       "line": 141,
       "rcf": "RCF.md",
       "sentenceSha256": "8df0c7965dc47620ac5f58a6cf21b5bbe3096a9666019a7b6536f8f613080e1a",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     }
   ]
