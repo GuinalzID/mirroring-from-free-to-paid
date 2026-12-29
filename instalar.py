@@ -1,13 +1,48 @@
 # GuinalzID/mirroring-from-free-to-paid · FT-010 · RCF.md · licença pendente
-"""Mesclar somente os arquivos do produto. Sem rede, remoção ou substituição."""
+"""Mesclar somente os arquivos do produto. Atualização local somente por opção explícita."""
 import argparse
 import os
+import hashlib
+from tempfile import mkdtemp
 from tempfile import NamedTemporaryFile
 from pathlib import Path
 
 PRODUTO = "guinalzid-mirroring-from-free-to-paid"
 BASE = ".github/guinalzid/mirroring-from-free-to-paid"
 MODELOS = ("mirror.py", "mirror-reusable.yml", "push.yml", "publish.yml")
+
+# SHA-256 por componente dos ZIPs oficiais v0.0.3 a v0.0.7.
+ANTERIORES = {
+    "mirror-reusable.yml": {
+        "410530d08d482ecbdaca77b5386308d56c8a5b6364878dbccee7a12dba08711d",
+    },
+    "mirror.py": {
+        "d4470b48748d2e1e3356b428b811e1cd8cf23f46acf228e64d6c0874bc24974a",
+        "fef400aa8292bb8af8c3a7469c90fc6243a1422d33e208f1fd5ecea42e620c7f",
+    },
+    "publish.yml": {
+        "2cc524fe7e8ed4c6ba1cbd51a12ab968e56173e39a4987f926e070897d03e6d5",
+    },
+    "push.yml": {
+        "2cae561701b31d3354d788110598ea89157d419481c90dbff1485327636fa897",
+    },
+    "transicao.py": {
+        "171b9576d39e6b15ffa3bd6eacf8605ce81b4bcaf20091a0fd0f39764fa5f737",
+        "3e118ca31f97320b8cb94228a4ba7bc0c4fd52a35522fbab3878c71c21ce2065",
+        "4c6a14463816c3ddcaf22ddee6417bda09af6cfa3409238d517d861b8800b4e7",
+    },
+    "transicao.yml": {
+        "2877d7df410e3a79c5fa3aec22e892e62d6c5a259d749bf763f12303fb2fbddd",
+    },
+}
+ATUAIS = {
+    "mirror-reusable.yml": "72edd435f1ac95b5094fe682b7940b074bb2b13d206af2957452433ef2a7e3d3",
+    "mirror.py": "c2e64fc9b1a4c781e19e1a9772bfd925d804eddf03f464efb8db884170df2eb1",
+    "publish.yml": "315caead3493f364a06f8760a37dd71e73fc2798af804917e465ae251164c2cf",
+    "push.yml": "2cae561701b31d3354d788110598ea89157d419481c90dbff1485327636fa897",
+    "transicao.py": "171b9576d39e6b15ffa3bd6eacf8605ce81b4bcaf20091a0fd0f39764fa5f737",
+    "transicao.yml": "2877d7df410e3a79c5fa3aec22e892e62d6c5a259d749bf763f12303fb2fbddd",
+}
 
 
 def conferir(caminho):
@@ -30,7 +65,81 @@ def gravar(destino, dados):
             nome.unlink(missing_ok=True)
 
 
-def instalar(raiz, *, envio=False, pages=False, transicao=False, aplicar=False):
+def componente(raiz, relativo):
+    destino = raiz
+    for parte in Path(relativo).parts:
+        if destino.exists():
+            if not destino.is_dir() or (destino != raiz and (destino / ".git").exists()):
+                raise ValueError(f"Diretório incompatível em {destino}")
+            if any(p.name.casefold() == parte.casefold() and p.name != parte for p in destino.iterdir()):
+                raise ValueError(f"Grafia incompatível para {parte} em {destino}")
+        destino /= parte
+        conferir(destino)
+    return destino
+
+
+def leitura(arquivo):
+    conferir(arquivo)
+    if not arquivo.exists():
+        return None
+    if not arquivo.is_file() or arquivo.stat().st_nlink != 1 or arquivo.stat().st_size > 2_000_000:
+        raise ValueError(f"Arquivo incompatível em {arquivo}")
+    return arquivo.read_bytes()
+
+
+def aplicar_plano(raiz, plano, atualizar):
+    # A reserva fica fora da árvore versionada. Nunca escrever sobre um arquivo concorrente.
+    reserva = None
+    if any(antes is not None for antes, _ in plano.values()):
+        git = raiz / ".git"
+        conferir(git)
+        if not git.is_dir():
+            raise ValueError("A substituição exige uma raiz com diretório .git local.")
+        reserva = Path(mkdtemp(prefix="mirror-backup-", dir=git))
+        print("Reserva dos originais", reserva, flush=True)
+    iniciados = []
+    try:
+        for relativo, (antes, depois) in plano.items():
+            alvo = componente(raiz, relativo)
+            alvo.parent.mkdir(parents=True, exist_ok=True)
+            if leitura(componente(raiz, relativo)) != antes:
+                raise ValueError(f"Alteração concorrente em {relativo}")
+            copia = None
+            if antes is not None:
+                copia = reserva / relativo
+                copia.parent.mkdir(parents=True, exist_ok=True)
+                alvo.rename(copia)
+            iniciados.append((relativo, copia, depois, False))
+            if copia and leitura(copia) != antes:
+                raise ValueError(f"Original alterado durante a troca de {relativo}")
+            gravar(alvo, depois)
+            iniciados[-1] = (relativo, copia, depois, True)
+            if leitura(alvo) != depois:
+                raise ValueError(f"Falha na conferência de {relativo}")
+    except BaseException as falha:
+        if atualizar:
+            for relativo, copia, depois, criado in reversed(iniciados):
+                try:
+                    alvo = componente(raiz, relativo)
+                    if criado and leitura(alvo) == depois:
+                        alvo.unlink()
+                    if copia:
+                        # Criação exclusiva preserva edições concorrentes e o backup original.
+                        original = leitura(copia)
+                        try:
+                            gravar(alvo, original)
+                        except OSError:
+                            # Mesmo sem espaço, recolocar o original sem alocar novos dados.
+                            os.link(copia, alvo)
+                            copia.unlink()
+                except (OSError, ValueError) as erro:
+                    falha.add_note(f"Revisar {relativo} e reserva {reserva}: {erro}")
+                    print(f"Recuperação manual de {relativo}. Confira {reserva}.")
+        raise
+
+
+def instalar(raiz, *, envio=False, pages=False, transicao=False, aplicar=False,
+             atualizar=False, reutilizavel=False, relatar=False):
     raiz = raiz.absolute()
     if ".." in raiz.parts or not raiz.is_dir() or not (raiz / ".git").exists():
         raise ValueError("Informe a raiz de um repositório Git existente.")
@@ -39,59 +148,58 @@ def instalar(raiz, *, envio=False, pages=False, transicao=False, aplicar=False):
         raise ValueError("Use o caminho físico da raiz.")
     modelos = Path(__file__).resolve().parent / "workflows"
     conferir(modelos)
-    selecionados = [MODELOS[0]] if envio or pages or not transicao else []
+    selecionados = [MODELOS[0]] if envio or reutilizavel or pages or not transicao else []
     if transicao:
         selecionados.extend(("transicao.py", "transicao.yml"))
     if envio:
         selecionados.extend(MODELOS[1:3])
+    elif reutilizavel:
+        selecionados.append(MODELOS[1])
     if pages:
         selecionados.append(MODELOS[3])
-    criar = {}
+    plano = {}
+    recusados = []
     for nome in selecionados:
         relativo = BASE + "/" + nome if nome.endswith(".py") else ".github/workflows/" + PRODUTO + "-" + nome
-        fonte = modelos / nome
-        conferir(fonte)
-        dados = fonte.read_bytes()
-        if not dados:
-            raise ValueError(f"Modelo vazio em {nome}")
-        destino = raiz
-        for parte in Path(relativo).parts:
-            if destino.exists():
-                if not destino.is_dir() or (destino != raiz and (destino / ".git").exists()):
-                    raise ValueError(f"Diretório incompatível em {destino}")
-                if any(p.name.casefold() == parte.casefold() and p.name != parte for p in destino.iterdir()):
-                    raise ValueError(f"Grafia incompatível para {parte} em {destino}")
-            destino /= parte
-            conferir(destino)
-        if destino.exists():
-            if not destino.is_file() or destino.stat().st_nlink != 1 or destino.read_bytes() != dados:
-                raise ValueError(f"Colisão em {relativo}. Revise a diferença antes de instalar.")
+        dados = leitura(modelos / nome)
+        if not dados or hashlib.sha256(dados).hexdigest() != ATUAIS[nome]:
+            raise ValueError(f"Modelo não conferido em {nome}")
+        antes = leitura(componente(raiz, relativo))
+        if antes is None:
+            estado = "novo"
+        elif antes == dados:
+            estado = "idêntico"
+        elif hashlib.sha256(antes).hexdigest() in ANTERIORES[nome]:
+            estado = "oficial anterior"
         else:
-            criar[destino] = dados
-    # Só iniciar depois de verificar o conjunto inteiro. A criação exclusiva evita sobrescritas.
+            estado = "divergente"
+        if atualizar and antes is None and nome == "push.yml":
+            estado = "novo (omitido para preservar o gatilho)"
+        if relatar:
+            print(estado, relativo)
+        if estado == "divergente" or (estado == "oficial anterior" and not atualizar):
+            recusados.append(relativo)
+        elif estado in ("novo", "oficial anterior"):
+            plano[relativo] = (antes, dados)
+    if recusados:
+        raise ValueError("Colisão em " + ", ".join(recusados) + ". Revise a diferença antes de instalar.")
     if aplicar:
-        for destino, dados in criar.items():
-            destino.parent.mkdir(parents=True, exist_ok=True)
-            for pasta in destino.parents:
-                conferir(pasta)
-                if pasta == raiz:
-                    break
-            gravar(destino, dados)
-    return [p.relative_to(raiz).as_posix() for p in criar]
+        aplicar_plano(raiz, plano, atualizar)
+    return list(plano)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("raiz", type=Path)
     parser.add_argument("--envio", action="store_true", help="incluir os modelos de push e envio")
+    parser.add_argument("--atualizar", action="store_true", help="substituir apenas versões oficiais reconhecidas")
+    parser.add_argument("--reutilizavel", action="store_true", help="motor e envio reutilizável sem modelo de push")
     parser.add_argument("--pages", action="store_true", help="incluir o modelo opcional do Pages")
     parser.add_argument("--transicao", action="store_true", help="pré-publicação isolada no destino")
-    parser.add_argument("--aplicar", action="store_true", help="criar os ausentes após a conferência")
+    parser.add_argument("--aplicar", action="store_true", help="executar o plano após a conferência")
     args = parser.parse_args()
     try:
-        novos = instalar(**vars(args))
+        novos = instalar(**vars(args), relatar=True)
     except (ValueError, OSError) as erro:
         parser.exit(1, f"Instalação interrompida. {erro}\n")
-    for item in novos:
-        print("Criado" if args.aplicar else "Criar", item)
     print(len(novos), "arquivo(s).", "Aplicado." if args.aplicar else "Simulação sem escrita.")

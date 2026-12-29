@@ -110,4 +110,4 @@ class Papeis(unittest.TestCase):
         self.assertNotIn("vars.MIRROR_BRANCH", modelo)
         self.assertNotIn("MIRROR_TOKEN", modelo)
         self.assertEqual(modelo.count("python3 -I controle/.github/guinalzid/mirroring-from-free-to-paid/mirror.py"), 2)
-        self.assertLess(modelo.index("mv site/.github "), modelo.index("actions/upload-pages-artifact"))
+        self.assertLess(modelo.index("MIRROR_PREPARAR_PAGES"), modelo.index("actions/upload-pages-artifact"))

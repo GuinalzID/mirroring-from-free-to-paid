@@ -1,6 +1,6 @@
 # Promover um build do mesmo push
 
-Usar este modelo no lugar de `guinalzid-mirroring-from-free-to-paid-push.yml` após instalar o motor e o workflow reutilizável. No exemplo, o primeiro job cria o índice e monta uma lista positiva de um arquivo. Em produção, adaptar somente a geração e a seleção validada. Para sites maiores, revisar a política `volume` em `destino.json`.
+Usar este modelo no lugar de `guinalzid-mirroring-from-free-to-paid-push.yml` após instalar o motor e o workflow reutilizável com `--reutilizavel`. No exemplo, o primeiro job cria o índice e monta uma lista positiva de um arquivo. Em produção, adaptar somente a geração e a seleção validada. Para sites maiores, revisar a política `volume` em `destino.json`.
 
 ```yaml
 name: Documentação gerada

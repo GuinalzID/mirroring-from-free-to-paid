@@ -26,30 +26,20 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
           path: controle
-      - name: Conferir identidade, política e pontas privadas
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -I controle/.github/guinalzid/mirroring-from-free-to-paid/mirror.py
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.revisao }}
           persist-credentials: false
           path: site
-      - name: Exigir distribuição estática sem links
+      - name: Conferir identidade, política e pontas privadas
         env:
-          SHA: ${{ inputs.revisao }}
-        run: |
-          set -euo pipefail
-          test -f site/index.html
-          test -z "$(find site -type l -print -quit)"
-          # A revisão privada contém controle. O artefato recebe somente o site.
-          mv site/.github controle-privado
-          test ! -e site/.github
-          test ! -e site/mirror-version.txt
-          printf '%s' "$SHA" > site/mirror-version.txt
+          MIRROR_PREPARAR_PAGES: "true"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I controle/.github/guinalzid/mirroring-from-free-to-paid/mirror.py
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: site
+          path: publico
+          include-hidden-files: true
   publicar:
     needs: conferir
     runs-on: ubuntu-24.04

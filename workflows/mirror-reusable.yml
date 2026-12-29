@@ -55,7 +55,7 @@ jobs:
       !github.event.forced && github.event.after == github.sha &&
       github.event_name == 'push' && github.ref == format('refs/heads/{0}', inputs.branch_origem) && github.event.repository.private && !github.event.deleted
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 80
     steps:
       # Não carregar histórico, submódulos ou credenciais persistentes do Git.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

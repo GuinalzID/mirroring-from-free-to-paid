@@ -49,7 +49,7 @@ Se a origem pública ainda serve o domínio, **mantenha-a no ar**. O [guia de tr
 
 ## Instalação
 
-Este guia acompanha a [v0.0.7](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.7). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.7.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. A [prova de transpilação](docs/07-transpilacao.md) preservou 819 arquivos e a configuração compartilhada no par privado e publicou apenas o resultado renderizado. Os gatilhos de teste estão desativados. Para instalações anteriores, consulte o [guia da v0.0.6](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.6).
+Este guia acompanha a [v0.0.8](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.8). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.8.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. A [prova de transpilação](docs/07-transpilacao.md) preservou 819 arquivos e a configuração compartilhada no par privado e publicou apenas o resultado renderizado. Os gatilhos de teste estão desativados. Para instalações anteriores, consulte o [guia da v0.0.7](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.7).
 
 1. Prepare dois repositórios privados independentes, com GitHub Actions e escrita restrita. Para Pages, use o nome `Origem_Produto` no destino de `Origem/Produto`. Em **Settings → Pages**, selecione **GitHub Actions** e proteja o ambiente `github-pages`.
 2. Crie no destino uma branch exclusiva de distribuição com um commit raiz vazio ou somente `.nojekyll` vazio. Não a derive da principal. Para preparar um exemplo em um **clone limpo** do destino, execute os comandos abaixo. Se a branch já existir, pare e confira o histórico.
@@ -74,6 +74,26 @@ python -I -B instalar.py /caminho/origem --envio --aplicar
 ```
 
 Para `projeto` ou `artefatos`, omita `--pages` e prepare a branch escolhida. Sem opções de modelo, o [instalador](instalar.py) copia só o motor. As opções determinam os arquivos instalados. A identidade do GitHub determina o papel em execução. Integre primeiro o controle do destino. O instalador não cria repositórios, commits ou credenciais.
+
+### Atualizar uma instalação
+
+Confira o ZIP da [v0.0.8](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.8) e extraia fora dos clones. Pause os envios e parta de clones limpos com diretório `.git` local. A atualização é opcional e funciona sem rede. O catálogo do instalador identifica os componentes oficiais da v0.0.3 à v0.0.7 por nome e SHA-256.
+
+```sh
+# Destino Pages. Para um hook de projeto, omita --pages.
+python -I -B instalar.py /caminho/destino --atualizar --pages
+python -I -B instalar.py /caminho/destino --atualizar --pages --aplicar
+
+# Só depois de revisar, testar e integrar o destino, atualize a origem com build ZIP.
+python -I -B instalar.py /caminho/origem --atualizar --reutilizavel
+python -I -B instalar.py /caminho/origem --atualizar --reutilizavel --aplicar
+```
+
+Selecione somente os modelos em uso. `--reutilizavel` também instala do zero o motor e o workflow reutilizável sem criar push. Para o envio padrão, use `--envio`. Durante uma atualização, o instalador omite o modelo de push ausente. `--transicao` sozinho atualiza somente a transição. Preserve `destino.json` e os hooks do projeto em seus próprios caminhos. Para personalizações de modelos oficiais, compare e integre manualmente em uma branch de revisão.
+
+A simulação lista itens novos, idênticos, oficiais anteriores e divergentes. Divergências ou vínculos impedem a aplicação. Sem `--atualizar`, até uma versão oficial diferente bloqueia a instalação. Confira `git diff` e `git status` antes de integrar. Repita a simulação até obter zero alterações.
+
+O instalador guarda os originais em `.git/mirror-backup-*/` antes das trocas e tenta restaurá-los em ordem inversa se houver falha. Após interrupção abrupta ou conflito, suspenda a integração, confira os hashes dos originais no catálogo `ANTERIORES` e compare cada caminho com o commit inicial. Restaure os arquivos atingidos da reserva preservando a hierarquia. Guarde alterações concorrentes à parte. Retire somente arquivos novos confirmados pela simulação e pelo hash `ATUAIS`. Revalide as duas pontas antes de retomar os envios.
 
 ## Configuração
 
@@ -119,7 +139,8 @@ Salve em `.github/guinalzid/mirroring-from-free-to-paid/destino.json`. Substitua
 | `branch_destino` | Branch exclusiva e diferente da principal. `main`, `master` e `dev` são reservadas. O perfil `projeto` também recusa `gh-pages`. |
 | `publicar` | Booleano. O padrão é `true` em Pages e `false` nos demais. `artefatos` exige `false`. |
 | `politica` | `padrao` para até 100 arquivos, 1 MB por item e 10 MB no total. `volume` em Pages ou projeto usa Git em lote para até 500 arquivos, 3 MB por item e 64 MB totais. Só o perfil `projeto` aceita [`projeto-amplo`](docs/05-projetos.md#projetos-maiores) para 3.000 arquivos, 16 MB por item e 256 MB totais. Valores decimais. |
-| `politica_publica` | Somente Pages com volume. [Autorize downloads especiais e caminhos históricos](docs/05-projetos.md#preservar-urls-no-perfil-pages) por caminho, tipo, tamanho e hash. |
+| `espera_segundos` | Somente `projeto`. Inteiro de 60 a 3.600, padrão 600. [Dimensione a espera e retome o hook](docs/05-projetos.md#espera-e-retomada). |
+| `politica_publica` | Somente Pages com volume. [Autorize arquivos de até 16 MB, `webmanifest`, `.vite/manifest.json`, downloads especiais e caminhos históricos](docs/05-projetos.md#preservar-urls-no-perfil-pages) por caminho, tipo, tamanho e hash. |
 | `remocoes` | Lista de caminhos exatos relativos à raiz da réplica. Vazia por padrão. Sem curingas. Consulte [proteção e recuperação](#proteção-e-recuperação). |
 
 ### Segredos e permissões

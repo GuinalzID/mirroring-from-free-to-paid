@@ -127,6 +127,8 @@ def validar_caminho(nome, perfil, politica, zip_build, regras, vistos):
                    {".git", ".github", ".gitmodules", ".gitattributes", ".gitconfig", ".ssh",
                     ".npmrc", ".pypirc", ".netrc", ".aws", ".docker", ".gnupg", ".kube"}
                    and not parte.lower().startswith(".env"), "CAMINHO")
+        elif volume and nome == ".vite/manifest.json" and i == 0 and nome in regras:
+            continue
         else:
             padrao = r"[\w-]+(?:\.[\w-]+)*" if folha or volume else r"[\w-]+"
             if historico and not folha:
@@ -135,7 +137,7 @@ def validar_caminho(nome, perfil, politica, zip_build, regras, vistos):
     checar(not re.search(r"(?i)(^|/)(?:mirror-version\.txt|(?:credentials|secrets?)\.json|id_(rsa|ed25519))$|\.(?:env|pem|key|p12|pfx)$", nome), "RESERVADO")
     if projeto:
         return
-    checar(not re.search(r"(?i)(^|/)package(?:-lock)?\.json$|\.(?:map|sh|bat|cmd|ps1|py|ya?ml)$", nome), "RESERVADO")
+    checar(not re.search(r"(?i)(^|/)(?:destino|mirror|package(?:-lock)?)\.json$|\.(?:map|sh|bat|cmd|ps1|py|ya?ml)$", nome), "RESERVADO")
     if perfil != "pages":
         return
     tipo = Path(nome).suffix[1:]
@@ -143,12 +145,57 @@ def validar_caminho(nome, perfil, politica, zip_build, regras, vistos):
     if volume and partes[-1] in ("LICENSE", "LICENCE"):
         tipo = "licenca"
     elif tipo not in formatos:
-        checar(volume and tipo in {"ai", "cdr", "psd"} and nome in regras, "FORMATO")
+        checar(volume and tipo in {"ai", "cdr", "psd", "webmanifest"} and nome in regras, "FORMATO")
     if nome in regras:
         regra = regras[nome]
         checar(isinstance(regra, dict) and set(regra) == {"tipo", "bytes", "sha256"}
-               and regra["tipo"] == tipo and type(regra["bytes"]) is int and regra["bytes"] > 0
+               and regra["tipo"] == tipo and type(regra["bytes"]) is int and 0 < regra["bytes"] <= 16_000_000
                and isinstance(regra["sha256"], str) and re.fullmatch("[0-9a-f]{64}", regra["sha256"]), "POLITICA")
+
+
+def conferir_item(nome, dados, regras):
+    checar(not SEGREDO.search(dados), "SEGREDO")
+    if nome in regras:
+        regra = regras[nome]
+        checar(regra["sha256"] == hashlib.sha256(dados).hexdigest()
+               and regra["bytes"] == len(dados), "AUTORIZACAO")
+
+
+def ler_local(raiz, nome, teto):
+    atual = raiz
+    checar(not atual.is_symlink() and not atual.is_junction(), "LINK")
+    for parte in nome.split("/"):
+        atual /= parte
+        checar(not atual.is_symlink() and not atual.is_junction(), "LINK")
+    checar(atual.is_file() and atual.stat().st_nlink == 1 and atual.stat().st_size <= teto, "ARQUIVO")
+    with atual.open("rb") as arquivo:
+        dados = arquivo.read(teto + 1)
+    exigir(len(dados) <= teto)
+    return dados
+
+
+def preparar_pages(site, publico, config, itens, revisao):
+    """Copiar exclusivamente arquivos da árvore gerenciada, sem controle ou resíduos de checkout."""
+    politica = config.get("politica", "padrao")
+    quantidade, individual, restante = limites("pages", politica)
+    regras = permissoes(config.get("politica_publica"), "pages", politica, quantidade)
+    nomes = itens.keys() - {CONFIG, ".nojekyll"}
+    exigir(itens.get(".nojekyll") == objeto(b"") and CONFIG in itens and "index.html" in nomes
+           and regras.keys() <= nomes and len(nomes) <= quantidade and re.fullmatch("[0-9a-f]{40}", revisao))
+    publico.mkdir()
+    vistos = {}
+    for nome in sorted(nomes):
+        validar_caminho(nome, "pages", politica, True, regras, vistos)
+        teto = regras[nome]["bytes"] if nome in regras else individual
+        dados = ler_local(site, nome, min(teto, restante))
+        restante -= len(dados)
+        checar(objeto(dados) == itens[nome], "INTEGRIDADE")
+        conferir_item(nome, dados, regras)
+        alvo = publico / nome
+        alvo.parent.mkdir(parents=True, exist_ok=True)
+        with alvo.open("xb") as f:
+            f.write(dados)
+    (publico / "mirror-version.txt").write_bytes(revisao.encode())
 
 
 def pacote(raiz, perfil="pages", politica="padrao", zip_build=None, *, politica_publica=None):
@@ -174,13 +221,7 @@ def pacote(raiz, perfil="pages", politica="padrao", zip_build=None, *, politica_
             with zip_build.open(nome) as arquivo:
                 dados = arquivo.read(teto + 1)
         else:
-            atual = raiz
-            for parte in nome.split("/"):
-                atual /= parte
-                checar(not atual.is_symlink() and not atual.is_junction(), "LINK")
-            checar(atual.is_file() and atual.stat().st_nlink == 1 and atual.stat().st_size <= teto, "ARQUIVO")
-            with atual.open("rb") as arquivo:
-                dados = arquivo.read(teto + 1)
+            return ler_local(raiz, nome, teto)
         exigir(len(dados) <= teto)
         return dados
 
@@ -195,13 +236,11 @@ def pacote(raiz, perfil="pages", politica="padrao", zip_build=None, *, politica_
     total = 0
     for nome, digest in sorted(arquivos.items()):
         validar_caminho(nome, perfil, politica, zip_build, regras, vistos)
-        dados = ler_item(prefixo + nome, min(individual, maximo - total))
+        teto = regras[nome]["bytes"] if nome in regras else individual
+        dados = ler_item(prefixo + nome, min(teto, maximo - total))
         total += len(dados)
         checar(hashlib.sha256(dados).hexdigest() == digest, "INTEGRIDADE")
-        checar(not SEGREDO.search(dados), "SEGREDO")
-        if nome in regras:
-            regra = regras[nome]
-            checar(regra["sha256"] == digest and regra["bytes"] == len(dados), "AUTORIZACAO")
+        conferir_item(nome, dados, regras)
         saida[nome] = dados
     return saida
 
@@ -563,13 +602,18 @@ def disparar(destino, config, revisao, conferir):
     raise TimeoutError("Despacho inconclusivo")
 
 
-def verificar_http(url, revisao, indice):
+def verificar_http(url, revisao, indice, adicionais=None, prazo=None):
     """O destino inclui o identificador da réplica no artefato do Pages."""
     partes = urlsplit(url)
     exigir(partes.scheme == "https" and partes.hostname and not partes.username
            and not partes.password and not partes.query and not partes.fragment)
     abrir = build_opener(SemRedirecionamento())
-    for nome, conteudo in (("mirror-version.txt", revisao.encode()), ("index.html", indice)):
+    provas = {"mirror-version.txt": revisao.encode(), "index.html": indice}
+    for nome, conteudo in (adicionais or {}).items():
+        provas.setdefault(nome, conteudo)
+    for nome, conteudo in provas.items():
+        if prazo is not None and time.monotonic() >= prazo:
+            return False
         req = Request(url.rstrip("/") + "/" + nome + "?rev=" + revisao, headers={"Cache-Control": "no-cache"})
         with abrir.open(req, timeout=10) as resposta:
             if resposta.status != 200 or resposta.read(len(conteudo) + 1) != conteudo:
@@ -577,7 +621,7 @@ def verificar_http(url, revisao, indice):
     return True
 
 
-def acompanhar(destino, run_id, revisao, indice, conferir, limite=600, *, projeto=False):
+def acompanhar(destino, run_id, revisao, indice, conferir, limite=600, *, projeto=False, adicionais=None):
     """Falha, cancelamento, timeout e conteúdo antigo não liberam o consumidor."""
     exigir(type(run_id) is int and run_id > 0)
     workflow = FLUXOS["projeto" if projeto else "pages"]
@@ -588,19 +632,19 @@ def acompanhar(destino, run_id, revisao, indice, conferir, limite=600, *, projet
                and run["event"] == "workflow_dispatch" and run["path"].split("@")[0] == ".github/workflows/" + workflow)
         if run["status"] == "completed":
             exigir(run["conclusion"] == "success")
-            if projeto:
-                # A publicação cabe ao workflow da principal. Não inferir sucesso HTTP.
+            confirmado = projeto
+            if not projeto:
+                url = ler(destino, "/pages")["html_url"]
+                try:
+                    confirmado = verificar_http(url, revisao, indice, adicionais, prazo)
+                except (OSError, IncompleteRead) as erro:
+                    if not (isinstance(erro, HTTPError) and erro.code == 404 or transitoria(erro)):
+                        raise
+            if confirmado and time.monotonic() < prazo:
                 conferir()
-                return
-            url = ler(destino, "/pages")["html_url"]
-            try:
-                if verificar_http(url, revisao, indice):
-                    conferir()
+                if time.monotonic() < prazo:
                     return
-            except (OSError, IncompleteRead) as erro:
-                if not (isinstance(erro, HTTPError) and erro.code == 404 or transitoria(erro)):
-                    raise
-        time.sleep(10)
+        time.sleep(max(0, min(10, prazo - time.monotonic())))
     raise TimeoutError("Execução ou conteúdo ainda não confirmado")
 
 
@@ -609,8 +653,11 @@ def configuracao(bruto):
     checar(len(bruto) <= MANIFESTO and not SEGREDO.search(bruto), "CONFIGURACAO")
     dados = json.loads(bruto.decode("utf-8"), object_pairs_hook=unicos)
     permitidos = {"origem", "origem_id", "destino", "destino_id", "branch_origem",
-                  "branch_destino", "politica", "politica_publica", "perfil", "publicar", "remocoes"}
+                  "branch_destino", "politica", "politica_publica", "perfil", "publicar", "remocoes", "espera_segundos"}
     checar(isinstance(dados, dict) and dados.keys() <= permitidos, "CONFIGURACAO")
+    if "espera_segundos" in dados:
+        espera = dados["espera_segundos"]
+        checar(dados.get("perfil") == "projeto" and type(espera) is int and 60 <= espera <= 3600, "ESPERA")
     remocoes = dados.get("remocoes", [])
     checar(isinstance(remocoes, list) and len(remocoes) <= (LIMITES[AMPLA][0] if dados.get("politica") == AMPLA else 500) and
            all(isinstance(n, str) and 0 < len(n) <= 512 and not n.startswith(("/", ".github/"))
@@ -652,7 +699,10 @@ def receber(env, evento, api, config, nome, revisao):
            and not repo["archived"] and not repo["fork"])
     if perfil == "pages":
         exigir(ler(api, "/pages")["build_type"] == "workflow")
-    validar_revisao(api, config, revisao)
+    arvore = validar_revisao(api, config, revisao)
+    if env.get("MIRROR_PREPARAR_PAGES") == "true":
+        exigir(perfil == "pages")
+        preparar_pages(Path("site"), Path("publico"), config, inventario(api, arvore), revisao)
     exigir(ler(api, "/git/ref/heads/" + principal)["object"]["sha"] == env["GITHUB_SHA"])
     exigir(ler(api, "/git/ref/heads/" + branch)["object"]["sha"] == revisao)
     print("Destino privado confirmado", revisao)
@@ -720,7 +770,10 @@ def executar(env):
     verificado = concluido and not projeto
     if concluido:
         print("Execução no destino", run, flush=True)
-        acompanhar(destino, run, commit, arquivos.get("index.html"), confirmar, projeto=projeto)
+        adicionais = {n: arquivos[n] for n in permissoes(dados.get("politica_publica"),
+                      dados.get("perfil", "pages"), dados.get("politica", "padrao"), 500)}
+        acompanhar(destino, run, commit, arquivos.get("index.html"), confirmar,
+                   limite=dados.get("espera_segundos", 600), projeto=projeto, adicionais=adicionais)
         print("Hook do destino concluído" if projeto else "Pages verificado por HTTPS")
     with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as saida_job:
         print(f"origem={sha}\narvore={arvore}\nreplica={commit}\nexecucao={run if concluido else ''}"
