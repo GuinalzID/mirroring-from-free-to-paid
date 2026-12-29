@@ -1,0 +1,9 @@
+Release v0.0.10
+
+- 330a6c0 chore: prepara release v0.0.10
+- a83e14e Relaciona o diagnóstico e o avanço autorizado às evidências da FT-036
+- 1bb9421 Distingue consultas e aplica atestado verificado sob proteção linear (#18)
+- b4beeb0 Normatiza a habilitação explícita sob proteção clássica com acesso restrito (#18)
+- 7d06700 Exige distinção entre consultas e mutações no diagnóstico do agente
+- 4a8c836 Registra diagnóstico do GitHub com permissões granulares durante a homologação
+- c7a9037 Registra validações de consulta repetida e adesão nos consumidores da REQ-017
