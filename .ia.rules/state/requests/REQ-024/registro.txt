@@ -1,0 +1,3 @@
+REQ-024 | 2026-12-29T13:25:06.796009-03:00 | Codex · supervisão da integração | FT-051 e FT-052 | RCF.md
+pedido.txt SHA256 3029968b5eed95e03c84ff7133f9537659b059033b31c687664f7d16060f96f2
+Base 28a727c9a368ec76865ebd9d3d889aedbcbc111e após v0.0.15. Triagem sem acervo de recusas. O perfil projeto admite franquia, mantendo independente a restrição explícita da #22. Sem interferir na homologação da #21 ou na adoção da #23.

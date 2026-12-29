@@ -1,0 +1,4 @@
+FT-051|tipo=implementacao_normativa|criado_em=2026-12-29T13:25:06.796009-03:00|status=em andamento|nome=Confirmação assíncrona de projeto|objetivo=Definir a consulta e o recibo de publicação sem espera|depende=FT-045|detalhe=.ia.rules/state/fronts/FT-051.ia|origem=REQ-024
+1/1 Definir a consulta e o recibo de publicação sem espera | em andamento
+REQ-024 | .ia.rules/state/requests/REQ-024/registro.txt | RCF.md
+Base v0.0.15, RCF de 29267 bytes. Acrescentar somente as diferenças para integradores de projeto e ligar ao motor existente. Preservar política estrita e espera síncrona.
