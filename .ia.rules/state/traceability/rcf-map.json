@@ -406,13 +406,13 @@
         "atualizar.py",
         "test_integridade.py"
       ],
-      "commit": "",
+      "commit": "38f70c4413c504b59d2852fff8817dbc68f464d1",
       "ft": "FT-032",
       "id": "0772367e6cdebde5a6d31010",
       "line": 99,
       "rcf": "RCF.md",
       "sentenceSha256": "caac0a6e386ea67fe1feaceff41ce0f74de8662e142c1b402363cdbab7a074d8",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -420,13 +420,13 @@
         "atualizar.py",
         "test_integridade.py"
       ],
-      "commit": "",
+      "commit": "38f70c4413c504b59d2852fff8817dbc68f464d1",
       "ft": "FT-032",
       "id": "c400ccd251058d76847ccead",
       "line": 101,
       "rcf": "RCF.md",
       "sentenceSha256": "f22d33c84b1176d52c4db16324fcbefd67f810dfcae23e87074bdd76c1b109df",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -434,13 +434,13 @@
         "atualizar.py",
         "test_integridade.py"
       ],
-      "commit": "",
+      "commit": "38f70c4413c504b59d2852fff8817dbc68f464d1",
       "ft": "FT-032",
       "id": "0257538cd720c854e66b38f7",
       "line": 103,
       "rcf": "RCF.md",
       "sentenceSha256": "8a1f8e2ecb2dd3489bfd2df34f7f47e4273523a3ac1eac8075567c2f1b5cc267",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -448,13 +448,13 @@
         "atualizar.py",
         "test_integridade.py"
       ],
-      "commit": "",
+      "commit": "38f70c4413c504b59d2852fff8817dbc68f464d1",
       "ft": "FT-032",
       "id": "a821180a44e8432d64a7fc9e",
       "line": 105,
       "rcf": "RCF.md",
       "sentenceSha256": "84018453ce6269923662dc27a38f8efba631a7f9b0538af08c01c7ca4a000902",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -462,13 +462,13 @@
         "atualizar.py",
         "test_integridade.py"
       ],
-      "commit": "",
+      "commit": "38f70c4413c504b59d2852fff8817dbc68f464d1",
       "ft": "FT-032",
       "id": "ce56abe959f958a86952117f",
       "line": 107,
       "rcf": "RCF.md",
       "sentenceSha256": "0cf0fffbd5cdf4802cba74e66ab8b629a330157514f54c45b7a6ee55b045387c",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -477,13 +477,13 @@
         "consulta.py",
         "test_integridade.py"
       ],
-      "commit": "",
+      "commit": "38f70c4413c504b59d2852fff8817dbc68f464d1",
       "ft": "FT-032",
       "id": "c9c23562f86e8f81f8f5e968",
       "line": 109,
       "rcf": "RCF.md",
       "sentenceSha256": "22d1a0d058b22198b4eab62ddcd01916a2ca840be91bcf4fcae909e58241278f",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -493,13 +493,13 @@
         "test_adesao.py",
         "workflows/atualizar.yml"
       ],
-      "commit": "",
+      "commit": "38f70c4413c504b59d2852fff8817dbc68f464d1",
       "ft": "FT-032",
       "id": "63fd1d1123f314e7482e16cf",
       "line": 111,
       "rcf": "RCF.md",
       "sentenceSha256": "663eb22f3b48405631c6b22f451669ce1ab7a1eaba3814f320db1ffd72b8aefd",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     }
   ]
