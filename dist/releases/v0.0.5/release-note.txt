@@ -1,0 +1,9 @@
+Release v0.0.5
+
+- aaa0339 chore: prepara release v0.0.5
+- 02b386a docs: orienta pré-publicação, continuidade e retorno da v0.0.5
+- adb55ba docs: vincula FT-016 aos controles de transição e recuperação
+- 9df3efb feat: prepara implantação pública uma vez no destino privado sem desligar a origem (#5)
+- a4bd868 docs: exige continuidade e validação independente antes do corte
+- 3c8320f docs: registra transição de Pages ativo e prova de continuidade (#5)
+- 7d9d8db docs: registra aceite da issue #6 e conferência das árvores completas
