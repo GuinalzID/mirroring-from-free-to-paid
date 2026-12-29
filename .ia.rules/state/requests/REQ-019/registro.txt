@@ -1,0 +1,2 @@
+REQ-019 | 2026-12-29T02:22:28.999228-03:00 | Homologação da REQ-017 | RCF.md | FT-039 e FT-040
+issue-19.json SHA256 66fd0c841807d7ceceec527e498b7d5c08e677afb23145ecacc8c3af251bf752
