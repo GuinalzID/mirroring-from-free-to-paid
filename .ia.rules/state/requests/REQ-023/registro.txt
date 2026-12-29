@@ -1,0 +1,5 @@
+REQ-023 | 2026-12-29T12:55:49.474470-03:00 | Codex | fila de análise normativa | FT-047 e FT-048
+pedido.txt SHA256 ac6c0d596faa3286999b435050875230f08fa0661f8f0d2589ebd2ffe816cb42
+issue-22.json SHA256 f21b762253a3108af9d9e7f06ab461dce082501e21c748de98fbbf662e6617e3
+issue-23.json SHA256 b4721c61b9980fbd564209f78c91486725333123ab0ff8c763f4256586763d61
+Escopo desta solicitação · incluir #22 e #23 na fila, preservando a homologação da #21. Analisar separadamente. Nenhum dos itens requer o encerramento da #21 para iniciar a análise.

@@ -1,0 +1,5 @@
+FT-048|tipo=implementacao_normativa|criado_em=2026-12-29T12:55:49.474470-03:00|status=pendente|nome=#23 · Adoção de atualização por PR manual|objetivo=Validar uma atualização oficial já integrada e preservar o diário anterior|depende=|detalhe=.ia.rules/state/fronts/FT-048.ia|origem=REQ-023
+1/1 Validar uma atualização oficial já integrada e preservar o diário anterior | pendente
+REQ-023 | .ia.rules/state/requests/REQ-023/registro.txt | .ia.rules/state/requests/REQ-023/issue-23.json
+github:GuinalzID/mirroring-from-free-to-paid#23 · issue_state=aberta · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/23
+Critérios a examinar · Separar diagnóstico sem escrita e avanço aprovado. Vincular par, política, inventário, revisão e release. Verificar concorrência e rejeitar adulteração, seleção incompleta, pendência, redução de versão ou mudança de permissões. Conferir repetição e leitura posterior sem PR vazio, acesso à origem pública, agenda ou publicação.

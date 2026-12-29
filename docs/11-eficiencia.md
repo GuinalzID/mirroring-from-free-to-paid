@@ -134,4 +134,28 @@ Na v0.0.14, despachar a revisão correta com a branch incompatível provocou fal
 
 A falha induzida usou 9 s e a restauração, 21 s. O [endpoint por execução](https://docs.github.com/en/rest/actions/workflow-runs#get-workflow-run-usage) indicou zero milissegundos faturáveis mesmo com jobs ativos. O [resumo diário](https://docs.github.com/en/rest/billing/usage#get-billing-usage-summary-for-an-organization) filtrado por laboratório mostrou valor líquido zero para computação na consulta, com outras cargas do dia e defasagem de contabilização. Esses dados não isolam o preço final da rodada. O esforço adicional incluiu dois testes manuais de acesso, validação do ZIP, alternância dos controles e restauração das árvores. Esta modalidade não instalou credencial externa no runner.
 
+### Emissor oficial no Actions
+
+Em 29/12/2026, o mesmo conteúdo sintético passou pelo fluxo completo de duas versões. O teste usou o perfil `pages` com publicação habilitada. A v0.0.13 aguardou a entrega. Na v0.0.14, `aguardar: false` liberou a origem 27 segundos antes do fim do último job do destino. O sucesso da origem nessa modalidade confirma o despacho. Confira a execução do destino e o marcador HTTPS para confirmar a publicação.
+
+| Medição por versão | v0.0.13 | v0.0.14 |
+| --- | ---: | ---: |
+| Origem Free · primeiro job + repetição | 70 s + 24 s | 26 s + 13 s |
+| Destino Team · dois jobs na entrega | 16 s + 16 s | 10 s + 17 s |
+| Novos commits de réplica / implantações ao repetir | 0 / 0 | 0 / 0 |
+| Réplica · soma dos quatro arquivos, incluindo configuração | 1.363 bytes | 1.384 bytes |
+| Artefato enviado ao Pages | 1.090 bytes | 1.091 bytes |
+| Estimativa bruta Free / Team | US$ 0,018 / 0,012 | US$ 0,012 / 0,012 |
+
+**Como reproduzir**
+
+1. Reserve um par de teste e guarde os IDs das árvores de controle, a revisão pública e os bytes do índice e do marcador. Use um ramo de réplica separado por versão, iniciado apenas com `.nojekyll`.
+2. Instale os componentes oficiais de cada versão. Envie por push o mesmo índice e um arquivo de texto com seus hashes. Confira a configuração compartilhada byte a byte e o pai do novo commit de réplica.
+3. Verifique o índice, o texto e `mirror-version.txt` por HTTPS. A configuração, o motor e o manifesto devem retornar 404. Repita a execução de origem sobre o mesmo SHA. Compare a ponta de réplica e o ID e a tentativa da publicação no destino.
+4. Reimplante a revisão de referência e confira os bytes iniciais. O arquivo adicional deve retornar 404. Restaure os controles por avanço normal e compare os IDs das árvores com os iniciais.
+
+As duas versões passaram nessas verificações. A reversão também passou e consumiu dois jobs adicionais de 10 e 11 segundos no destino, com 1.038 bytes enviados ao Pages. A tabela exclui essa reversão. Os tempos vêm de `started_at` e `completed_at` de cada job, incluindo todas as tentativas. O tamanho final vem do registro de upload, que permanece útil quando o artefato deixa de aparecer na listagem.
+
+A estimativa arredonda cada job para minutos inteiros e supõe cobrança integral a US$ 0,006 por minuto. O endpoint de tempo faturável retornou zero para as execuções consultadas. O resumo diário por repositório inclui outras atividades e pode sofrer ajustes. A amostra de uma entrega e uma repetição por versão não isola a variação dos runners, o tráfego total, a franquia consumida ou a fatura final. As contagens de chamadas e corpos da matriz local acima se aplicam apenas àquela medição.
+
 O fechamento da [#21](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/21) depende da matriz com listas disjuntas e de todas as evidências de aceite.

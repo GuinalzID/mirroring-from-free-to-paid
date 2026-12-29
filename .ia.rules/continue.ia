@@ -1,3 +1,7 @@
 # GuinalzID · mirroring-from-free-to-paid | https://github.com/GuinalzID/mirroring-from-free-to-paid | RCF.md | MPL-2.0
 FT-046|tipo=implementacao_codigo|criado_em=2026-12-29T11:06:59.773299-03:00|status=em andamento|nome=Eficiência do espelhamento|objetivo=Reduzir transferências, escritas e esperas e validar a retomada e o custo|depende=FT-045|detalhe=.ia.rules/state/fronts/FT-046.ia|origem=REQ-022
 1/1 Reduzir transferências, escritas e esperas e validar a retomada e o custo | em andamento
+FT-047|tipo=implementacao_normativa|criado_em=2026-12-29T12:55:49.474470-03:00|status=pendente|nome=#22 · Política de consumo nulo|objetivo=Verificar antes do primeiro job se a entrega privada consome franquias em qualquer conta|depende=|detalhe=.ia.rules/state/fronts/FT-047.ia|origem=REQ-023
+1/1 Verificar antes do primeiro job se a entrega privada consome franquias em qualquer conta | pendente
+FT-048|tipo=implementacao_normativa|criado_em=2026-12-29T12:55:49.474470-03:00|status=pendente|nome=#23 · Adoção de atualização por PR manual|objetivo=Validar uma atualização oficial já integrada e preservar o diário anterior|depende=|detalhe=.ia.rules/state/fronts/FT-048.ia|origem=REQ-023
+1/1 Validar uma atualização oficial já integrada e preservar o diário anterior | pendente
