@@ -1,0 +1,7 @@
+Release v0.0.11
+
+- 005108a chore: prepara release v0.0.11
+- 4cda511 Vincula a REQ-018 às provas automatizadas da FT-038
+- 4d0f5cf Distribui sob MPL-2.0 e descobre releases públicas sem PAT da biblioteca
+- f733b09 Normatiza distribuição MPL-2.0 e descoberta pública na FT-037
+- e7c99e7 Registra licença e descoberta da distribuição pública na REQ-018
