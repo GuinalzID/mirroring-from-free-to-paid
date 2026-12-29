@@ -98,7 +98,7 @@ jobs:
           export TMPDIR="$RUNNER_TEMP/mirror/tmp"
           mkdir -m 700 "$TMPDIR"
           case "$ACAO" in
-            diagnostico) args=() ;;
+            diagnostico) args=(--estado-github) ;;
             iniciar) export MIRROR_INICIAR=true; args=(--estado-github --iniciar) ;;
             reconciliar) args=(--estado-github --aplicar) ;;
             retomar) args=(--estado-github --aplicar --retomar) ;;

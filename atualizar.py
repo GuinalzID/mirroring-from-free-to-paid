@@ -673,7 +673,19 @@ def reconciliar(c, api, estado, salvar, simular=False, retomar=False):
     relatorio = dict(release=release, anterior=piso, plano=plano, modo="pr" if proposta(c) else "automatico",
                      permissoes="contents:write se houver troca, workflows:write se indicado, pull_requests:write para PR",
                      protocolo=1,migracoes=[])
+    def validar_retomada(registro):
+        for lado in lados(c):
+            if atuais[lado]!=bases[lado]:
+                exigir(digest(serializar(api.arvore(lado,atuais[lado])))==plano[lado]["depois"],
+                       "INVENTARIO_"+lado.upper())
+                exigir(mudancas[lado] and (registro["aplicados"].get(lado)==atuais[lado]
+                       or registro.get("em_curso")==lado),"CONCORRENCIA")
+            else:
+                exigir(lado not in registro["aplicados"],"PONTA_RECUOU")
+
     if simular:
+        if pend:
+            validar_retomada(pend)
         return dict(relatorio,resultado="simulacao",pendente=bool(pend),pontas=atuais)
     if not any(mudancas.values()) and not pend:
         estado.setdefault("instalada",c["instalada"])
@@ -705,14 +717,10 @@ def reconciliar(c, api, estado, salvar, simular=False, retomar=False):
                 pend["testes"].append(fase)
             salvar()
 
+    validar_retomada(pend)
     for lado in lados(c):
         if atuais[lado]!=bases[lado]:
-            verificar(lado,atuais[lado])
-            exigir(mudancas[lado] and (pend["aplicados"].get(lado)==atuais[lado]
-                   or pend.get("em_curso")==lado), "CONCORRENCIA")
             pend["aplicados"][lado]=atuais[lado]
-        else:
-            exigir(lado not in pend["aplicados"],"PONTA_RECUOU")
     try:
         for fase in ("pre","migrar","testar"):
             hook(fase)
@@ -770,18 +778,34 @@ def reconciliar(c, api, estado, salvar, simular=False, retomar=False):
 
 class Diario:
     """Ponta Git exclusiva por par. O CAS do commit também protege contra dois runners."""
-    def __init__(self,c,iniciar=False):
+    def __init__(self,c,iniciar=False,leitura=False,local=None):
+        self.leitura = leitura
+        exigir(not (iniciar and leitura),"DIAGNOSTICO")
         nome = os.environ.get("GITHUB_REPOSITORY")
-        hospedeiro, = [c[k] for k in lados(c) if c[k]["repo"]==nome]
-        exigir(os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_EVENT_NAME")
-               in ("schedule","workflow_dispatch") and os.environ.get("GITHUB_REF")=="refs/heads/"+hospedeiro["branch"]
-               and os.environ.get("GITHUB_REPOSITORY_ID")==str(hospedeiro["id"]),"ANFITRIAO")
+        if local is not None:
+            exigir(leitura and local in lados(c) and os.getenv("GITHUB_ACTIONS")!="true","DIAGNOSTICO_LOCAL")
+            hospedeiro = c[local]
+        else:
+            hospedeiro, = [c[k] for k in lados(c) if c[k]["repo"]==nome]
+            exigir(os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_EVENT_NAME")
+                   in ("schedule","workflow_dispatch") and os.environ.get("GITHUB_REF")=="refs/heads/"+hospedeiro["branch"]
+                   and os.environ.get("GITHUB_REPOSITORY_ID")==str(hospedeiro["id"]),"ANFITRIAO")
         self.branch = "mirror-estado-"+str(c["origem"]["id"])+"-"+str(c["destino"]["id"])
         if c.get("pre_migracao"):
             self.branch += "-pre"
         exigir(self.branch!=hospedeiro["branch"],"ESTADO_RESERVADO")
-        self.api = Github({"estado":hospedeiro})
+        self.api = Github({"estado":hospedeiro},diagnostico=local is not None)
         self.api.identidade("estado")
+        if leitura:
+            # Somente uma lista vazia confirma a ausência. Falhas de acesso são fatais.
+            refs = self.api.api("estado","/git/matching-refs/heads/"+self.branch)
+            if refs==[]:
+                self.sha,self.estado = None,{}
+                return
+            exigir(isinstance(refs,list),"INVENTARIO_ESTADO")
+            exata, = [r for r in refs if r["ref"]=="refs/heads/"+self.branch]
+            alvo = exata["object"]
+            exigir(alvo["type"]=="commit" and re.fullmatch("[a-f0-9]{40}",alvo["sha"]),"ESTADO_INVALIDO")
         if iniciar:
             exigir(os.environ["GITHUB_EVENT_NAME"]=="workflow_dispatch" and os.environ.get("MIRROR_INICIAR")=="true",
                    "INICIALIZACAO_MANUAL")
@@ -794,6 +818,8 @@ class Diario:
                 self.api.api("estado","/git/refs",dict(ref="refs/heads/"+self.branch,sha=raiz["sha"]))
                 exigir(self.ponta()==raiz["sha"] and self.conferir(raiz["sha"])==b"{}\n","ESTADO_INICIAL")
         self.sha = self.ponta()
+        if leitura:
+            exigir(self.sha==alvo["sha"],"CONCORRENCIA_ESTADO")
         self.bruto = self.conferir(self.sha)
         self.estado = ler(self.bruto)
         exigir(isinstance(self.estado,dict),"ESTADO_INVALIDO")
@@ -808,6 +834,7 @@ class Diario:
         return dados
 
     def salvar(self):
+        exigir(not self.leitura,"DIAGNOSTICO")
         dados = serializar(self.estado)+b"\n"
         exigir(len(dados)<=512000 and not motor.SEGREDO.search(dados),"ESTADO_INVALIDO")
         if dados==self.bruto:
@@ -818,15 +845,28 @@ class Diario:
         self.sha,self.bruto = sha,dados
 
 
-def ciclo(c, pasta, aplicar, retomar=False, diagnostico=False, remoto=False):
+def ciclo(c, pasta, aplicar, retomar=False, diagnostico=False, remoto=False, anfitriao=None):
     validar(c)
     exigir(not diagnostico or not (aplicar or retomar or remoto),"DIAGNOSTICO")
+    exigir(anfitriao is None or diagnostico,"DIAGNOSTICO_LOCAL")
     if not c["ativo"] or c["pausa"]:
         return {"resultado":"pausado"}
-    if remoto:
-        diario = Diario(c)
+    if remoto or anfitriao is not None:
+        diario = Diario(c,leitura=not aplicar,local=anfitriao)
         if not aplicar:
-            return reconciliar(c,Github(c),diario.estado,None,simular=True,retomar=retomar)
+            estado = diario.estado
+            if estado:
+                exigir("par" in estado and (estado.get("selo") or
+                       (estado.get("pendente") and "examinada" not in estado) or
+                       (estado.get("resultado")=="bloqueado" and "examinada" not in estado)),
+                       "ESTADO_INVALIDO")
+            resultado = reconciliar(c,Github(c,diagnostico),estado,None,simular=True,retomar=True)
+            if diario.sha is None:
+                exigir(diario.api.api("estado","/git/matching-refs/heads/"+diario.branch)==[],
+                       "CONCORRENCIA_ESTADO")
+            else:
+                exigir(diario.ponta()==diario.sha,"CONCORRENCIA_ESTADO")
+            return resultado
         try:
             resultado = reconciliar(c,Github(c),diario.estado,diario.salvar,retomar=retomar)
         except Exception as e:
@@ -888,9 +928,11 @@ def main():
     p.add_argument("--retomar",action="store_true")
     p.add_argument("--diagnostico-gh",action="store_true",help="simular com a sessão local do gh")
     p.add_argument("--estado-github",action="store_true",help="checkpoints em branch exclusiva no Actions privado")
+    p.add_argument("--diario-de",choices=LADOS,help="ler o diário remoto do anfitrião com --diagnostico-gh")
     p.add_argument("--atestar",choices=LADOS,help="conferir proteção clássica pelo operador local")
     p.add_argument("--iniciar",action="store_true")
     args = p.parse_args()
+    exigir(not args.diario_de or (args.diagnostico_gh and not args.atestar),"DIAGNOSTICO_LOCAL")
     exigir(not (args.vigiar and (args.estado_github or args.diagnostico_gh)),"MODO_INCOMPATIVEL")
     exigir(not args.diagnostico_gh or os.environ.get("GITHUB_ACTIONS")!="true","DIAGNOSTICO_LOCAL")
     while True:
@@ -908,7 +950,7 @@ def main():
                    (args.diagnostico_gh or args.aplicar or args.retomar or args.vigiar),"INICIALIZACAO")
             print("Estado conferido",Diario(c,iniciar=True).branch)
             return 0
-        resultado = ciclo(c,args.estado,args.aplicar,args.retomar,args.diagnostico_gh,args.estado_github)
+        resultado = ciclo(c,args.estado,args.aplicar,args.retomar,args.diagnostico_gh,args.estado_github,args.diario_de)
         if not resultado.get("repetido") or not args.vigiar:
             print(json.dumps(resultado,ensure_ascii=True),flush=True)
         if not args.vigiar:

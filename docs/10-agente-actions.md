@@ -18,6 +18,18 @@ python -I -B instalar.py /clone/privado --supervisor --politica /operacao/par.js
 
 A instalação combina `.github/workflows/guinalzid-mirroring-from-free-to-paid-atualizar.yml` com `.github/guinalzid/mirroring-from-free-to-paid/supervisor/`. O YAML fixa os SHA-256 dos arquivos de confiança. O job busca apenas os blobs necessários da revisão em execução. Não há checkout da aplicação. O agente não executa arquivos da nova distribuição. A validação interna confere o contrato e compila a sintaxe dos scripts sem executá-los.
 
+## Diagnóstico com o diário do anfitrião
+
+Desde o supervisor v0.0.12, `diagnostico` consulta a branch de estado do próprio par, inclusive no primeiro runner após uma atualização. Usa as versões efetivas, os hashes confirmados e eventuais pendências, sem alterar a política de adesão. Uma lista vazia de referências antes da inicialização ou o diário inicial vazio permite simular com a versão inicial. Se o acesso falhar, o ramo mudar, o inventário divergir ou o recibo for inválido, interrompa e confira o estado. Não apague nem reinicialize o diário.
+
+Para obter o mesmo plano local com a sessão autorizada do GitHub CLI, indique o anfitrião. Use `destino` na pré-migração. O ponto ocupa o argumento posicional e não recebe arquivos.
+
+```sh
+python -I -B atualizar.py politica.json . --diagnostico-gh --diario-de origem
+```
+
+O comando lê o estado diretamente e não executa hooks, cria branches, altera o par ou grava checkpoints. Sem `--diario-de`, o diagnóstico local considera apenas a pasta indicada. Nas versões v0.0.9 a v0.0.11, o diagnóstico manual no Actions usava uma pasta vazia. Mantenha a versão inicial da política e atualize o supervisor pelo instalador.
+
 ## Política de exemplo
 
 Substitua os valores fictícios. Informe uma base oficial comum aos componentes selecionados. Em produção, ative `entrega: publicacao` somente se o push já inicia a entrega pelo fluxo regular. Para um perfil sem publicação que deva replicar, use `replica`. Para manutenção apenas do controle com envio suspenso, use `controle`.
