@@ -1,0 +1,3 @@
+REQ-012 | 2026-12-28T23:35:17.106003-03:00 | solicitante no Codex e issue #5 | RCF.md | FT-015 e FT-016 | Transição segura, recuperação, v0.0.5 e comunicação aos consumidores.
+issue-5.json SHA256 335790d6d75ddfb6a831c633d66f8a969f8a588088cf7c89f1762327a1b40430
+pedido.txt SHA256 3b98eb992b02b6a156f926299898fcad12cd387f3ce4431563325749d8f78af6

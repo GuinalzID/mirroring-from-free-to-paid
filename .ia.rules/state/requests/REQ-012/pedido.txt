@@ -1,0 +1,1 @@
+Normatize e implemente a issue #5, garantindo a migração sem interrupção dos sites e sem perda de dados. Publique a release 0.0.5 e comunique aos dois chats para prosseguirem com a homologação real nos respectivos pares.

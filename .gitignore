@@ -303,3 +303,6 @@
 !/.ia.rules/state/requests/REQ-011/
 !/.ia.rules/state/requests/REQ-011/*.txt
 !/.ia.rules/state/requests/REQ-011/issue-6.json
+!/.ia.rules/state/requests/REQ-012/
+!/.ia.rules/state/requests/REQ-012/*.txt
+!/.ia.rules/state/requests/REQ-012/issue-5.json

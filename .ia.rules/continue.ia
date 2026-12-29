@@ -1,1 +1,7 @@
 # GuinalzID · mirroring-from-free-to-paid | https://github.com/GuinalzID/mirroring-from-free-to-paid | RCF.md | licença não definida
+FT-015|tipo=implementacao_normativa|criado_em=2026-12-28T23:35:17.106003-03:00|status=em andamento|nome=Migração de site ativo|objetivo=Resguardar origem e destino|depende=FT-014|detalhe=.ia.rules/state/fronts/FT-015.ia|origem=REQ-012
+1/1 Estabelecer pré-condições, aceite e retorno | pendente
+FT-016|tipo=implementacao_codigo|criado_em=2026-12-28T23:35:17.106003-03:00|status=em andamento|nome=Transição única|objetivo=Antecipar a prova do site sem afetar o par privado|depende=FT-015|detalhe=.ia.rules/state/fronts/FT-016.ia|origem=REQ-012
+1/3 Implementar captura e fluxo de uso único | pendente
+2/3 Ensaiar recusa, HTTPS e recuperação | pendente
+3/3 Publicar v0.0.5 e avisar os consumidores | pendente
