@@ -5,6 +5,20 @@ Use a pré-publicação da [issue #5](https://github.com/GuinalzID/mirroring-fro
 > [!CAUTION]
 > Uma prévia funcionando não garante continuidade no domínio real. [Domínios verificados restringem o uso por outras organizações](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages) e [mudanças de DNS podem demorar](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site). Sem uma rota independente já testada que mantenha o endereço público atendendo durante a transferência, **pare antes do corte**. Não desative a origem para testar o destino.
 
+## Atualizar a transição da v0.0.5
+
+A [issue #8](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/8) corrigiu o HTTP 422 em ZIPs grandes. Na v0.0.6, instale Git e GitHub CLI. O operador usa Git HTTPS com a credencial do gh para o destino. O workflow usa o token de leitura do próprio runner. O envio cria um commit raiz em Git temporário, sem checkout ou força. A confirmação lê a ponta e recupera os blobs por Git em vez de depender de respostas grandes da API REST.
+
+Se a instalação anterior existe, compare `workflows/transicao.py` da release verificada com o arquivo instalado no destino. Revise e integre somente a atualização desse arquivo da biblioteca em `.github/guinalzid/mirroring-from-free-to-paid/transicao.py` na main do destino antes de reservar. O instalador recusa substituir versões diferentes. O YAML e o motor permanente não mudaram. Use também o comando local da v0.0.6. Mantenha o ZIP original e o plano aprovado se a implantação continua vigente. Se a v0.0.5 falhou sem criar a referência, revalide e use reservar. Se a referência já existe, nunca a substitua.
+
+Quando a resposta se perde, a ferramenta consulta o servidor sem repetir o push. Para retomar uma confirmação interrompida, execute a consulta abaixo com o SHA impresso antes do envio. Exija sucesso antes de despachar o workflow.
+
+```sh
+python -I workflows/transicao.py reconciliar Publicados/Equipe_Aplicacao SHA_DA_RESERVA SHA256_APROVADO
+```
+
+O [ensaio em repositório privado](https://github.com/Publicados/GuinalzID_mirror-ft002/actions/runs/52437718426) conferiu os 425 arquivos de um ZIP de 49.353.902 bytes e um pacote sintético de 89.979.002 bytes com token de leitura no Actions. A reserva e a recuperação não exigem transmitir o payload em Base64.
+
 ## 1. Preparar e preservar
 
 - Confirme a origem pública em GitHub Pages por Actions, domínio próprio com HTTPS e uma implantação bem-sucedida de `main`. Registre o ID de implantação, a execução e o SHA servido. Uma ponta mais recente de main pode ainda não ter sido publicada.
