@@ -29,6 +29,10 @@ Espelhe fontes ou artefatos entre **dois repositórios privados** de organizaç�
 | Entregar arquivos sem publicação | `artefatos` | `dist/` | `gh-pages` | Apenas replica. Não habilite Pages nessa branch |
 | Publicar um site já gerado | `pages` | `site/` | `gh-pages` | Publica e confere o índice e a revisão por HTTPS |
 
+## Migrar um site ativo
+
+Se a origem pública ainda serve o domínio, **mantenha-a no ar**. O [guia de transição](docs/08-transicao.md) explica como instalar `--transicao` apenas no destino privado, preservar a última implantação aprovada e comparar a prévia por HTTPS. A biblioteca não altera DNS, domínio ou visibilidade. O corte depende de contingência independente validada.
+
 ## Gatilhos
 
 | Evento | Onde | O que acontece |
@@ -36,13 +40,14 @@ Espelhe fontes ou artefatos entre **dois repositórios privados** de organizaç�
 | `push` na principal | [Origem](workflows/push.yml) | Um avanço em `main`, inclusive após merge, squash ou fast-forward, inicia o envio. `master` só é aceita quando configurada e efetivamente padrão no consumidor. |
 | `workflow_call` | [Motor reutilizável](workflows/mirror-reusable.yml) | Recebe o push do chamador, valida identidade, revisão e arquivos, depois atualiza a réplica. [Um job anterior pode gerar o ZIP](docs/04-build.md). |
 | `workflow_dispatch` | [Destino](workflows/publish.yml) | Após a réplica, a origem envia `branch` e `revisao` ao workflow da principal do destino, se `publicar` estiver ativo. O motor revalida o perfil e as pontas antes da entrega. |
+| `workflow_dispatch` de transição | [Destino privado](workflows/transicao.yml) | Pré-publicação única da saída pública aprovada. Exige reserva por SHA e hash do inventário. Recusa destino ocupado. |
 | Reexecução | Actions da origem | Repete as verificações da revisão vigente e procura a execução correspondente no destino antes de solicitar outra. |
 
 `dev`, branches auxiliares, tags, PR sem integração, agenda, exclusão, push forçado e acionamento manual na origem não autorizam o envio. A entrega da biblioteca tem [gatilhos próprios](#testes).
 
 ## Instalação
 
-Este guia acompanha a [v0.0.4](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.4). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.4.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. A [prova de transpilação](docs/07-transpilacao.md) preservou 819 arquivos e a configuração compartilhada no par privado e publicou apenas o resultado renderizado. Os gatilhos de teste estão desativados. Para instalações anteriores, consulte o [guia da v0.0.3](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.3).
+Este guia acompanha a [v0.0.5](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.5). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.5.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. A [prova de transpilação](docs/07-transpilacao.md) preservou 819 arquivos e a configuração compartilhada no par privado e publicou apenas o resultado renderizado. Os gatilhos de teste estão desativados. Para instalações anteriores, consulte o [guia da v0.0.4](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.4).
 
 1. Prepare dois repositórios privados independentes, com GitHub Actions e escrita restrita. Para Pages, use o nome `Origem_Produto` no destino de `Origem/Produto`. Em **Settings → Pages**, selecione **GitHub Actions** e proteja o ambiente `github-pages`.
 2. Crie no destino uma branch exclusiva de distribuição com um commit raiz vazio ou somente `.nojekyll` vazio. Não a derive da principal. Para preparar um exemplo em um **clone limpo** do destino, execute os comandos abaixo. Se a branch já existir, pare e confira o histórico.

@@ -1,0 +1,73 @@
+# Transição de um Pages ativo para o destino privado
+
+Use a pré-publicação da [issue #5](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/5) **antes** de tornar a origem privada. A origem continua servindo o site enquanto o destino testa a última saída aprovada em sua URL temporária. O procedimento não troca domínio, DNS, certificado, visibilidade ou verificações de propriedade. O espelhamento permanente continua exclusivo de pares privados.
+
+> [!CAUTION]
+> Uma prévia funcionando não garante continuidade no domínio real. [Domínios verificados restringem o uso por outras organizações](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages) e [mudanças de DNS podem demorar](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site). Sem uma rota independente já testada que mantenha o endereço público atendendo durante a transferência, **pare antes do corte**. Não desative a origem para testar o destino.
+
+## 1. Preparar e preservar
+
+- Confirme a origem pública em GitHub Pages por Actions, domínio próprio com HTTPS e uma implantação bem-sucedida de `main`. Registre o ID de implantação, a execução e o SHA servido. Uma ponta mais recente de main pode ainda não ter sido publicada.
+- Guarde cópias verificadas dos repositórios, arquivos de publicação, registros DNS, configuração de Pages, permissões e proteção do domínio. Inventarie dependências como CDN, subdomínios, tarefas agendadas e APIs. Pause promoções concorrentes durante a janela, mantendo a leitura dos sites.
+- Prepare um destino privado independente `Organizacao/Equipe_Aplicacao` para `Equipe/Aplicacao`, com Pages público em modo GitHub Actions, sem domínio associado. Proteja main, limite escritores e exija revisão para o ambiente github-pages. A principal só deve conter controles em .github e, opcionalmente, README.md, LICENSE ou .gitignore. As branches opcionais gh-pages e mirror-project devem ser raízes vazias ou conter apenas .nojekyll vazio. Uma implantação automática da semente gh-pages é admitida mediante conferência do histórico, origem dinâmica e HTTP 404. Uma implantação real anterior bloqueia a transição.
+- Use GitHub CLI autenticada no computador do operador, Python 3.12+ e o ZIP verificado da release. São necessárias leituras de metadados, Actions, conteúdo, implantações e Pages dos dois lados. A reserva exige Contents escrita apenas no destino. A instalação do workflow ocorre pelo processo de revisão do destino. Não grave credenciais nem a biblioteca na origem pública.
+
+## 2. Instalar só no destino
+
+A partir da pasta extraída, indique a raiz física do clone privado. A primeira chamada simula. A segunda cria dois arquivos sem substituir o motor anterior.
+
+```sh
+python -I instalar.py /clone/destino --transicao
+python -I instalar.py /clone/destino --transicao --aplicar
+```
+
+Revise e integre em main do destino `.github/guinalzid/mirroring-from-free-to-paid/transicao.py` e `.github/workflows/guinalzid-mirroring-from-free-to-paid-transicao.yml`. Nenhuma alteração é necessária no destino.json do mecanismo permanente.
+
+## 3. Conferir o que está no ar
+
+Na pasta extraída da release, use o ID numérico do artefato chamado github-pages. O ID da execução é diferente. Substitua os exemplos. Escolha para o backup uma pasta **nova, fora de qualquer site ou checkout publicado**.
+
+```sh
+gh api repos/Equipe/Aplicacao/deployments?environment=github-pages
+gh api repos/Equipe/Aplicacao/actions/runs/123456/artifacts
+python -I workflows/transicao.py capturar Equipe/Aplicacao Publicados/Equipe_Aplicacao 789012 /backup/versao
+```
+
+A captura cruza identidades, implantação, URL do job, execução e SHA da revisão publicada. Verifica o digest do ZIP, a estrutura do TAR, o inventário e o índice em HTTPS. Para usar uma cópia preservada com metadados da implantação ainda disponíveis no GitHub, acrescente `--zip /backup/original.zip`. Se a referência expirou e não há cópia comprovada, obtenha outra implantação aprovada **na origem ainda ativa** e refaça a captura.
+
+O limite é 90 MB para o ZIP com artifact.tar, 3.000 arquivos regulares, 32 MB individuais e 256 MB totais. Links, colisões, caminhos reservados e dados de controle bloqueiam a operação. Não há execução de código da entrada. O operador deve revisar todos os caminhos e SHA-256 de `aprovacao.json`, inclusive arquivos ocultos, mapas e downloads históricos. Rejeite qualquer insumo não destinado à publicação. A aprovação cobre os bytes exatos do último build. Para remover um arquivo indevido, corrija o build original e capture a nova implantação.
+
+## 4. Reservar e publicar a prévia uma vez
+
+Use o SHA-256 do próprio aprovacao.json após a revisão. Preserve pages.zip e aprovacao.json. Confira o hash por um canal independente. Restrinja alterações e eliminação da branch de reserva.
+
+```sh
+python -I workflows/transicao.py reservar /backup/versao SHA256_APROVADO
+gh workflow run guinalzid-mirroring-from-free-to-paid-transicao.yml --repo Publicados/Equipe_Aplicacao --ref main -f revisao=SHA_DA_RESERVA -f aprovacao=SHA256_APROVADO
+```
+
+A reserva cria apenas uma referência nova, `mirror-bootstrap`, com um commit raiz contendo os dois arquivos. Nunca envia o histórico da origem. Não a use como branch de Pages ou de espelhamento. O workflow lê o commit exato, confere o controle de main e a identidade privada, reconstitui um TAR com arquivos regulares e revalida as condições antes de entregar ao Pages. Só o job de implantação recebe permissão de publicação. O último job compara o índice das duas URLs por HTTPS. Confira também rotas críticas, arquivos e navegação.
+
+```sh
+python -I workflows/transicao.py verificar /backup/versao SHA256_APROVADO --rota assets/app.js --rota artigos/exemplo/index.html
+python -I workflows/transicao.py verificar /backup/versao SHA256_APROVADO --rota assets/app.js --contingencia https://reserva.exemplo.org/
+```
+
+As rotas são nomes reais do inventário, sem barra inicial. A conferência compara tamanho e hash, sem seguir redirecionamentos. Uma prévia em subpasta pode responder 200 mesmo que links absolutos apontem para a raiz errada. Valide também em navegador numa rota que reproduza o domínio final.
+
+## 5. Continuidade, corte e retorno
+
+1. Prove que o endereço de contingência serve os mesmos bytes. Em uma camada de entrega independente já autorizada, teste o roteamento do domínio de produção, TLS, caminho, consulta e retorno com o backend anterior indisponível. O comando verifica conteúdo. A independência do roteamento e o certificado do domínio real exigem ensaio operacional separado.
+2. Mantenha um monitor externo no domínio real, raízes, CDN, rotas históricas e recursos críticos. Não altere a proteção de uma raiz compartilhada para liberar um único subdomínio sem resolver o impacto em todos os demais. Sem cobertura comprovada, mantenha a publicação original.
+3. Somente com a contingência atendendo, o operador autorizado pode transferir o domínio. Confirme domínio, certificado e conteúdo no novo serviço antes de retirar a contingência. Em falha, volte o tráfego para a cópia verificada, restaure a configuração registrada e confira as rotas antes de prosseguir. Não dependa de uma nova compilação ou da propagação de DNS para recuperar o atendimento.
+4. Com a entrega estável, conclua a privatização autorizada, ative o fluxo permanente na origem privada e teste uma integração em main. No [perfil projeto](05-projetos.md), confirme os fontes e destino.json somente na réplica privada e confronte a saída do build com o Pages. Mantenha backup e contingência até concluir a validação. Desative o workflow opcional e conserve a referência de reserva e as evidências.
+
+## Diagnóstico sem perda de dados
+
+| Situação | Resposta |
+| --- | --- |
+| Erro antes de criar a referência | A origem continua intacta. Confira novamente a implantação e o inventário. Objetos sem referência não substituem a árvore vigente. |
+| Resposta perdida após a criação | Leia `gh api repos/Publicados/Equipe_Aplicacao/git/ref/heads/mirror-bootstrap`. Compare o SHA com a revisão impressa antes da escrita. Se coincidir, prossiga com a reserva existente. Nunca force o envio. |
+| Falha anterior à implantação | Corrija a causa no controle confiável. Confira o histórico de implantações e o domínio. Reutilize apenas a mesma reserva se o destino continuar vazio e a origem vigente. |
+| Falha depois de implantar ou demora de cache | Execute apenas `verificar` para repetir as leituras. Não republique nem apague o histórico. |
+| Conteúdo divergente, destino ocupado ou site já privado | Pare. Preserve o serviço atual. Use o fluxo normal de pares privados para atualizações e retorno por novo commit. |
