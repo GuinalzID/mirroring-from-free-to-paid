@@ -58,7 +58,7 @@ O token nativo não dá acesso aos outros repositórios privados. A automação 
 
 ## Fonte oficial pública
 
-O instalador reconhece o nome e o ID da fonte acima. O workflow gerado usa `github.token` para os GETs da biblioteca pública, inclusive quando um segredo antigo permanece no ambiente. Fora do Actions, o supervisor consulta a mesma API por HTTPS anônimo, sujeito à cota do IP. O diagnóstico do operador continua disponível para as pontas privadas. Não há empréstimo de credenciais do par em caso de falha.
+O instalador reconhece o nome e o ID da fonte acima. O workflow gerado usa `github.token` para os GETs da biblioteca pública, inclusive quando um segredo antigo permanece no ambiente. Fora do Actions, o supervisor consulta a mesma API por HTTPS anônimo, sujeito à cota do IP. Com a opção explícita `--diagnostico-gh`, a leitura da fonte e das pontas usa a sessão local da CLI para evitar a cota anônima. Não há troca automática de identidade em caso de erro. Não há empréstimo de credenciais do par em caso de falha.
 
 No caminho normal, o agente consulta `/releases/latest` e reutiliza os metadados do anexo. O catálogo continua disponível para políticas de seleção e fontes alternativas. A conferência do repositório, tag, manifesto, histórico e ZIP continua obrigatória para instalar. Uma fonte oficial privada, resposta incompatível ou erro de acesso bloqueia o ciclo.
 

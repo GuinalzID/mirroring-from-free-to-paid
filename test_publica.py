@@ -38,6 +38,14 @@ class Publica(unittest.TestCase):
                 a.Github(self.c).releases()
             gh.assert_not_called()
 
+    def test_sessao_local_somente_por_opcao_explicita(self):
+        with patch.object(a,"urlopen") as url, patch.object(a.subprocess,"run") as gh:
+            gh.return_value=subprocess.CompletedProcess([],0,b"{}",b"")
+            self.assertEqual(a.Github(self.c,diagnostico=True).api("fonte","/releases/latest"),{})
+            url.assert_not_called()
+            self.assertNotIn("GH_TOKEN",gh.call_args.kwargs["env"])
+            self.assertIn("repos/"+a.OFICIAL["repo"]+"/releases/latest",gh.call_args.args[0])
+
     def test_oficial_sem_pat_no_actions(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d)/"p.json"

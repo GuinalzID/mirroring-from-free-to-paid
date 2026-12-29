@@ -330,7 +330,7 @@ class Github:
         leitura = corpo is None or (path=="graphql" and corpo["query"].lstrip().startswith("query("))
         if lado=="fonte":
             exigir(corpo is None and path!="graphql","FONTE_SOMENTE_LEITURA")
-            if self.c["fonte"]==OFICIAL and os.getenv("GITHUB_ACTIONS")!="true":
+            if not self.diagnostico and self.c["fonte"]==OFICIAL and os.getenv("GITHUB_ACTIONS")!="true":
                 return publica(path,binario)
         if self.diagnostico:
             exigir(leitura,"DIAGNOSTICO")
