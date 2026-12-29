@@ -1,0 +1,3 @@
+FT-019|tipo=implementacao_normativa|criado_em=2026-12-29T00:10:09.204905-03:00|status=em andamento|nome=Integridade do TAR|objetivo=Exigir identidade integral da saída aprovada|depende=FT-018|detalhe=.ia.rules/state/fronts/FT-019.ia|origem=REQ-014
+1/1 Exigir identidade integral da saída aprovada | em andamento
+REQ-014 · continuidade de #5 · preservar a aprovação, as entradas de diretório e o conteúdo, recusar links, sobreposições e dados anexados, verificar bytes e entregar a correção ao consumidor.

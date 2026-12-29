@@ -1,0 +1,3 @@
+FT-020|tipo=implementacao_codigo|criado_em=2026-12-29T00:10:09.204905-03:00|status=em andamento|nome=Integridade do TAR|objetivo=Validar e preservar o TAR original no Pages|depende=FT-019|detalhe=.ia.rules/state/fronts/FT-020.ia|origem=REQ-014
+1/1 Validar e preservar o TAR original no Pages | em andamento
+REQ-014 · continuidade de #5 · preservar a aprovação, as entradas de diretório e o conteúdo, recusar links, sobreposições e dados anexados, verificar bytes e entregar a correção ao consumidor.

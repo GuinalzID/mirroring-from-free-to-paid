@@ -309,3 +309,5 @@
 !/.ia.rules/state/requests/REQ-013/
 !/.ia.rules/state/requests/REQ-013/*.txt
 !/.ia.rules/state/requests/REQ-013/issue-8.json
+!/.ia.rules/state/requests/REQ-014/
+!/.ia.rules/state/requests/REQ-014/registro.txt

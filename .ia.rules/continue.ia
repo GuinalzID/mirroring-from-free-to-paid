@@ -1,1 +1,5 @@
 # GuinalzID · mirroring-from-free-to-paid | https://github.com/GuinalzID/mirroring-from-free-to-paid | RCF.md | licença não definida
+FT-019|tipo=implementacao_normativa|criado_em=2026-12-29T00:10:09.204905-03:00|status=em andamento|nome=Integridade do TAR|objetivo=Exigir identidade integral da saída aprovada|depende=FT-018|detalhe=.ia.rules/state/fronts/FT-019.ia|origem=REQ-014
+1/1 Exigir identidade integral da saída aprovada | em andamento
+FT-020|tipo=implementacao_codigo|criado_em=2026-12-29T00:10:09.204905-03:00|status=em andamento|nome=Integridade do TAR|objetivo=Validar e preservar o TAR original no Pages|depende=FT-019|detalhe=.ia.rules/state/fronts/FT-020.ia|origem=REQ-014
+1/1 Validar e preservar o TAR original no Pages | em andamento
