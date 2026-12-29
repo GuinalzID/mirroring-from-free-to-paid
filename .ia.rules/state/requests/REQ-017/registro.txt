@@ -5,3 +5,4 @@ plano.txt SHA256 5032fdc5cf8f3f5afe0ab641ad499241a04b706c01661ffd5b5e1ca9b592d28
 Complemento da transição #15 | issue-15.json SHA256 f154707df64939f884d737bb879767b9629f5d14c1faf914d4ac023b7107b482
 Verificação leve #16 | issue-16.json SHA256 d8ecdc7fecc50ac142022aca95c669a6577b3811b2a0f4df7482db7d19199bea
 Adesão oficial #17 | issue-17.json SHA256 7e72606e1e9c993eccc9f76ddc1fe2fc31169644bd79f3754149e5be2fe99e8e
+Visibilidade de regras #18 | issue-18.json SHA256 d11b11817cf70ef7440975ae355fe19d9466d56e3c859a7e8f9628c84d46a0ab
