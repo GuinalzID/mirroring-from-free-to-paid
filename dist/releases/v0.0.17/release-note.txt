@@ -1,0 +1,24 @@
+Release v0.0.17
+
+- a283387 chore: prepara release v0.0.17
+- 0f9deb5 Valida a identidade pública oficial no ensaio isolado da biblioteca (FT-062)
+- 8c96473 Registra o vínculo do descarte ao ensaio (REQ-028)
+- 9f9d83e Descarta o volume de homologação em job isolado após o ensaio (FT-061)
+- 289ee09 Define o descarte do volume após a homologação (FT-060)
+- d2cc17e Vincula as duas regras da identidade visual à aplicação preservada (FT-059)
+- e6e2575 Registra a revisão, o descarte de ensaios e a release v0.0.17 (REQ-028)
+- 8f11c6e FT-059 | Aplica a Vértice de GuinalzID/marca com revisão fixada
+- 904a6b1 FT-058 | Fixa a Vértice A como fonte de identidade no RCF
+- 685925c FT-058 e FT-059 | Registra a decisão da Vértice e separa contrato e aplicação
+- 9462ede Sincroniza o RCF com a confirmação por agenda (REQ-027)
+- 858a53e Confirma a última entrega autorizada em tarefa agendada na origem (FT-057)
+- 324569d Vincula a confirmação automática à autorização no registro (FT-056)
+- a525b74 Registra confirmação por agenda independente (REQ-027)
+- 0c1207c Recupera qualificação de arquivos, transporte e distribuição da FT-002 (FT-055)
+- f9886e6 Registra a recuperação seletiva dos ensaios da FT-002 (REQ-026, FT-055)
+- 1d513dd Registra as provas de retomada e capacidade da FT-054
+- 42d3e8a Sincroniza o RCF com a retomada e a projeção por conta (REQ-025)
+- 9bb60d8 Registra comprovantes de projeto no operador e calcula franquia por tentativa (FT-054)
+- c812a67 Define persistência local e projeção de tentativas (FT-053)
+- 5b9999c Registra retomada durável e projeção por conta (REQ-025)
+- 2cccadd Registra a distribuição v0.0.16 e a prova de atualização da FT-052
