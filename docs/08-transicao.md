@@ -99,3 +99,7 @@ Em 29/12/2026 UTC, a [execução 52439943089](https://github.com/Publicados/jean
 A implantação 8920758493 preservou os 425 arquivos do blog e 56.528.177 bytes de conteúdo. A [prova HTTPS](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/11#issuecomment-8172865151) confirmou o inventário, inclusive URLs históricas e arquivos ocultos. A consulta posterior à implantação bloqueou o reuso com `OCUPADO`.
 
 O navegador confirmou que links absolutos no índice original podem apontar fora da subpasta de prévia. Por isso a conferência de hashes deve ser complementada pela navegação em uma raiz equivalente antes da troca do domínio. O ensaio terminou com a publicação original preservada.
+
+## HTML variável em CDN
+
+Desde a v0.0.8, todas as provas da captura à contingência pedem `Accept: */*` e `Accept-Encoding: identity` com `Cache-Control: no-cache` e `User-Agent: Pages-Continuity/1`. Apenas a representação escolhida é validada. Confira à parte o carregamento real em navegadores. Uma CDN pode injetar scripts conforme o cliente. Em `HTTPS_DIVERGENTE_CAPTURA_RAIZ`, por exemplo, a resposta da raiz não confere com o índice aprovado na captura. O código informa etapa e classe (raiz, índice ou rota), sem revelar o caminho privado. Não remova scripts, normalize HTML ou altere o hash de referência para passar na prova. Compare a resposta sem seguir redirecionamentos e corrija a origem da variação antes de reservar.

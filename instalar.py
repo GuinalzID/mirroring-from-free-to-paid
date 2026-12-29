@@ -37,12 +37,18 @@ ANTERIORES = {
 }
 ATUAIS = {
     "mirror-reusable.yml": "72edd435f1ac95b5094fe682b7940b074bb2b13d206af2957452433ef2a7e3d3",
-    "mirror.py": "c2e64fc9b1a4c781e19e1a9772bfd925d804eddf03f464efb8db884170df2eb1",
+    "mirror.py": "600ab2166212a50f85df96517c8d603d14e8b5e96a66fa6571cb3d9678477eb1",
     "publish.yml": "315caead3493f364a06f8760a37dd71e73fc2798af804917e465ae251164c2cf",
     "push.yml": "2cae561701b31d3354d788110598ea89157d419481c90dbff1485327636fa897",
-    "transicao.py": "171b9576d39e6b15ffa3bd6eacf8605ce81b4bcaf20091a0fd0f39764fa5f737",
+    "transicao.py": "e271cdffd4495ec2862c7da9601f7c279eb3753bd5a0429d45813a33b76b38da",
     "transicao.yml": "2877d7df410e3a79c5fa3aec22e892e62d6c5a259d749bf763f12303fb2fbddd",
 }
+
+
+def relativo_modelo(nome):
+    if nome not in ATUAIS:
+        raise ValueError("Componente desconhecido")
+    return BASE + "/" + nome if nome.endswith(".py") else ".github/workflows/" + PRODUTO + "-" + nome
 
 
 def conferir(caminho):
@@ -160,7 +166,7 @@ def instalar(raiz, *, envio=False, pages=False, transicao=False, aplicar=False,
     plano = {}
     recusados = []
     for nome in selecionados:
-        relativo = BASE + "/" + nome if nome.endswith(".py") else ".github/workflows/" + PRODUTO + "-" + nome
+        relativo = relativo_modelo(nome)
         dados = leitura(modelos / nome)
         if not dados or hashlib.sha256(dados).hexdigest() != ATUAIS[nome]:
             raise ValueError(f"Modelo não conferido em {nome}")

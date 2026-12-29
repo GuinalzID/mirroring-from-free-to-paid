@@ -20,6 +20,7 @@ Espelhe fontes ou artefatos entre **dois repositórios privados** de organizaç�
 - **Entrega sob controle do consumidor.** Use o checkout ou um ZIP do mesmo push. O destino pode executar um hook próprio, inclusive para transpilar fontes.
 - **Proteção de dados.** O motor confere a árvore anterior, bloqueia remoções sem autorização e preserva o histórico. Repetir uma árvore idêntica mantém a revisão existente.
 - **Instalação isolada.** O instalador combina pastas existentes, simula as mudanças e recusa colisões sem sobrescrever arquivos.
+- **Atualização coordenada.** Com [adesão opcional](docs/09-atualizacao.md), um agente externo verifica a release e os componentes, simula a mudança e promove o destino antes da origem. Suporta propostas por PR e retomada por inventário.
 
 ## Qual perfil usar
 
@@ -76,6 +77,8 @@ python -I -B instalar.py /caminho/origem --envio --aplicar
 Para `projeto` ou `artefatos`, omita `--pages` e prepare a branch escolhida. Sem opções de modelo, o [instalador](instalar.py) copia só o motor. As opções determinam os arquivos instalados. A identidade do GitHub determina o papel em execução. Integre primeiro o controle do destino. O instalador não cria repositórios, commits ou credenciais.
 
 ### Atualizar uma instalação
+
+Para acompanhar novas releases automaticamente, consulte o [guia do supervisor](docs/09-atualizacao.md). Para uma atualização pontual, use o procedimento abaixo.
 
 Confira o ZIP da [v0.0.8](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.8) e extraia fora dos clones. Pause os envios e parta de clones limpos com diretório `.git` local. A atualização é opcional e funciona sem rede. O catálogo do instalador identifica os componentes oficiais da v0.0.3 à v0.0.7 por nome e SHA-256.
 
@@ -142,6 +145,10 @@ Salve em `.github/guinalzid/mirroring-from-free-to-paid/destino.json`. Substitua
 | `espera_segundos` | Somente `projeto`. Inteiro de 60 a 3.600, padrão 600. [Dimensione a espera e retome o hook](docs/05-projetos.md#espera-e-retomada). |
 | `politica_publica` | Somente Pages com volume. [Autorize arquivos de até 16 MB, `webmanifest`, `.vite/manifest.json`, downloads especiais e caminhos históricos](docs/05-projetos.md#preservar-urls-no-perfil-pages) por caminho, tipo, tamanho e hash. |
 | `remocoes` | Lista de caminhos exatos relativos à raiz da réplica. Vazia por padrão. Sem curingas. Consulte [proteção e recuperação](#proteção-e-recuperação). |
+
+### Representação verificada
+
+O Pages e a transição usam HTTPS sem redirecionamentos com `Accept: */*`, `Accept-Encoding: identity` e `Cache-Control: no-cache`. A prova compara bytes exatos nessa representação. Confira separadamente o comportamento de navegadores, CDN e links absolutos.
 
 ### Segredos e permissões
 

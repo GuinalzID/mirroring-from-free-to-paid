@@ -62,7 +62,11 @@ class Direto(HTTPRedirectHandler):
 
 
 def obter(url, tamanho):
-    req = Request(url, headers={"User-Agent": "Pages-Continuity/1", "Cache-Control": "no-cache"})
+    partes = urlsplit(url)
+    exigir(partes.scheme == "https" and partes.hostname and partes.username is None
+           and partes.password is None and not partes.query and not partes.fragment, "HTTPS_URL")
+    req = Request(url, headers={"User-Agent": "Pages-Continuity/1", "Cache-Control": "no-cache",
+                                "Accept": "*/*", "Accept-Encoding": "identity"})
     with build_opener(Direto()).open(req, timeout=20) as resposta:
         exigir(resposta.status == 200, "HTTPS")
         return resposta.read(tamanho + 1)
@@ -123,11 +127,12 @@ def inventario(arquivos):
     return {n: [len(b), hash256(b)] for n, b in arquivos.items()}
 
 
-def prova(url, itens, nomes):
+def prova(url, itens, nomes, etapa="PROVA"):
     for n in nomes:
         tamanho, digest = itens[n or "index.html"]
         b = obter(url + quote(n, safe="/:@"), tamanho)
-        exigir(len(b) == tamanho and hash256(b) == digest, "HTTPS_DIVERGENTE " + n)
+        classe = "RAIZ" if not n else "INDICE" if n == "index.html" else "ROTA"
+        exigir(len(b) == tamanho and hash256(b) == digest, f"HTTPS_DIVERGENTE_{etapa}_{classe}")
 
 
 def repo(r, privado):
@@ -253,7 +258,7 @@ def capturar(r, alvo, aid, pasta, *, cache=None):
     exigir(len(plano) <= 4_000_000, "PLANO")
     aprovado = hash256(plano)
     validar(plano, dados, aprovado)
-    prova(info["url"], info["arquivos"], ["", "index.html"])
+    prova(info["url"], info["arquivos"], ["", "index.html"], "CAPTURA")
     pasta.mkdir(mode=0o700)
     for nome, conteudo in ((ZIP, dados), (PLANO, plano)):
         with (pasta/nome).open("xb") as f:
@@ -341,7 +346,7 @@ def reservar(pasta, aprovado):
     def conferir():
         for meta in (origem(p["origem"], p["artefato"]), destino(r)):
             exigir(meta.items() <= p.items(), "ESTADO_ALTERADO")
-        prova(p["url"], p["arquivos"], ["", "index.html"])
+        prova(p["url"], p["arquivos"], ["", "index.html"], "RESERVA")
 
     conferir()
     # A instalação precisa existir na principal antes de criar a reserva.
@@ -386,7 +391,7 @@ def preparar(saida=None):
     env = os.environ
     meta = destino(p["destino"], reserva=env["REVISAO"], atual=env["GITHUB_RUN_ID"])
     exigir(meta.items() <= p.items(), "DESTINO")
-    prova(p["url"], p["arquivos"], ["", "index.html"])
+    prova(p["url"], p["arquivos"], ["", "index.html"], "PREPARACAO")
     exigir(gh(p["destino"], "/git/ref/heads/main")["object"]["sha"] == env["GITHUB_SHA"], "PONTA")
     if saida is not None:
         # Preservar a representação que já funcionou no provedor, inclusive diretórios e datas.
@@ -401,15 +406,15 @@ def confirmar(p, rotas=(), tentativas=1):
     exigir(all(n in p["arquivos"] for n in nomes if n), "ROTA")
     exigir(tentativas > 0, "TENTATIVAS")
     for i in range(tentativas):
-        prova(p["url"], p["arquivos"], nomes)
+        prova(p["url"], p["arquivos"], nomes, "ORIGEM")
         try:
-            prova(p["previa"], p["arquivos"], nomes)
+            prova(p["previa"], p["arquivos"], nomes, "PREVIA")
         except (ValueError, OSError):
             if i+1 == tentativas:
                 raise
             time.sleep(10)
             continue
-        prova(p["url"], p["arquivos"], [""])
+        prova(p["url"], p["arquivos"], [""], "REVALIDACAO")
         print("HTTPS confirmado em ambas as URLs", p["previa"], p["sha"], "rotas", len(nomes))
         print("Manter origem ativa até comprovar continuidade independente e retorno.")
         return
@@ -421,7 +426,7 @@ def contingencia(p, url, rotas):
            and not partes.query and not partes.fragment and partes.port in (443, None)
            and partes.hostname.rstrip(".") not in (urlsplit(p["url"]).hostname, urlsplit(p["previa"]).hostname)
            and rotas, "CONTINGENCIA")
-    prova(url.rstrip("/")+"/", p["arquivos"], ["", "index.html", *rotas])
+    prova(url.rstrip("/")+"/", p["arquivos"], ["", "index.html", *rotas], "CONTINGENCIA")
     print("Conteúdo de contingência confirmado. Exigir teste externo de roteamento e retorno antes do corte.")
 
 
@@ -457,7 +462,7 @@ def main():
         exigir(rid == p["destino_id"] and gh(args.destino, "/git/ref/heads/"+RAMO)["object"]["sha"]
                == args.revisao, "RESERVA_DIVERGENTE")
         exigir(origem(p["origem"], p["artefato"]).items() <= p.items(), "ORIGEM_ALTERADA")
-        prova(p["url"], p["arquivos"], ["", "index.html"])
+        prova(p["url"], p["arquivos"], ["", "index.html"], "RECONCILIACAO")
         print("Reserva remota verificada", args.revisao)
     elif args.acao == "reservar":
         reservar(args.pasta, args.aprovacao)

@@ -614,9 +614,12 @@ def verificar_http(url, revisao, indice, adicionais=None, prazo=None):
     for nome, conteudo in provas.items():
         if prazo is not None and time.monotonic() >= prazo:
             return False
-        req = Request(url.rstrip("/") + "/" + nome + "?rev=" + revisao, headers={"Cache-Control": "no-cache"})
+        req = Request(url.rstrip("/") + "/" + nome + "?rev=" + revisao, headers={
+            "Cache-Control": "no-cache", "Accept": "*/*", "Accept-Encoding": "identity"})
         with abrir.open(req, timeout=10) as resposta:
             if resposta.status != 200 or resposta.read(len(conteudo) + 1) != conteudo:
+                classe = {"mirror-version.txt":"REVISAO", "index.html":"INDICE"}.get(nome, "ROTA")
+                print("HTTPS_DIVERGENTE_PAGES_" + classe, file=sys.stderr)
                 return False
     return True
 
