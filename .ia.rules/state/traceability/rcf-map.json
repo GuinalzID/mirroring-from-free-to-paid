@@ -370,6 +370,36 @@
       "sentenceSha256": "773b8d363d550397a3cedddb89014a0d739402099f4bd837c53f5d99a0882ee9",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "test_negociacao.py",
+        "workflows/mirror.py",
+        "workflows/transicao.py"
+      ],
+      "commit": "",
+      "ft": "FT-028",
+      "id": "6774ebf9893226bc37d913b2",
+      "line": 95,
+      "rcf": "RCF.md",
+      "sentenceSha256": "e561a410b3284247da667fa312e6fe655ab884806b4bdd1fa047d7b4547cbbdb",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "atualizar.py",
+        "montar.py",
+        "test_ciclo.py"
+      ],
+      "commit": "",
+      "ft": "FT-030",
+      "id": "095f3ed64ac95e92132ed8ba",
+      "line": 97,
+      "rcf": "RCF.md",
+      "sentenceSha256": "97ed0f30fc6c74524b6346833fda7e1a670bd964445804fe8ccef64e485e8a25",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }
