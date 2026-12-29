@@ -2,6 +2,6 @@
 FT-013|tipo=implementacao_normativa|criado_em=2026-12-28T23:02:37.246369-03:00|status=concluido|nome=Projetos maiores|objetivo=Definir limites optativos e isolamento da entrega|depende=FT-012|detalhe=.ia.rules/state/fronts/FT-013.ia|origem=REQ-011
 1/1 Registrar contrato e aceite | concluído
 FT-014|tipo=implementacao_codigo|criado_em=2026-12-28T23:02:37.246369-03:00|status=em andamento|nome=Transpilação no destino|objetivo=Transportar fontes e configuração, validar build e isolamento no Pages|depende=FT-013|detalhe=.ia.rules/state/fronts/FT-014.ia|origem=REQ-011
-1/3 Implementar e testar a política | pendente
-2/3 Validar o espelho, a compilação e a saída | pendente
-3/3 Distribuir e registrar evidências | pendente
+1/3 Implementar e testar a política | concluído
+2/3 Validar o espelho, a compilação e a saída | concluído
+3/3 Distribuir e registrar evidências | em andamento

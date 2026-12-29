@@ -42,7 +42,7 @@ Espelhe fontes ou artefatos entre **dois repositórios privados** de organizaç�
 
 ## Instalação
 
-Este guia acompanha a [v0.0.3](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.3). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.3.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. O par de testes está com os envios desativados. Para instalações anteriores, consulte o [guia da v0.0.2](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.2).
+Este guia acompanha a [v0.0.4](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.4). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.4.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. A [prova de transpilação](docs/07-transpilacao.md) preservou 819 arquivos e a configuração compartilhada no par privado e publicou apenas o resultado renderizado. Os gatilhos de teste estão desativados. Para instalações anteriores, consulte o [guia da v0.0.3](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.3).
 
 1. Prepare dois repositórios privados independentes, com GitHub Actions e escrita restrita. Para Pages, use o nome `Origem_Produto` no destino de `Origem/Produto`. Em **Settings → Pages**, selecione **GitHub Actions** e proteja o ambiente `github-pages`.
 2. Crie no destino uma branch exclusiva de distribuição com um commit raiz vazio ou somente `.nojekyll` vazio. Não a derive da principal. Para preparar um exemplo em um **clone limpo** do destino, execute os comandos abaixo. Se a branch já existir, pare e confira o histórico.
