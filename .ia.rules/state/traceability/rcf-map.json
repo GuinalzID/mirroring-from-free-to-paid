@@ -485,6 +485,22 @@
       "sentenceSha256": "22d1a0d058b22198b4eab62ddcd01916a2ca840be91bcf4fcae909e58241278f",
       "state": "pending",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "adesao.py",
+        "instalar.py",
+        "test_adesao.py",
+        "workflows/atualizar.yml"
+      ],
+      "commit": "",
+      "ft": "FT-032",
+      "id": "63fd1d1123f314e7482e16cf",
+      "line": 111,
+      "rcf": "RCF.md",
+      "sentenceSha256": "663eb22f3b48405631c6b22f451669ce1ab7a1eaba3814f320db1ffd72b8aefd",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }
