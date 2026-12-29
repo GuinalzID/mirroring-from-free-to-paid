@@ -1,0 +1,9 @@
+Release v0.0.7
+
+- ed60fa3 chore: prepara release v0.0.7
+- 78c5c61 test: reproduz caminhos longos em TAR GNU com pastas e conteúdo oculto (#11)
+- da532dc docs: vincula FT-020 ao controle de integridade do TAR
+- 820f60e fix: preserva o TAR aprovado do Pages após validar as entradas e a terminação
+- 8386c6e docs: exige preservação exata do arquivo publicado pelo Pages
+- 2f6b656 docs: registra diferença do TAR durante a pré-publicação (#5)
+- 5f74f8f docs: confirma leitura dos dois pacotes e aceite da correção #8
