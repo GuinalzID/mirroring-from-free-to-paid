@@ -48,7 +48,7 @@ flowchart TB
     class X erro
 ```
 
-Quando os caminhos e os objetos coincidem, o motor não envia arquivos, não cria commits e não abre uma sessão Git com o destino. Ele ainda confere as pontas e, quando há publicação, procura a execução anterior. Com `aguardar: false`, o emissor termina após obter o identificador da execução. A conclusão deve ser conferida no destino.
+Quando os caminhos e os objetos coincidem, o motor não envia arquivos, não cria commits e não abre uma sessão Git com o destino. Ele ainda confere as pontas e, quando há publicação, procura a execução anterior. Com `aguardar: false`, o emissor termina após obter o identificador da execução. A conclusão deve ser conferida no destino. Para sites no perfil `projeto`, [compare a entrada antes do ZIP e confirme a publicação por leitura](docs/11-eficiencia.md#confirmação-de-projeto-sem-espera). O recibo exige a execução exata e a prova HTTPS.
 
 Se houver divergência de identidade, remoção sem autorização ou edição externa da réplica, a operação é bloqueada. Uma falha **após** o avanço da réplica pode deixar o site na versão anterior. [Como recuperar](#proteção-e-recuperação).
 
@@ -225,7 +225,7 @@ Salve em `.github/guinalzid/mirroring-from-free-to-paid/destino.json`. Substitua
 ### Limites do motor
 
 <!-- limites:inicio -->
-<!-- produto: 7058a2ac17f080e8b987ff0fdbeb0a60b62a9a9ca860398fb216bf9820aa79f8 -->
+<!-- produto: 4f29848d20801f30b9731a07c791748bca81782c58b8fc229d8e5c14e08103eb -->
 
 | Política | Perfis | Arquivos | Por arquivo | Total |
 | --- | --- | ---: | ---: | ---: |

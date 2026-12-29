@@ -473,6 +473,11 @@ def ler_revisao(api, config, revisao, arquivos=None):
     """Falhar antes de gravar um único blob em uma branch ocupada ou incerta."""
     exigir(re.fullmatch("[a-f0-9]{40}", revisao))
     commit = ler(api, "/git/commits/" + revisao)
+    return conferir_revisao(api, config, revisao, commit, arquivos)
+
+
+def conferir_revisao(api, config, revisao, commit, arquivos):
+    """Validar o commit já lido, sua árvore e as remoções antes de reutilizá-lo."""
     exigir(commit["sha"] == revisao)
     arvore = commit["tree"]["sha"]
     itens = inventario(api, arvore)
@@ -675,8 +680,12 @@ def disparar(destino, config, revisao, conferir, *, retomar=False):
     raise TimeoutError("Despacho inconclusivo")
 
 
-def verificar_http(url, revisao, indice, adicionais=None, prazo=None, *, por_oid=False):
+def verificar_http(url, revisao, indice, adicionais=None, prazo=None, *, por_oid=False, por_sha256=False):
     """O destino inclui o identificador da réplica no artefato do Pages."""
+    if por_sha256:
+        # A URL canônica é do controle confiável, nunca do run ou da réplica.
+        exigir(re.fullmatch(r"https://[A-Za-z0-9.-]+(?:/[A-Za-z0-9._~-]+)*/?", url)
+               and not {"..", "."}.intersection(url.split("/")) and not por_oid)
     partes = urlsplit(url)
     exigir(partes.scheme == "https" and partes.hostname and not partes.username
            and not partes.password and not partes.query and not partes.fragment)
@@ -690,9 +699,11 @@ def verificar_http(url, revisao, indice, adicionais=None, prazo=None, *, por_oid
         req = Request(url.rstrip("/") + "/" + nome + "?rev=" + revisao, headers={
             "Cache-Control": "no-cache", "Accept": "*/*", "Accept-Encoding": "identity"})
         with abrir.open(req, timeout=10) as resposta:
-            if por_oid and nome != "mirror-version.txt":
+            if (por_oid or por_sha256) and nome != "mirror-version.txt":
                 dados = resposta.read(16_000_001)
-                igual = len(dados) <= 16_000_000 and objeto(dados) == conteudo
+                igual = len(dados) <= 16_000_000 and (
+                    objeto(dados) == conteudo if por_oid else
+                    bool(dados) and hashlib.sha256(dados).hexdigest() == conteudo)
             else:
                 igual = resposta.read(len(conteudo) + 1) == conteudo
             if resposta.status != 200 or not igual:
@@ -867,6 +878,146 @@ def integral(origem, destino, config, pai, aprovado):
     return aprovado
 
 
+def conferir_pontas(origem, destino, dados, sha, commit):
+    """Confirmar nomes, IDs, privacidade e pontas antes de aceitar efeitos ou recibos."""
+    entrada, saida = branches(dados)
+    for api, lado, branch, ponta in ((destino, "destino", saida, commit), (origem, "origem", entrada, sha)):
+        repo = ler(api, "")
+        exigir(repo["id"] == dados[lado + "_id"] and repo["full_name"] == dados[lado]
+               and repo["private"] is True and not repo["archived"] and not repo["fork"]
+               and (repo["default_branch"] == branch) == (lado == "origem"))
+        exigir(ler(api, "/git/ref/heads/" + branch)["object"]["sha"] == ponta)
+        if lado == "destino":
+            principal = repo["default_branch"]
+    return principal
+
+
+def prova_projeto(destino, controle, execucao, tentativa):
+    """Ler a atestação do workflow protegido na tentativa exata, mesmo após expirar o ZIP."""
+    pagina = ler(destino, f"/actions/runs/{execucao}/attempts/{tentativa}/jobs?per_page=100")
+    jobs = pagina["jobs"]
+    checar(len(jobs) == pagina["total_count"] <= 100, "JOBS_INCOMPLETOS")
+    # Nomes exclusivos reservados ao controle. Nenhuma saída do projeto define a prova.
+    pacote, = [j for j in jobs if j["name"] == "mirror-package"]
+    deploy, = [j for j in jobs if j["name"].startswith("mirror-deploy-")]
+    for job, passo in ((pacote, "mirror-upload"), (deploy, "mirror-deploy")):
+        exigir(job["run_id"] == execucao and job.get("run_attempt", tentativa) == tentativa
+               and job["head_sha"] == controle and job["status"] == "completed"
+               and job["conclusion"] == "success")
+        etapa, = [s for s in job["steps"] if s["name"] == passo]
+        checar(etapa["status"] == "completed" and etapa["conclusion"] == "success", "ETAPA_INCOMPLETA")
+    prova = re.fullmatch(f"mirror-deploy-{tentativa}-([1-9][0-9]{{0,19}})-([0-9a-f]{{64}})", deploy["name"])
+    checar(prova, "PROVA_DIVERGENTE")
+    return int(prova[1]), prova[2]
+
+
+def url_projeto(origem, sha):
+    """Usar o endereço aprovado na origem, independente do evento e do projeto compilado."""
+    caminho = BASE + "/publicacao.json"
+    item = ler(origem, "/contents/" + caminho + "?ref=" + sha)
+    exigir(item["type"] == "file" and item["path"] == caminho and item["encoding"] == "base64"
+           and len(item["content"]) <= 4096)
+    bruto = base64.b64decode(item["content"].replace("\n", ""), validate=True)
+    exigir(item["sha"] == objeto(bruto))
+    config = json.loads(bruto, object_pairs_hook=unicos)
+    exigir(isinstance(config, dict) and set(config) == {"url"} and isinstance(config["url"], str))
+    return config["url"]
+
+
+def consultar_projeto(origem, destino, dados, bruto, sha, *, entrada=None, recibo=None):
+    """Comparar antes do ZIP ou conferir uma entrega exata, sem despacho nem espera."""
+    exigir(dados["perfil"] == "projeto" and habilitada(dados) and dados.get("aguardar") is False
+           and dados.get("politica_publica") is None
+           and re.fullmatch("[0-9a-f]{40}", sha) and sha != "0"*40)
+    # A consulta usa o controle integrado da origem. A entrada não escolhe o par.
+    item = ler(origem, "/contents/" + CONFIG + "?ref=" + sha)
+    exigir(item["type"] == "file" and item["path"] == CONFIG and item["sha"] == objeto(bruto))
+    if recibo is None:
+        exigir(entrada is not None)
+        replica = ler(destino, "/git/ref/heads/" + branches(dados)[1])["object"]["sha"]
+    else:
+        replica = recibo.replica
+        exigir(re.fullmatch("[0-9a-f]{40}", replica) and re.fullmatch("[0-9a-f]{40}", recibo.arvore)
+               and type(recibo.execucao) is int and recibo.execucao > 0
+               and type(recibo.tentativa) is int and recibo.tentativa > 0)
+    principal = conferir_pontas(origem, destino, dados, sha, replica)
+    arquivos = None
+    if entrada is not None:
+        checar(".." not in entrada.parts and all(not p.is_symlink() and not p.is_junction()
+               for p in (entrada, *entrada.parents)), "LINK")
+        arquivos = pacote(entrada, "projeto", dados.get("politica", "padrao"),
+                          politica_publica=dados.get("politica_publica"))
+        arquivos[CONFIG] = bruto
+    exigir(re.fullmatch("[0-9a-f]{40}", replica))
+    commit = ler(destino, "/git/commits/" + replica)
+    arvore, antes = conferir_revisao(destino, dados, replica, commit, arquivos)
+    if arquivos is not None:
+        igual = antes == {nome: objeto(valor) for nome, valor in arquivos.items()}
+        if recibo is None:
+            conferir_pontas(origem, destino, dados, sha, replica)
+            if not igual:
+                return dict(estado="enviar", origem=sha)
+            return dict(estado="igual", origem=sha, replica=replica, arvore=arvore)
+        checar(igual, "CONTEUDO_DIVERGENTE")
+    else:
+        # Na repetição sem novo commit, um SHA diferente requer prova integral em disco.
+        checar(commit["message"].rstrip("\n").endswith(" " + sha), "ORIGEM_DIVERGENTE")
+    exigir(antes[CONFIG] == objeto(bruto) and arvore == recibo.arvore)
+
+    def execucao():
+        """Vincular o run à revisão de controle atual, inclusive depois do HTTPS."""
+        run = ler(destino, f"/actions/runs/{recibo.execucao}")
+        exigir(run["id"] == recibo.execucao and run["event"] == "workflow_dispatch"
+               and run["display_title"] == "publish-" + replica and run["head_branch"] == principal
+               and run["path"] == ".github/workflows/" + FLUXOS["projeto"]
+               and run["repository"]["id"] == run["head_repository"]["id"] == dados["destino_id"]
+               and type(run["run_attempt"]) is int and run["run_attempt"] == recibo.tentativa
+               and re.fullmatch("[0-9a-f]{40}", run["head_sha"]))
+        checar(ler(destino, "/git/ref/heads/" + principal)["object"]["sha"] == run["head_sha"],
+               "CONTROLE_SUPERADO")
+        checar(run["status"] == "completed", "PUBLICACAO_PENDENTE")
+        checar(run["conclusion"] == "success", "PUBLICACAO_FALHOU")
+        return run["head_sha"], run["run_attempt"]
+
+    controle, tentativa = execucao()
+    artefato, indice = prova_projeto(destino, controle, recibo.execucao, tentativa)
+    url = url_projeto(origem, sha)
+    checar(verificar_http(url, replica, indice, por_sha256=True), "HTTPS_DIVERGENTE")
+    exigir(execucao() == (controle, tentativa))
+    exigir(conferir_pontas(origem, destino, dados, sha, replica) == principal)
+    return dict(estado="confirmado", origem=sha, replica=replica, arvore=arvore,
+                execucao=recibo.execucao, tentativa=tentativa, controle=controle,
+                origem_id=dados["origem_id"], destino_id=dados["destino_id"],
+                artefato=artefato, indice_sha256=indice, url=url)
+
+
+def consulta_cli(argv):
+    """Ler apenas o controle local confiável e usar tokens de leitura separados."""
+    import argparse
+    cli = argparse.ArgumentParser(allow_abbrev=False)
+    modo = cli.add_mutually_exclusive_group(required=True)
+    modo.add_argument("--comparar-projeto", action="store_true")
+    modo.add_argument("--confirmar-projeto", action="store_true")
+    cli.add_argument("--origem", required=True)
+    cli.add_argument("--entrada", type=Path)
+    cli.add_argument("--replica")
+    cli.add_argument("--arvore")
+    cli.add_argument("--execucao", type=int)
+    cli.add_argument("--tentativa", type=int)
+    opts = cli.parse_args(argv)
+    campos = (opts.replica, opts.arvore, opts.execucao, opts.tentativa)
+    exigir(all(v is not None for v in campos) if opts.confirmar_projeto else
+           opts.entrada is not None and all(v is None for v in campos))
+    bruto = ler_local(Path("."), CONFIG, MANIFESTO)
+    dados, _ = configuracao(bruto)
+    origem = canal(dados["origem"], os.environ["ORIGIN_TOKEN"])
+    dados = resolver_destino(origem, dados)
+    destino = canal(dados["destino"], os.environ["MIRROR_READ_TOKEN"])
+    resultado = consultar_projeto(origem, destino, dados, bruto, opts.origem, entrada=opts.entrada,
+                                  recibo=opts if opts.confirmar_projeto else None)
+    print(json.dumps(resultado, sort_keys=True, separators=(",", ":")))
+
+
 def operador(argv):
     """Só terminal do operador. gh usa a sessão existente sem entregar token ao processo."""
     import argparse
@@ -932,7 +1083,6 @@ def executar(env):
     arquivos = entrada_build(origem, env, dados)
     exigir(CONFIG not in arquivos)
     arquivos[CONFIG] = bruto
-    entrada, saida = branches(dados)
     sha = env["GITHUB_SHA"]
 
     def recuperar(*args):
@@ -942,12 +1092,8 @@ def executar(env):
     exigir(re.fullmatch("[0-9a-f]{40}", commit))
 
     def confirmar():
-        for api, lado, branch, ponta in ((destino, "destino", saida, commit), (origem, "origem", entrada, sha)):
-            repo = ler(api, "")
-            exigir(repo["id"] == dados[lado + "_id"] and repo["full_name"] == dados[lado]
-                   and repo["private"] is True and not repo["archived"] and not repo["fork"]
-                   and (repo["default_branch"] == branch) == (lado == "origem"))
-            exigir(ler(api, "/git/ref/heads/" + branch)["object"]["sha"] == ponta)
+        """Revalidar o par durante o despacho e a espera compatível."""
+        conferir_pontas(origem, destino, dados, sha, commit)
 
     confirmar()
     arvore = ler(destino, "/git/commits/" + commit)["tree"]["sha"]
@@ -975,7 +1121,9 @@ def executar(env):
 
 if __name__ == "__main__":
     try:
-        if len(sys.argv) > 1:
+        if sys.argv[1:2] in (["--comparar-projeto"], ["--confirmar-projeto"]):
+            consulta_cli(sys.argv[1:])
+        elif len(sys.argv) > 1:
             operador(sys.argv[1:])
         else:
             executar(os.environ)

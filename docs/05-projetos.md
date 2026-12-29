@@ -96,7 +96,7 @@ O motor distingue `replica` confirmada, `execucao` e `hook_concluido`. Este últ
 
 ## Espera e retomada
 
-A opção `aguardar: false` em `destino.json` dispensa a espera e não aceita `espera_segundos`. O hook assume a prova da entrega no destino. Use o ID de execução e confira a conclusão antes de liberar operações dependentes. A espera descrita abaixo é o padrão compatível.
+A opção `aguardar: false` em `destino.json` dispensa a espera e não aceita `espera_segundos`. O hook assume a prova da entrega no destino. Use o ID de execução e confira a conclusão antes de liberar operações dependentes. Para sites, adote o [recibo por tentativa e prova HTTPS](11-eficiencia.md#confirmação-de-projeto-sem-espera). A espera descrita abaixo é o padrão compatível.
 
 Em `.github/guinalzid/mirroring-from-free-to-paid/destino.json`, combine `"perfil": "projeto"`, `"publicar": true` e, por exemplo, `"espera_segundos": 1800`. Reserve tempo para fila, build, testes, aprovação, implantação e confirmação. O orçamento é inteiro entre 60 e 3.600 segundos, com 600 por padrão. O job de envio permite 80 minutos para incluir transporte e conferências. Configure também o prazo de cada job do hook conforme seu custo.
 

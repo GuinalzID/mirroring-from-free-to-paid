@@ -177,3 +177,61 @@ O relatório lista `etapas`, `bloqueios` e `consumo_zero_comprovado`. O código 
 - **Ambas as contas** — cache, serviços chamados pelos hooks e eventual supervisor precisam ser considerados. A consulta leve ainda pode ocupar runner. O diagnóstico não executa essas etapas.
 
 A [documentação de cobrança do GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) distingue computação de Pages, artefatos e cache. A isenção de uma etapa não cobre o fluxo inteiro. Para reduzir consumo, escolha réplica sem publicação quando suficiente, supervisor sob demanda e despacho assíncrono quando houver verificação no destino. Para **zero obrigatório**, mantenha o fluxo inativo. Uma nova rota só será classificada como integralmente isenta após demonstrar primeira entrega, repetição, alteração e retomada nas duas contas.
+
+## Confirmação de projeto sem espera
+
+Para o [hook de projeto](05-projetos.md), use `"perfil": "projeto", "publicar": true, "aguardar": false` em `destino.json`, sem `espera_segundos`. O envio continua entregando `origem`, `replica`, `arvore` e `execucao`. Conserve os quatro campos no diário privado da origem antes de prosseguir. Os dois booleanos do envio ficam falsos. Somente o novo recibo com `estado=confirmado` atesta site publicado. As integrações síncronas permanecem disponíveis.
+
+### Antes de transportar
+
+Execute na origem protegida sobre o SHA integrado, após autorizar o push e validar a seleção completa. No passo de leitura do motor instalado, configure `ORIGIN_TOKEN` da origem com Contents leitura e `MIRROR_READ_TOKEN` restrito ao destino com Contents e Actions leitura. Prefira destino explícito. O destino implícito ainda exige conferir o mantenedor. Não execute código do projeto com os tokens. Mantenha o token de transporte só no envio.
+
+```sh
+motor=.github/guinalzid/mirroring-from-free-to-paid/mirror.py
+python3 -I "$motor" --comparar-projeto --origem "$SHA" --entrada preparado
+```
+
+`preparado/` contém `mirror.json` e `projeto/`. A consulta valida os arquivos selecionados, o controle integrado, as identidades, as pontas e o inventário recursivo da réplica. Em `enviar`, use o fluxo normal com todos os controles do ZIP. Em `igual`, reutilize árvore e réplica e pule o ZIP, upload e job de envio **apenas com execução recuperável**. Sem correspondência, reconcilie o histórico protegido ou use o fluxo normal após descartar despacho incerto. Não converta erro em igualdade. Evite criar um job só para essa consulta se a seleção ocorrer em contexto confiável e isolado. Se a seleção executar código do projeto, mantenha o isolamento mesmo com custo adicional.
+
+### Prova do destino
+
+No controle protegido de origem, versione `.github/guinalzid/mirroring-from-free-to-paid/publicacao.json` contendo apenas `{"url":"https://site.example/"}`. O endereço HTTPS canônico pode incluir subdiretórios simples. Não inclua consulta, porta, credenciais ou fragmento. O motor lê esse arquivo pelo SHA da origem. Não aceite URL, hash ou comando de evento externo.
+
+O workflow fixo do destino mantém `publish-<replica>` e os controles de identidade e revisão. Reserve os nomes abaixo a jobs únicos de controle, sem matriz ou prefixo de workflow aninhado. O limite de consulta é de 100 jobs. Controle alterações desse workflow e de seus scripts na principal protegida. O sucesso deve exigir os testes do site, a implantação e as demais provas do consumidor.
+
+1. Em ambiente isolado, compile sem credenciais de escrita ou acesso à origem. Em um job confiável de preparação com nome visível `mirror-package`, valide a saída final sem executá-la. Crie `mirror-version.txt` com os 40 caracteres da réplica, sem quebra de linha. Calcule o SHA-256 dos bytes de `index.html` não vazio, até 16.000.000 bytes. Publique exatamente essa saída imutável no passo chamado `mirror-upload`. Registre os outputs do próprio controle com o ID decimal do artefato retornado pelo upload, o hash minúsculo e a tentativa produtora. Não derive esses outputs do build sem validação.
+2. Use no job de implantação o nome visível abaixo. Os campos vêm do job anterior, cujo ID neste exemplo é `pacote`. O passo chamado `mirror-deploy` deve implantar exclusivamente aquele artefato. Quando o provedor seleciona por nome, faça-o único por run e tentativa, confira o ID antes de implantar e recuse colisões ou substituição. Revalide as pontas depois de aprovações. Não conceda ao projeto a possibilidade de definir nomes de jobs ou substituir a saída validada.
+
+```yaml
+needs: pacote
+name: mirror-deploy-${{ needs.pacote.outputs.tentativa }}-${{ needs.pacote.outputs.artefato }}-${{ needs.pacote.outputs.indice_sha256 }}
+```
+
+A prova usa os [jobs da tentativa exata](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run-attempt) e [outputs em nomes de jobs](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability). Atesta o que o controle protegido declarou e o conteúdo público observado. Não exige guardar um segundo artefato de recibo nem baixar o site inteiro. Não prova outros caminhos do site. Exija as verificações específicas do Blog no workflow. Para nova tentativa, reexecute também o empacotamento. Um deploy isolado com pacote de outra tentativa fica bloqueado.
+
+### Retomada na origem
+
+Use um operador ou supervisor autorizado na origem. Ao receber a conclusão do destino por um canal confiável já disponível, leia o diário e faça uma consulta. Sem canal entre contas, retome manualmente ou na próxima execução já prevista, inclusive se não houver alterações. O evento de conclusão local de um workflow não atravessa repositórios. Conserve pendências sem prazo implícito de sucesso. Defina alerta e retomada manual antes de expirar o histórico de runs. Não mantenha runner dormindo, não instale cron frequente e nunca entregue ao destino uma credencial de escrita na origem.
+
+```sh
+python3 -I "$motor" --confirmar-projeto --origem "$SHA" --replica "$REPLICA" \
+  --arvore "$ARVORE" --execucao "$RUN" --tentativa "$TENTATIVA"
+```
+
+A tentativa inicial é 1. Grave a tentativa aprovada no diário. Ao autorizar uma repetição, registre a nova tentativa de forma condicional e descarte eventos antigos. Nunca atualize a expectativa automaticamente a partir do último run observado. Se o SHA de origem for diferente do registrado no commit de réplica, acrescente `--entrada preparado` para provar a igualdade completa. Recrie essa seleção de forma determinística a partir da revisão vigente se necessário.
+
+* Confira saída zero e o JSON de confirmação. O motor vincula par, origem, réplica, árvore, execução, tentativa, controle, artefato, hash do índice e URL. Revalida execução e pontas após ler marcador e índice por HTTPS sem seguir redirecionamentos. Pendente, falha, histórico ausente, alteração de controle, tentativa substituída ou divergência interrompem a consulta sem despacho. Recupere o run pelo ID, inclusive fora da janela de busca do emissor.
+* Em `CONTROLE_SUPERADO`, preserve o recibo histórico válido. A tentativa antiga não pode certificar o controle novo. Revise o novo controle e autorize nova execução pelo workflow vigente para a réplica ainda atual, com novo ID no diário. Reexecutar o run antigo não atualiza o SHA do controle.
+* Serialize por par, preserve o envio em curso e substitua somente candidatos ainda pendentes. Releia a ponta vigente e reconcilie **desde o último recibo publicado**, inclusive remoções e mudanças intermediárias. Não use apenas o diff do último push. Mantenha uma fila durável de divulgação na origem, com inclusão condicional por destino, réplica e canal. Envie a mesma chave ao serviço idempotente. Em resultado incerto sem suporte a idempotência, reconcilie antes de tentar novamente. O motor nunca divulga, agenda, grava o diário ou concede acesso. Uma nova tentativa, SHA equivalente ou revalidação não cria outra divulgação.
+
+## Planejar franquias por conta
+
+A política de consumo nulo da #22 continua bloqueando exposição a franquias. Para **zero cobrança adicional**, o uso das cotas incluídas é permitido. Projete por proprietário e confronte com o consumo real, os limites contratados e os bloqueios de gasto existentes antes de ativar. A estimativa não impõe teto, não altera orçamento e não garante ausência de excedente. Separe cada origem Free, o Team compartilhado, manutenção, cache, armazenamento e demais produtos.
+
+No repositório da biblioteca, rode o estimador local abaixo. Cada valor em `--jobs` representa segundos de um job Linux padrão por tentativa. Some [minutos arredondados por job](https://docs.github.com/en/billing/reference/actions-runner-pricing), incluindo falhas e cancelamentos executados. Para ocupação média divida a soma de MiB × horas retidas dentro do ciclo pelas horas do ciclo, incluindo artefatos trazidos do mês anterior. Confira também picos e o [acúmulo horário](https://docs.github.com/en/billing/concepts/product-billing/github-actions). Use a menor retenção compatível com aprovações e recuperação. Um dia é uma hipótese para pacotes recriáveis. Preserve o diário além da retenção.
+
+```sh
+python3 -I tools/capacidade.py --jobs 42 121 45 --mib 90 --horas 24 --extras 31 --outros-min 200 --outros-mib 300
+```
+
+A simulação usa 10 sites × 31 entregas, 31 tentativas completas extras na conta e 31 dias. Inclua tentativas parciais e outras cargas nos totais adicionais. Com 20% de reserva sobre 3.000 min e 2.048 MiB, restam 2.400 min e 1.638,4 MiB médios. Sem extras ou outras cargas, isso equivale a 7,74 min por entrega e 163,84 MiB médios por site. Não há limite de entregas por site. O exemplo soma 1.905 min e 1.290 MiB médios. Com 341 tentativas e mais 78 min, 7 min por tentativa somam 2.465 min, ultrapassando a meta em 65 min. Com 6 min, são 2.124 min e sobram 276 min até a meta. Um job extra por tentativa pode consumir toda a margem. Meça o efeito na conta que executa cada etapa.
