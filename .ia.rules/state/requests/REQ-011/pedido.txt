@@ -1,0 +1,8 @@
+Agora faça a homologação real com um projeto que exija transpilação no destino. Garanta que o espelhamento preserve os fontes e a configuração compartilhada, publicando no Pages apenas o resultado do build.
+
+Utilize os repositórios abaixo, considerando que já existe conversa/chat aberto para a implementação e uso desta biblioteca parta atingir os objetivos (`blog -> publicados` e `livra -> publicados`):
+
+- [`https://github.com/livra-me/livra.me`](https://github.com/livra-me/livra.me)
+- [`https://github.com/jeancarloem-com/www`](https://github.com/jeancarloem-com/www)
+
+SE comunique com aqueles chats quando houve necessidade.

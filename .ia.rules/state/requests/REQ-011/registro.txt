@@ -1,0 +1,3 @@
+REQ-011 | 2026-12-28T23:02:37.246369-03:00 | solicitante no Codex e issue #6 | RCF.md | FT-013 e FT-014 | Homologação com fontes reais, política de projeto maior, integridade e saída pública isolada.
+issue-6.json SHA256 39b1ab6e34b08da15c63ab3dfa8617349fae5190f73732d23dec8e2a8d0eb2b1
+pedido.txt SHA256 267504a4b5c6fb5ce22a142385fda5fbbe5ea85fc3801a9d1e7c5c476dfeacf3
