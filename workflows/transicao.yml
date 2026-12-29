@@ -1,0 +1,79 @@
+# GuinalzID · FT-016 · opcional, somente no destino privado
+name: Pré-publicação de transição
+run-name: transicao-${{ inputs.revisao }}
+on:
+  workflow_dispatch:
+    inputs:
+      revisao:
+        description: SHA da reserva mirror-bootstrap
+        type: string
+        required: true
+      aprovacao:
+        description: SHA-256 do inventário aprovado pelo operador
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+  pages: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+env:
+  REVISAO: ${{ inputs.revisao }}
+  APROVACAO: ${{ inputs.aprovacao }}
+jobs:
+  preparar:
+    if: github.event.repository.private && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validar e reconstruir TAR sem executar a entrada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I .github/guinalzid/mirroring-from-free-to-paid/transicao.py preparar
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: github-pages
+          path: artifact.tar
+          retention-days: 1
+          if-no-files-found: error
+  publicar:
+    needs: preparar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      actions: read
+      contents: read
+      deployments: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Revalidar origem, reserva e destino vazio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I .github/guinalzid/mirroring-from-free-to-paid/transicao.py revalidar
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+  conferir:
+    needs: publicar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Conferir os dois índices por HTTPS sem redirecionamento
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I .github/guinalzid/mirroring-from-free-to-paid/transicao.py provar

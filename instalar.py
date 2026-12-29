@@ -30,7 +30,7 @@ def gravar(destino, dados):
             nome.unlink(missing_ok=True)
 
 
-def instalar(raiz, *, envio=False, pages=False, aplicar=False):
+def instalar(raiz, *, envio=False, pages=False, transicao=False, aplicar=False):
     raiz = raiz.absolute()
     if ".." in raiz.parts or not raiz.is_dir() or not (raiz / ".git").exists():
         raise ValueError("Informe a raiz de um repositório Git existente.")
@@ -39,14 +39,16 @@ def instalar(raiz, *, envio=False, pages=False, aplicar=False):
         raise ValueError("Use o caminho físico da raiz.")
     modelos = Path(__file__).resolve().parent / "workflows"
     conferir(modelos)
-    selecionados = [MODELOS[0]]
+    selecionados = [MODELOS[0]] if envio or pages or not transicao else []
+    if transicao:
+        selecionados.extend(("transicao.py", "transicao.yml"))
     if envio:
         selecionados.extend(MODELOS[1:3])
     if pages:
         selecionados.append(MODELOS[3])
     criar = {}
     for nome in selecionados:
-        relativo = BASE + "/mirror.py" if nome == "mirror.py" else ".github/workflows/" + PRODUTO + "-" + nome
+        relativo = BASE + "/" + nome if nome.endswith(".py") else ".github/workflows/" + PRODUTO + "-" + nome
         fonte = modelos / nome
         conferir(fonte)
         dados = fonte.read_bytes()
@@ -83,6 +85,7 @@ if __name__ == "__main__":
     parser.add_argument("raiz", type=Path)
     parser.add_argument("--envio", action="store_true", help="incluir os modelos de push e envio")
     parser.add_argument("--pages", action="store_true", help="incluir o modelo opcional do Pages")
+    parser.add_argument("--transicao", action="store_true", help="pré-publicação isolada no destino")
     parser.add_argument("--aplicar", action="store_true", help="criar os ausentes após a conferência")
     args = parser.parse_args()
     try:

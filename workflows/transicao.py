@@ -1,0 +1,410 @@
+# GuinalzID · FT-016 · RCF.md · transição optativa de GitHub Pages
+"""Cópia de uma implantação pública já aprovada. Não altera a origem ou o domínio."""
+import argparse
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import tarfile
+import time
+import unicodedata
+from urllib.error import HTTPError
+from urllib.parse import quote, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+import zipfile
+
+RAMO = "mirror-bootstrap"
+FLUXO = "guinalzid-mirroring-from-free-to-paid-transicao.yml"
+BASE = ".github/guinalzid/mirroring-from-free-to-paid"
+ZIP = "pages.zip"
+PLANO = "aprovacao.json"
+LIMITE = 90_000_000
+SHA = r"[0-9a-f]{40}"
+NOME = r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*"
+
+
+def exigir(ok, codigo):
+    if not ok:
+        raise ValueError(codigo)
+
+
+def hash256(dados):
+    return hashlib.sha256(dados).hexdigest()
+
+
+def serializar(obj):
+    return (json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
+
+
+def gh(repo, path, *, binario=False, corpo=None):
+    exigir(re.fullmatch(NOME, repo) and path.startswith("/"), "REPOSITORIO")
+    cmd = ["gh", "api", "--hostname", "github.com", "repos/" + repo + path.rstrip("/")]
+    if binario:
+        cmd += ["-H", "Accept: application/vnd.github.raw+json"]
+    if corpo is not None:
+        exigir(path in ("/git/blobs", "/git/trees", "/git/commits", "/git/refs"), "ESCRITA")
+        cmd += ["--input", "-"]
+    dados = subprocess.run(cmd, input=json.dumps(corpo).encode() if corpo else None,
+                           check=True, capture_output=True, timeout=240).stdout
+    return dados if binario else json.loads(dados)
+
+
+class Direto(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def obter(url, tamanho):
+    req = Request(url, headers={"User-Agent": "Pages-Continuity/1", "Cache-Control": "no-cache"})
+    with build_opener(Direto()).open(req, timeout=20) as resposta:
+        exigir(resposta.status == 200, "HTTPS")
+        return resposta.read(tamanho + 1)
+
+
+def arquivo(dados):
+    """Sem extractall, sem links. Reconstruir um TAR regular a partir dos bytes aprovados."""
+    exigir(0 < len(dados) <= LIMITE and dados[-22:-18] == b"PK\x05\x06"
+           and int.from_bytes(dados[-10:-6], "little") <= 4096, "ZIP")
+    with zipfile.ZipFile(io.BytesIO(dados)) as z:
+        exigir(z.namelist() == ["artifact.tar"], "ZIP_INVENTARIO")
+        item = z.infolist()[0]
+        exigir(0 < item.file_size <= 268_000_000 and not item.flag_bits & 1
+               and stat.S_IFMT(item.external_attr >> 16) in (0, stat.S_IFREG)
+               and item.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED), "ZIP_TIPO")
+        conteudo = z.read(item)
+    arquivos, vistos = {}, {}
+    with tarfile.open(fileobj=io.BytesIO(conteudo), mode="r:") as tar:
+        for i, membro in enumerate(tar):
+            nome = membro.name.removeprefix("./")
+            exigir(i < 12000 and not membro.linkname and not membro.sparse
+                   and (membro.isdir() or membro.type in (tarfile.REGTYPE, tarfile.AREGTYPE)), "TAR_TIPO")
+            if membro.isdir() and nome in ("", "."):
+                continue
+            partes = nome.split("/")
+            exigir(len(nome.encode()) <= 512 and len(partes) <= 64
+                   and unicodedata.normalize("NFKC", nome) == nome, "CAMINHO")
+            for j, parte in enumerate(partes):
+                exigir(parte and parte == parte.strip() and not parte.endswith(".")
+                       and re.fullmatch(r"[\w@+., :%-]+", parte) and "%" not in parte
+                       and not re.match(r"^[A-Za-z]:", parte)
+                       and parte.casefold() not in (".git", ".github", ".ssh", ".aws", ".ia.rules",
+                                                    "mirror.json", "destino.json", "mirror-auxiliar")
+                       and not parte.casefold().startswith(".env"), "CAMINHO")
+                chave = "/".join(partes[:j+1])
+                tipo = (chave, membro.isdir() or j < len(partes)-1)
+                exigir(vistos.setdefault(chave.casefold(), tipo) == tipo, "COLISAO")
+            if membro.isdir():
+                continue
+            exigir(nome not in arquivos and len(arquivos) < 3000 and membro.size <= 32_000_000
+                   and not re.search(r"(?i)\.(key|pfx|pem|p12)$", nome), "ITEM")
+            valor = tar.extractfile(membro).read()
+            exigir(len(valor) == membro.size and not re.search(
+                rb"-----BEGIN [A-Z ]*PRIVATE KEY-----|github_pat_\w{30,}|gh[pousr]_\w{30,}", valor), "CONTEUDO")
+            arquivos[nome] = valor
+    exigir(arquivos.get("index.html") and sum(map(len, arquivos.values())) <= 256_000_000, "INDICE")
+    return arquivos
+
+
+def inventario(arquivos):
+    return {n: [len(b), hash256(b)] for n, b in arquivos.items()}
+
+
+def prova(url, itens, nomes):
+    for n in nomes:
+        tamanho, digest = itens[n or "index.html"]
+        b = obter(url + quote(n, safe="/:@"), tamanho)
+        exigir(len(b) == tamanho and hash256(b) == digest, "HTTPS_DIVERGENTE " + n)
+
+
+def repo(r, privado):
+    info = gh(r, "/")
+    exigir(info["full_name"] == r and info["private"] is privado and not info["fork"]
+           and not info["archived"] and info["default_branch"] == "main" and info["has_pages"], "IDENTIDADE")
+    p = gh(r, "/pages")
+    exigir(p["build_type"] == "workflow" and p["public"] is True, "PAGES")
+    return info["id"], p
+
+
+def implantacoes(r):
+    return gh(r, "/deployments?environment=github-pages&per_page=100")
+
+
+def estado(r, d):
+    return gh(r, "/deployments/" + str(d["id"]) + "/statuses?per_page=1")[0]
+
+
+def origem(r, aid):
+    rid, pages = repo(r, False)
+    host = pages["cname"]
+    exigir(host and re.fullmatch(r"[A-Za-z0-9.-]+", host) and "." in host, "DOMINIO")
+    d = implantacoes(r)[0]
+    status = estado(r, d)
+    a = gh(r, f"/actions/artifacts/{aid}")
+    run = a["workflow_run"]
+    rid_run = run["id"]
+    execucao = gh(r, f"/actions/runs/{rid_run}")
+    exigir(d["environment"] == "github-pages" and status["state"] == "success"
+           and re.fullmatch(re.escape(f"https://github.com/{r}/actions/runs/{rid_run}") + r"(?:/job/\d+)?",
+                            status["log_url"]), "IMPLANTACAO")
+    exigir(execucao["id"] == rid_run and execucao["conclusion"] == "success"
+           and execucao["head_branch"] == run["head_branch"] == "main"
+           and execucao["head_sha"] == run["head_sha"] == d["sha"] and re.fullmatch(SHA, d["sha"])
+           and execucao["repository"]["id"] == run["head_repository_id"] == run["repository_id"] == rid
+           and execucao["event"] in ("workflow_dispatch", "push", "schedule")
+           and a["id"] == aid and a["name"] == "github-pages" and 0 < a["size_in_bytes"] <= LIMITE
+           and re.fullmatch("sha256:[a-f0-9]{64}", a["digest"]), "ARTEFATO")
+    return dict(origem=r, origem_id=rid, url="https://"+host+"/", sha=d["sha"],
+                implantacao=d["id"], execucao=rid_run, artefato=aid, bytes=a["size_in_bytes"],
+                digest=a["digest"][7:])
+
+
+def semente(r, sha):
+    c = gh(r, "/git/commits/" + sha)
+    exigir(c["sha"] == sha and c["parents"] == [], "HISTORICO_OCUPADO")
+    tree = gh(r, "/git/trees/" + c["tree"]["sha"])
+    exigir(not tree["truncated"] and all(x["path"] == ".nojekyll" and x["size"] == 0
+           and x["type"] == "blob" and x["mode"] == "100644" for x in tree["tree"]), "RAMO_OCUPADO")
+
+
+def destino(r, *, reserva=None, atual=None):
+    rid, pages = repo(r, True)
+    url = f"https://{r.split('/')[0].lower()}.github.io/{r.split('/')[1]}/"
+    exigir(not pages["cname"] and pages["html_url"].rstrip("/")+"/" == url, "DOMINIO_OCUPADO")
+    refs = {x["name"]:x["commit"]["sha"] for x in gh(r, "/branches?per_page=100")}
+    exigir("main" in refs and refs.keys() <= {"main", "gh-pages", "mirror-project", RAMO}
+           and refs.get(RAMO) == reserva, "RAMO_OCUPADO")
+    for n in ("gh-pages", "mirror-project"):
+        if n in refs:
+            semente(r, refs[n])
+    principal = gh(r, "/git/trees/" + refs["main"] + "?recursive=1")
+    exigir(not principal["truncated"] and all(
+        item["type"] == "tree" or (item["type"] == "blob" and item["mode"] in ("100644", "100755")
+        and (item["path"].startswith(".github/") or item["path"] in ("README.md", "LICENSE", ".gitignore")))
+        for item in principal["tree"]), "PRINCIPAL_OCUPADA")
+    ds = implantacoes(r)
+    exigir(len(ds) < 100, "HISTORICO_INCOMPLETO")
+    for d in ds:
+        st = estado(r, d)
+        if d["ref"] == "gh-pages" and d["sha"] == refs.get("gh-pages"):
+            # Somente a implantação dinâmica da semente sem conteúdo.
+            match = re.fullmatch(re.escape(f"https://github.com/{r}/actions/runs/")+r"(\d+)/job/\d+", st["log_url"])
+            exigir(match and st["state"] in ("success", "inactive") and
+                   gh(r, "/actions/runs/"+match[1])["path"] == "dynamic/pages/pages-build-deployment", "OCUPADO")
+            continue
+        if atual and d["sha"] == refs["main"] and st["state"] in ("queued", "pending", "in_progress"):
+            if st["log_url"].startswith(f"https://github.com/{r}/actions/runs/{atual}/"):
+                continue
+        exigir(st["state"] in ("error", "failure") and reserva, "OCUPADO")
+        anteriores = gh(r, "/deployments/"+str(d["id"])+"/statuses?per_page=100")
+        exigir(0 < len(anteriores) < 100 and all(x["state"] not in ("success","inactive")
+                                               for x in anteriores), "OCUPADO")
+        execucao = re.fullmatch(re.escape(f"https://github.com/{r}/actions/runs/")+r"(\d+)/job/\d+", st["log_url"])
+        exigir(execucao and gh(r, "/actions/runs/"+execucao[1])["path"] == ".github/workflows/"+FLUXO, "OCUPADO")
+    try:
+        obter(url, 1)
+    except HTTPError as e:
+        e.close()
+        exigir(e.code == 404, "URL_OCUPADA")
+    else:
+        raise ValueError("URL_OCUPADA")
+    return dict(destino=r, destino_id=rid, previa=url)
+
+
+def validar(plano, dados, aprovado):
+    exigir(re.fullmatch("[0-9a-f]{64}", aprovado) and hash256(plano) == aprovado, "APROVACAO")
+    p = json.loads(plano)
+    exigir(all(type(p[k]) is int and p[k] > 0 for k in
+               ("origem_id", "destino_id", "implantacao", "execucao", "artefato", "bytes")), "VINCULO")
+    exigir(serializar(p) == plano and p["versao"] == 1 and p["origem_id"] != p["destino_id"]
+           and re.fullmatch(NOME, p["origem"]) and re.fullmatch(NOME, p["destino"])
+           and p["destino"].split("/")[1] == p["origem"].replace("/", "_")
+           and re.fullmatch(SHA, p["sha"]) and re.fullmatch(r"https://[A-Za-z0-9.-]+/", p["url"])
+           and len(dados) == p["bytes"] and hash256(dados) == p["digest"], "DIVERGENCIA")
+    arquivos = arquivo(dados)
+    exigir(inventario(arquivos) == p["arquivos"], "INVENTARIO")
+    if "CNAME" in arquivos:
+        exigir(arquivos["CNAME"].strip().decode("ascii") == p["url"][8:-1], "CNAME")
+    return p, arquivos
+
+
+def capturar(r, alvo, aid, pasta, *, cache=None):
+    exigir(re.fullmatch(NOME, alvo) and alvo.split("/")[-1] == r.replace("/", "_"), "PAR")
+    info = origem(r, aid)
+    info.update(destino(alvo))
+    dados = cache if cache is not None else gh(r, f"/actions/artifacts/{aid}/zip", binario=True)
+    exigir(len(dados) == info["bytes"] and hash256(dados) == info["digest"], "DIGEST")
+    info.update(versao=1, arquivos=inventario(arquivo(dados)))
+    plano = serializar(info)
+    exigir(len(plano) <= 4_000_000, "PLANO")
+    aprovado = hash256(plano)
+    validar(plano, dados, aprovado)
+    prova(info["url"], info["arquivos"], ["", "index.html"])
+    pasta.mkdir(mode=0o700)
+    for nome, conteudo in ((ZIP, dados), (PLANO, plano)):
+        with (pasta/nome).open("xb") as f:
+            f.write(conteudo)
+    print("Implantação", info["implantacao"], "SHA", info["sha"], "itens", len(info["arquivos"]))
+    print("Conferir inventário e aprovar SHA-256", aprovado)
+
+
+def reservar(pasta, aprovado):
+    import base64
+    plano, dados = (pasta/PLANO).read_bytes(), (pasta/ZIP).read_bytes()
+    p, _ = validar(plano, dados, aprovado)
+    r = p["destino"]
+
+    def conferir():
+        for meta in (origem(p["origem"], p["artefato"]), destino(r)):
+            exigir(meta.items() <= p.items(), "ESTADO_ALTERADO")
+        prova(p["url"], p["arquivos"], ["", "index.html"])
+
+    conferir()
+    # A instalação precisa existir na principal antes de criar a reserva.
+    for path in (BASE+"/transicao.py", ".github/workflows/"+FLUXO):
+        exigir(gh(r, "/contents/"+path+"?ref=main")["type"] == "file", "CONTROLE_AUSENTE")
+    arvore = []
+    for nome, b in ((PLANO, plano), (ZIP, dados)):
+        resp = gh(r, "/git/blobs", corpo=dict(content=base64.b64encode(b).decode(), encoding="base64"))
+        blob = hashlib.sha1(f"blob {len(b)}\0".encode()+b, usedforsecurity=False).hexdigest()
+        exigir(resp["sha"] == blob, "BLOB")
+        arvore.append(dict(path=nome, mode="100644", type="blob", sha=blob))
+    tree = gh(r, "/git/trees", corpo={"tree":arvore})["sha"]
+    commit = gh(r, "/git/commits", corpo=dict(message="Pages bootstrap "+aprovado, tree=tree, parents=[]))
+    exigir(commit["tree"]["sha"] == tree and not commit["parents"] and re.fullmatch(SHA, commit["sha"]), "COMMIT")
+    conferir()
+    # Só criar. Perda da resposta exige ler a ref, nunca repetir a escrita.
+    print("Revisão a conferir em caso de perda da resposta", commit["sha"], flush=True)
+    ref = gh(r, "/git/refs", corpo={"ref":"refs/heads/"+RAMO, "sha":commit["sha"]})
+    exigir(ref["object"]["sha"] == commit["sha"], "RESERVA")
+    print("Reserva criada", commit["sha"])
+    print("Conferir o workflow na main protegida e acionar manualmente", FLUXO)
+
+
+def carregar(r, rev, aprovado):
+    exigir(re.fullmatch(SHA, rev) and re.fullmatch("[0-9a-f]{64}", aprovado), "REVISAO")
+    c = gh(r, "/git/commits/"+rev)
+    exigir(c["sha"] == rev and not c["parents"] and c["message"].strip() == "Pages bootstrap "+aprovado,
+           "RESERVA")
+    tree = gh(r, "/git/trees/"+c["tree"]["sha"])
+    exigir(not tree["truncated"] and len(tree["tree"]) == 2 and
+           {x["path"] for x in tree["tree"]} == {ZIP, PLANO} and all(
+               x["type"] == "blob" and x["mode"] == "100644" and
+               0 < x["size"] <= (LIMITE if x["path"] == ZIP else 4_000_000) for x in tree["tree"]), "ARVORE")
+    def ler(nome):
+        return gh(r, "/contents/"+nome+"?ref="+rev, binario=True)
+    plano = ler(PLANO)
+    exigir(hash256(plano) == aprovado, "APROVACAO")
+    p, fs = validar(plano, ler(ZIP), aprovado)
+    exigir(p["destino"] == r, "PAR")
+    return p, fs
+
+
+def controle():
+    env = os.environ
+    r = env["GITHUB_REPOSITORY"]
+    exigir(env["GITHUB_EVENT_NAME"] == "workflow_dispatch" and env["GITHUB_REF"] == "refs/heads/main"
+           and env["GITHUB_WORKFLOW_REF"] == f"{r}/.github/workflows/{FLUXO}@refs/heads/main"
+           and gh(r, "/git/ref/heads/main")["object"]["sha"] == env["GITHUB_SHA"], "CONTROLE")
+    rev, aprovado = env["REVISAO"], env["APROVACAO"]
+    p, fs = carregar(r, rev, aprovado)
+    exigir(str(p["destino_id"]) == env["GITHUB_REPOSITORY_ID"], "DESTINO")
+    return p, fs
+
+
+def preparar(saida=None):
+    p, fs = controle()
+    env = os.environ
+    meta = destino(p["destino"], reserva=env["REVISAO"], atual=env["GITHUB_RUN_ID"])
+    exigir(meta.items() <= p.items(), "DESTINO")
+    prova(p["url"], p["arquivos"], ["", "index.html"])
+    exigir(gh(p["destino"], "/git/ref/heads/main")["object"]["sha"] == env["GITHUB_SHA"], "PONTA")
+    if saida is not None:
+        with tarfile.open(saida, mode="x:") as tar:
+            for n, b in sorted(fs.items()):
+                item = tarfile.TarInfo("./"+n)
+                item.size = len(b)
+                item.mode = 0o644
+                tar.addfile(item, io.BytesIO(b))
+    print("Conferidos", len(fs), "arquivos da implantação", p["implantacao"])
+
+
+def confirmar(p, rotas=(), tentativas=1):
+    nomes = list(dict.fromkeys(["", "index.html", *rotas]))
+    exigir(all(n in p["arquivos"] for n in nomes if n), "ROTA")
+    exigir(tentativas > 0, "TENTATIVAS")
+    for i in range(tentativas):
+        prova(p["url"], p["arquivos"], nomes)
+        try:
+            prova(p["previa"], p["arquivos"], nomes)
+        except (ValueError, OSError):
+            if i+1 == tentativas:
+                raise
+            time.sleep(10)
+            continue
+        prova(p["url"], p["arquivos"], [""])
+        print("HTTPS confirmado em ambas as URLs", p["previa"], p["sha"], "rotas", len(nomes))
+        print("Manter origem ativa até comprovar continuidade independente e retorno.")
+        return
+
+
+def contingencia(p, url, rotas):
+    partes = urlsplit(url)
+    exigir(partes.scheme == "https" and partes.hostname and not partes.username and not partes.password
+           and not partes.query and not partes.fragment and partes.port in (443, None)
+           and partes.hostname.rstrip(".") not in (urlsplit(p["url"]).hostname, urlsplit(p["previa"]).hostname)
+           and rotas, "CONTINGENCIA")
+    prova(url.rstrip("/")+"/", p["arquivos"], ["", "index.html", *rotas])
+    print("Conteúdo de contingência confirmado. Exigir teste externo de roteamento e retorno antes do corte.")
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    sub = cli.add_subparsers(dest="acao", required=True)
+    cap = sub.add_parser("capturar")
+    cap.add_argument("origem")
+    cap.add_argument("destino")
+    cap.add_argument("artefato", type=int)
+    cap.add_argument("pasta", type=Path)
+    cap.add_argument("--zip", type=Path, help="cópia local ainda vinculada à implantação ativa")
+    for comando in ("reservar", "verificar"):
+        parser = sub.add_parser(comando)
+        parser.add_argument("pasta", type=Path)
+        parser.add_argument("aprovacao")
+    parser.add_argument("--rota", action="append", default=[])
+    parser.add_argument("--contingencia", help="URL HTTPS independente para provar retorno sem troca de domínio")
+    sub.add_parser("preparar")
+    sub.add_parser("revalidar")
+    sub.add_parser("provar")
+    args = cli.parse_args()
+    if args.acao == "capturar":
+        capturar(args.origem, args.destino, args.artefato, args.pasta, cache=args.zip.read_bytes() if args.zip else None)
+    elif args.acao == "reservar":
+        reservar(args.pasta, args.aprovacao)
+    elif args.acao == "verificar":
+        p, _ = validar((args.pasta/PLANO).read_bytes(), (args.pasta/ZIP).read_bytes(), args.aprovacao)
+        exigir(origem(p["origem"], p["artefato"]).items() <= p.items(), "ORIGEM_ALTERADA")
+        rid, pages = repo(p["destino"], True)
+        exigir(rid == p["destino_id"] and pages["html_url"] == p["previa"] and not pages["cname"], "DESTINO")
+        confirmar(p, args.rota)
+        if args.contingencia:
+            contingencia(p, args.contingencia, args.rota)
+        else:
+            print("Prévia verificada. Corte bloqueado sem prova de contingência.")
+    elif args.acao == "provar":
+        confirmar(controle()[0], tentativas=24)
+    else:
+        preparar("artifact.tar" if args.acao == "preparar" else None)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, LookupError, ValueError, TypeError, subprocess.SubprocessError,
+            tarfile.TarError, zipfile.BadZipFile) as e:
+        codigo = str(e) if type(e) is ValueError and re.fullmatch("[A-Z_]+", str(e)) else type(e).__name__
+        sys.exit("Transição interrompida (" + codigo + "). Preserve a origem e confira as duas pontas.")

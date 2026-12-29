@@ -11,7 +11,8 @@ def montar(versao):
         raise ValueError("Versão inválida")
     raiz = Path(__file__).resolve().parent
     nomes = ("instalar.py", "workflows/mirror.py", "workflows/push.yml",
-             "workflows/mirror-reusable.yml", "workflows/publish.yml")
+             "workflows/mirror-reusable.yml", "workflows/publish.yml",
+             "workflows/transicao.py", "workflows/transicao.yml")
     pasta = "guinalzid-mirroring-from-free-to-paid-" + versao + "/"
     pacote = BytesIO()
     with ZipFile(pacote, "w") as z:

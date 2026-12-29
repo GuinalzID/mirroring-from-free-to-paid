@@ -27,7 +27,7 @@ class Instalacao(unittest.TestCase):
         self.assertEqual(dados, montar("0.0.3"))
         pasta = PRODUTO + "-0.0.3"
         with ZipFile(BytesIO(dados)) as z:
-            self.assertEqual(len(z.namelist()), 5)
+            self.assertEqual(len(z.namelist()), 7)
             self.assertTrue(all(n.startswith(pasta + "/") for n in z.namelist()))
             z.extractall(self.raiz)
         cmd = [sys.executable, "-I", "-B", str(self.raiz/pasta/"instalar.py"),
@@ -41,6 +41,15 @@ class Instalacao(unittest.TestCase):
         self.assertIn(b"0 arquivo", subprocess.check_output(cmd + ["--aplicar"]))
         for nome in ("push.yml", "mirror-reusable.yml", "publish.yml"):
             self.assertTrue((self.fluxos/(PRODUTO+"-"+nome)).exists())
+
+    def test_transicao_preserva_motor_anterior(self):
+        motor = self.raiz/BASE/"mirror.py"
+        motor.parent.mkdir(parents=True)
+        motor.write_bytes(b"motor anterior")
+        self.assertEqual(len(instalar(self.raiz, transicao=True, aplicar=True)), 2)
+        self.assertEqual(instalar(self.raiz, transicao=True, aplicar=True), [])
+        self.assertEqual(motor.read_bytes(), b"motor anterior")
+        self.assertEqual(len(list(self.fluxos.iterdir())), 1)
 
     def test_mesclar_sem_substituir(self):
         self.fluxos.mkdir(parents=True)
