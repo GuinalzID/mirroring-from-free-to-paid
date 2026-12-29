@@ -507,13 +507,13 @@
         "atualizar.py",
         "test_autorizacao.py"
       ],
-      "commit": "",
+      "commit": "1bb9421142c3f81d439449a301997f819d75cb9b",
       "ft": "FT-036",
       "id": "97a89bf2eaa78f3b6460a389",
       "line": 113,
       "rcf": "RCF.md",
       "sentenceSha256": "dd36cb0cf0475d23650f48377b7c6677f666cad124e52c756011dcbb1f3a201a",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -523,13 +523,13 @@
         "instalar.py",
         "test_autorizacao.py"
       ],
-      "commit": "",
+      "commit": "1bb9421142c3f81d439449a301997f819d75cb9b",
       "ft": "FT-036",
       "id": "a5088f5c052eeae00148a635",
       "line": 115,
       "rcf": "RCF.md",
       "sentenceSha256": "deea69778cc5b84f45ae3ea0ce64855b132861ea0669ae01c489406cf725058b",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     }
   ]
