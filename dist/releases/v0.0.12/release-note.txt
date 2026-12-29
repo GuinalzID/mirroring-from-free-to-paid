@@ -1,0 +1,9 @@
+Release v0.0.12
+
+- 5100bc4 Isola o ambiente dos testes e preserva valores vazios do Git no Windows
+- b5aa1e8 chore: prepara release v0.0.12
+- 2724fd7 Respeita a sessão de leitura escolhida no diagnóstico local (#19)
+- b111eef Vincula a REQ-019 às provas automatizadas da FT-040
+- 121c542 Usa o diário do anfitrião para simular a atualização em runner novo (#19)
+- b3013d6 Normatiza diagnóstico sem escrita com o diário do anfitrião (#19)
+- b30635c Registra homologação e encerra FT-031 a FT-038 nas versões 0.0.9 a 0.0.11
