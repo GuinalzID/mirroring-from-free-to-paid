@@ -16,6 +16,10 @@ O ensaio cobre a aplicação Livra e a etapa TypeScript do blog. A geração Jek
 3. O [hook](https://github.com/Publicados/GuinalzID_mirror-ft002/actions/runs/52431364957) executou em 55 s na revisão de controle `44cde81b2dd77cd737aada0f286266a743ff27d8`. O job de build verificou os 820 SHA-256 antes de compilar. O job com permissão de implantação revalidou a revisão e publicou o resultado renderizado. Ambos os gatilhos de teste foram desativados depois da prova.
 4. A implantação 8919749310 continha exatamente dois arquivos regulares. O índice (1.075 bytes) e mirror-version.txt (40 bytes) coincidiram byte a byte com o HTTPS anônimo. A raiz serviu o mesmo índice. Treze consultas a caminhos de fontes, configurações, manifesto, mapa e arquivos antigos deram 404.
 
+## Inventário integral verificado localmente
+
+Outra verificação submeteu cada árvore de main indicada acima ao validador de pacotes em memória, com conferência dos IDs de blob e dos hashes do manifesto. Os caminhos .github/ foram mapeados para mirror-auxiliar/github/ e .gitattributes para mirror-auxiliar/git/attributes.txt. O Livra passou com 424 arquivos e 6.353.894 bytes. O blog passou com 1.904 arquivos e 176.033.405 bytes. Esse teste mediu a compatibilidade de transporte. O par privado recebeu somente a seleção de 819 arquivos descrita acima. Cada consumidor deve revisar sua própria seleção antes de ativar o envio.
+
 ## Integridade
 
 | Objeto | SHA-256 |

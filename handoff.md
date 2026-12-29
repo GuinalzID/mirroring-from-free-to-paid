@@ -3,4 +3,4 @@
 
 Resumo operacional gerado de `.ia.rules/continue.ia`.
 
-- **FT-014** — Transpilação no destino. Transportar fontes e configuração, validar build e isolamento no Pages.
+Nenhuma FT em andamento.
