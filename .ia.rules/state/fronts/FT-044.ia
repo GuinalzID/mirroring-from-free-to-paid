@@ -1,0 +1,3 @@
+FT-044|tipo=implementacao_codigo|criado_em=2026-12-29T10:42:52.444127-03:00|status=em andamento|nome=Documentação do produto|objetivo=Atualizar guia, fluxos e custos, gerar limites e verificar a documentação na CI|depende=FT-043|detalhe=.ia.rules/state/fronts/FT-044.ia|origem=REQ-021
+1/1 Atualizar guia, fluxos e custos, gerar limites e verificar a documentação na CI | em andamento
+REQ-021 | .ia.rules/state/requests/REQ-021/registro.txt

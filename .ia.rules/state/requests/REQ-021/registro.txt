@@ -1,0 +1,3 @@
+REQ-021 | 2026-12-29T10:42:52.444127-03:00 | Codex | RCF.md | FT-043 e FT-044
+pedido.txt SHA256 c954b7e7e02a2900fff1bbbb0568e0ddd9887dee25837b04f7d9f6ed61c86271
+Plano: vincular o README às mudanças do produto na CI, gerar os limites pelo motor e testar o guia. Distinguir bibliotecas, consumidores, responsabilidades, fluxos e consumo com documentação oficial. Preservar artefatos, dados e operação.
