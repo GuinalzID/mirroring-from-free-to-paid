@@ -795,13 +795,13 @@
         "test_negociacao.py",
         "workflows/mirror.py"
       ],
-      "commit": "",
+      "commit": "30978dd7dd945095cc8d282261f9471e4b9369f7",
       "ft": "FT-064",
       "id": "be6806f02e9315f73775d962",
       "line": 155,
       "rcf": "RCF.md",
       "sentenceSha256": "3604458d45431d3dbd5d67fca63723cdc4568ff16b1a6f4186abc23ba8977053",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     }
   ]

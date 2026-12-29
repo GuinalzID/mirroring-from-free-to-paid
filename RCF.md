@@ -152,4 +152,4 @@ Conforme a [REQ-028](.ia.rules/state/requests/REQ-028/registro.txt), a homologa�
 
 ## Identificação das provas públicas
 
-Conforme a [REQ-029](.ia.rules/state/requests/REQ-029/registro.txt), o motor DEVE identificar as leituras de prova HTTPS pelo mesmo agente estável da API, sem credenciais, redirecionamento, simulação de navegador ou troca de identidade após recusa. Preservar a validação integral das respostas, as políticas de publicação e a comprovação síncrona de manutenção pelo supervisor. [PENDENTE-CODIGO]
+Conforme a [REQ-029](.ia.rules/state/requests/REQ-029/registro.txt), o motor DEVE identificar as leituras de prova HTTPS pelo mesmo agente estável da API, sem credenciais, redirecionamento, simulação de navegador ou troca de identidade após recusa. Preservar a validação integral das respostas, as políticas de publicação e a comprovação síncrona de manutenção pelo supervisor. [b9369f7]
