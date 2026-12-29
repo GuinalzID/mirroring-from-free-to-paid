@@ -531,6 +531,37 @@
       "sentenceSha256": "deea69778cc5b84f45ae3ea0ce64855b132861ea0669ae01c489406cf725058b",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "LICENSE",
+        "instalar.py",
+        "montar.py"
+      ],
+      "commit": "",
+      "ft": "FT-038",
+      "id": "4b962ad8ce4b22e47d4566b2",
+      "line": 117,
+      "rcf": "RCF.md",
+      "sentenceSha256": "7ad522ffc11ac463c8f4df5e63157a252019f8f179ef9dfb7e056fea5800e62b",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "adesao.py",
+        "atualizar.py",
+        "consulta.py",
+        "test_publica.py"
+      ],
+      "commit": "",
+      "ft": "FT-038",
+      "id": "0dbb0f470060f07815121611",
+      "line": 119,
+      "rcf": "RCF.md",
+      "sentenceSha256": "61c866ffbd1b32a86538c9de33f48fcff61b252a2e200da9bc547c818b6c80e4",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }
