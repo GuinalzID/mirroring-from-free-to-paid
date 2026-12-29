@@ -6,3 +6,5 @@ Prioridade alta · REQ-006 · autorização de execução das FTs subsequentes. 
 
 REQ-006 · Prova técnica 458681a, mapa 7f7006c, https://github.com/GuinalzID/mirroring-from-free-to-paid/actions/runs/52406957556 · Linux com 39 testes Python, três de hooks, publish --check e actionlint. Em Windows, 38 aprovados e um específico de Linux ignorado. A mesma revisão privada transporta os bytes da política. O motor consulta a revisão pelo SHA na API do destino. O workflow extrai a pasta de controle antes de publicar. Entrega 0.0.3 condicionada ao ensaio da FT-002.
 REQ-008 · Etapa 3/3 · revisar README da raiz contra gatilhos, perfis, opções, caminhos e licenças vigentes. Validar links, indicadores e exemplo no consumidor. Conferir estado final da distribuição após a FT-002.
+
+REQ-010 · Prova real da FT-002 confirmada em docs/06-homologacao.md com o motor do pacote candidato. Distribuição v0.0.3 autorizada.

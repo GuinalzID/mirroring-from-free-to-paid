@@ -89,7 +89,7 @@ O [adendo dos hooks](https://github.com/GuinalzID/RCF-transversal/issues/2#issue
 
 ## Homologação do par privado
 
-Executar o mesmo motor nas duas organizações e cadastrar o par somente na origem. No destino, comparar o SHA-256 de `.github/guinalzid/mirroring-from-free-to-paid/destino.json` com o da origem na integração. Verificar a privacidade por ID na API e conferir que a pasta de controle está ausente do artefato e da resposta HTTP. Testar uma segunda revisão com um arquivo exclusivo e reverter por avanço. A árvore deve voltar ao hash original e o marcador deve apontar para o novo commit. Medir as execuções nas duas organizações e provar o desligamento por revogação da credencial exclusiva. A aprovação externa da FT-002 requer os registros reais de cada etapa.
+Executar o mesmo motor nas duas organizações e cadastrar o par somente na origem. No destino, comparar o SHA-256 de `.github/guinalzid/mirroring-from-free-to-paid/destino.json` com o da origem na integração. Verificar a privacidade por ID na API e conferir que a pasta de controle está ausente do artefato e da resposta HTTP. Testar uma segunda revisão com um arquivo exclusivo e reverter por avanço. A árvore deve voltar ao hash original e o marcador deve apontar para o novo commit. Medir as execuções nas duas organizações e provar o desligamento por revogação da credencial exclusiva. Consulte o [registro da FT-002](06-homologacao.md) para os resultados reais, as falhas induzidas e os limites da prova.
 
 ## Atualização de uma árvore gerenciada
 

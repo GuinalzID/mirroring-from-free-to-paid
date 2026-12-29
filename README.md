@@ -42,7 +42,7 @@ Espelhe fontes ou artefatos entre **dois repositórios privados** de organizaç�
 
 ## Instalação
 
-Este guia acompanha `main`. O ZIP instalável está previsto para a **v0.0.3**. Para a [v0.0.2 publicada](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.2), consulte o guia da tag. A [homologação entre organizações](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/1) está em andamento.
+Este guia acompanha a [v0.0.3](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.3). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.3.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. O par de testes está com os envios desativados. Para instalações anteriores, consulte o [guia da v0.0.2](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.2).
 
 1. Prepare dois repositórios privados independentes, com GitHub Actions e escrita restrita. Para Pages, use o nome `Origem_Produto` no destino de `Origem/Produto`. Em **Settings → Pages**, selecione **GitHub Actions** e proteja o ambiente `github-pages`.
 2. Crie no destino uma branch exclusiva de distribuição com um commit raiz vazio ou somente `.nojekyll` vazio. Não a derive da principal. Para preparar um exemplo em um **clone limpo** do destino, execute os comandos abaixo. Se a branch já existir, pare e confira o histórico.
@@ -184,6 +184,7 @@ A [CI](.github/workflows/ci.yml) valida pushes em `main` e `dev`, pull requests 
 - [Entrega e reversão](docs/03-estrategia-ci-cd-e-espelhamento.md) detalha API, Git HTTPS e hooks.
 - [Build em CI](docs/04-build.md) mostra o produtor do ZIP e a promoção do artefato.
 - [Projetos e downloads](docs/05-projetos.md) cobre transpilação, políticas e URLs.
+- [Homologação](docs/06-homologacao.md) reúne hashes, execuções, resultados HTTP, custos e revogação.
 - [RCF](RCF.md) define o contrato. [AGENTS.md](AGENTS.md) rege a operação. [Frentes em andamento](handoff.md) registra pendências.
 
 ## Contribuição e suporte
