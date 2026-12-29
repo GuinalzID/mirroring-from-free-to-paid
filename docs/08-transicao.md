@@ -91,3 +91,11 @@ As rotas são nomes reais do inventário, sem barra inicial. A conferência comp
 | Falha anterior à implantação | Corrija a causa no controle confiável. Confira o histórico de implantações e o domínio. Reutilize apenas a mesma reserva se o destino continuar vazio e a origem vigente. |
 | Falha depois de implantar ou demora de cache | Execute apenas `verificar` para repetir as leituras. Não republique nem apague o histórico. |
 | Conteúdo divergente, destino ocupado ou site já privado | Pare. Preserve o serviço atual. Use o fluxo normal de pares privados para atualizações e retorno por novo commit. |
+
+## Resultado da homologação
+
+Em 29/12/2026 UTC, a [execução 52439943089](https://github.com/Publicados/jeancarloem-com_www/actions/runs/52439943089) reutilizou a reserva protegida `10763d0a53e821e1ca2a8b33494f3af61a0ec333` com o controle da v0.0.7. As duas tentativas anteriores falharam na sincronização do Pages. A origem permaneceu ativa. A preservação integral do TAR GNU resolveu a incompatibilidade observada, sem determinar qual diferença de metadados causou a falha.
+
+A implantação 8920758493 preservou os 425 arquivos do blog e 56.528.177 bytes de conteúdo. A [prova HTTPS](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/11#issuecomment-8172865151) confirmou o inventário, inclusive URLs históricas e arquivos ocultos. A consulta posterior à implantação bloqueou o reuso com `OCUPADO`.
+
+O navegador confirmou que links absolutos no índice original podem apontar fora da subpasta de prévia. Por isso a conferência de hashes deve ser complementada pela navegação em uma raiz equivalente antes da troca do domínio. O ensaio terminou com a publicação original preservada.

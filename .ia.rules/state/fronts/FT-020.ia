@@ -1,3 +1,5 @@
-FT-020|tipo=implementacao_codigo|criado_em=2026-12-29T00:10:09.204905-03:00|status=em andamento|nome=Integridade do TAR|objetivo=Validar e preservar o TAR original no Pages|depende=FT-019|detalhe=.ia.rules/state/fronts/FT-020.ia|origem=REQ-014
-1/1 Validar e preservar o TAR original no Pages | em andamento
+FT-020|tipo=implementacao_codigo|criado_em=2026-12-29T00:10:09.204905-03:00|status=concluido|nome=Integridade do TAR|objetivo=Validar e preservar o TAR original no Pages|depende=FT-019|detalhe=.ia.rules/state/fronts/FT-020.ia|origem=REQ-014
+1/1 Validar e preservar o TAR original no Pages | concluído
 REQ-014 · continuidade de #5 · preservar a aprovação, as entradas de diretório e o conteúdo, recusar links, sobreposições e dados anexados, verificar bytes e entregar a correção ao consumidor.
+v0.0.7 · 73 testes na CI 52439396823 e release 52439675893. Nova execução 52439943089 com a reserva existente, implantação 8920758493. Confirmados 425 arquivos da prévia, 56.528.177 bytes idênticos, índice da origem antes e depois, OCUPADO na consulta de reutilização. O TAR original foi preservado, sem isolar a causa individual das duas falhas anteriores. URLs absolutas exigem prova em raiz própria. Nenhuma transferência de domínio neste aceite.
+github:GuinalzID/mirroring-from-free-to-paid#11 · release=0.0.7 · issue_state=corrigida · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/11#issuecomment-8172865151

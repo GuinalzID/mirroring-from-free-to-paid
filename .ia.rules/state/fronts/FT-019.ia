@@ -1,3 +1,4 @@
 FT-019|tipo=implementacao_normativa|criado_em=2026-12-29T00:10:09.204905-03:00|status=concluido|nome=Integridade do TAR|objetivo=Exigir identidade integral da saída aprovada|depende=FT-018|detalhe=.ia.rules/state/fronts/FT-019.ia|origem=REQ-014
 1/1 Exigir identidade integral da saída aprovada | concluído
 REQ-014 · continuidade de #5 · preservar a aprovação, as entradas de diretório e o conteúdo, recusar links, sobreposições e dados anexados, verificar bytes e entregar a correção ao consumidor.
+github:GuinalzID/mirroring-from-free-to-paid#11 · release=0.0.7 · issue_state=corrigida · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/11#issuecomment-8172865151
