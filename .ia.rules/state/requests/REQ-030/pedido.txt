@@ -1,0 +1,1 @@
+Revisar a transição quando a prévia inicial já foi implantada e a origem publicou uma versão mais nova. Permitir nova prévia vinculada e aprovada, preservar a primeira reserva e manter o serviço. Sem alterações nos consumidores, disparos ou release até coordenação.

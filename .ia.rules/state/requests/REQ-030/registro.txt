@@ -1,0 +1,3 @@
+REQ-030 | 2026-12-29T19:39:34.892273-03:00 | Intermediação técnica · síntese sem dados de consumidores | FT-065 e FT-066 | RCF.md
+pedido.txt SHA256 666df5642a8c5e78b8d43858094b66baf0e41bd79b489f47280ea7d9bc0baca9
+Base 47c0508. Sem índice de recusas. Preservar FT-046, reservas e produção. A regra de destino vazio continua obrigatória na primeira implantação. Uma sucessora imutável optativa só é admitida no destino da transição verificada e antes de produção. Reter conteúdo de retorno. Nenhum dado dos pares nos testes.

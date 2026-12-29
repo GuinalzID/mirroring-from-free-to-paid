@@ -1,0 +1,4 @@
+FT-065|tipo=implementacao_normativa|criado_em=2026-12-29T19:39:34.892273-03:00|status=em andamento|nome=Segunda prévia aprovada|objetivo=Delimitar a renovação única antes do corte|depende=FT-064|detalhe=.ia.rules/state/fronts/FT-065.ia|origem=REQ-030
+1/1 Delimitar a renovação única antes do corte | em andamento
+REQ-030 | .ia.rules/state/requests/REQ-030/registro.txt | RCF.md
+Especializar REQ-012 sem alterar a reserva imutável de REQ-013, a continuidade ou as provas.

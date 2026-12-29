@@ -1,0 +1,4 @@
+FT-066|tipo=implementacao_codigo|criado_em=2026-12-29T19:39:34.892273-03:00|status=em andamento|nome=Renovação de prévia|objetivo=Provar a predecessora e reservar uma nova raiz independente|depende=FT-065|detalhe=.ia.rules/state/fronts/FT-066.ia|origem=REQ-030
+1/1 Provar a predecessora e reservar uma nova raiz independente | em andamento
+REQ-030 | .ia.rules/state/requests/REQ-030/registro.txt | RCF.md
+Validar controle, execução anterior, índices, autorização, recusa de reuso e regressões. Somente biblioteca local.
