@@ -1,0 +1,4 @@
+https://github.com/GuinalzID/mirroring-from-free-to-paid Deve ser uma biblioteca opensource, e ficar em um repositório pulico.
+MPL2.0
+Considerando que o repostiório é publico e que é opensource, então, a arquitetura para descoberta de rreleases e versões pode ser otimizada/aprimorada.
+Ele já está publico.

@@ -1,0 +1,3 @@
+FT-038|tipo=implementacao_codigo|criado_em=2026-12-29T02:03:25.953722-03:00|status=em andamento|nome=Biblioteca pública|objetivo=Implementar distribuição MPL-2.0 e verificar consulta pública sem segredo dedicado|depende=FT-037|detalhe=.ia.rules/state/fronts/FT-038.ia|origem=REQ-018
+1/1 Implementar distribuição MPL-2.0 e verificar consulta pública sem segredo dedicado | em andamento
+REQ-018 | .ia.rules/state/requests/REQ-018/registro.txt
