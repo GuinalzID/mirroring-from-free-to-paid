@@ -27,7 +27,7 @@ class Instalacao(unittest.TestCase):
         self.assertEqual(dados, montar("0.0.3"))
         pasta = PRODUTO + "-0.0.3"
         with ZipFile(BytesIO(dados)) as z:
-            self.assertEqual(len(z.namelist()), 9)
+            self.assertEqual(len(z.namelist()), 12)
             self.assertTrue(all(n.startswith(pasta + "/") for n in z.namelist()))
             z.extractall(self.raiz)
         cmd = [sys.executable, "-I", "-B", str(self.raiz/pasta/"instalar.py"),

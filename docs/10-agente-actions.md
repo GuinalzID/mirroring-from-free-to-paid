@@ -1,0 +1,81 @@
+# Agente de atualização no GitHub Actions
+
+A partir da v0.0.9 a instalação oficial inclui a automação completa. A biblioteca publica uma distribuição. Cada consumidor escolhe se quer consultar, agenda o próprio workflow e mantém o próprio estado e custos. Não há cadastro central nem computador que precise ficar ligado.
+
+## Adesão
+
+1. Escolha um único anfitrião privado na principal do par. Na pré-migração só o destino pode hospedar. Mantenha o consumidor em produção e confira a reserva, a política da branch, o inventário, os hooks e as respostas HTTPS antes de iniciar.
+2. Confira o SHA-256 do ZIP no manifesto da tag confiável. Extraia fora do consumidor. Defina a política local a partir do exemplo abaixo e instale na raiz física do clone Git. O instalador simula por padrão. A seleção do supervisor é independente da instalação do motor.
+3. Revise o diff e os novos arquivos. Integre pelo fluxo de aprovação do anfitrião. Não altere os workflows próprios, o domínio, a visibilidade ou o controle do Pages. Não execute o supervisor de um pull request.
+4. Restrinja o ambiente `mirror-atualizacao` à principal. Configure os secrets abaixo, sem o token administrativo do operador ou de implantação. Deixe a variável de repositório `MIRROR_ATUALIZAR` ausente enquanto testa.
+5. Em **Actions → Atualizar biblioteca de espelhamento → Run workflow**, selecione a principal. Use `diagnostico` para consultar o plano sem escrever. Use `iniciar` uma vez para preparar o diário. A inicialização manual aceita somente política ativa sem pausa e usa exclusivamente o token nativo para o estado. Repeti-la confere o diário existente sem redefini-lo. Reverta a adesão se a preparação ou a prova do site divergir.
+6. Para autorizar a manutenção, defina `MIRROR_ATUALIZAR=true`. Execute `reconciliar` e verifique o inventário, o resultado, a entrega esperada e a continuidade do site. Repita para confirmar idempotência. A programação é horária, em minuto calculado pelos IDs. O `intervalo` da política se aplica ao processo local `--vigiar`. A agenda do Actions dispensa esse processo.
+
+```sh
+python -I -B instalar.py /clone/privado --supervisor --politica /operacao/par.json
+python -I -B instalar.py /clone/privado --supervisor --politica /operacao/par.json --aplicar
+```
+
+A instalação combina `.github/workflows/guinalzid-mirroring-from-free-to-paid-atualizar.yml` com `.github/guinalzid/mirroring-from-free-to-paid/supervisor/`. O YAML fixa os SHA-256 dos arquivos de confiança. O job busca apenas os blobs necessários da revisão em execução. Não há checkout da aplicação. O agente não executa arquivos da nova distribuição. A validação interna confere o contrato e compila a sintaxe dos scripts sem executá-los.
+
+## Política de exemplo
+
+Substitua os valores fictícios. Informe uma base oficial comum aos componentes selecionados. Em produção, ative `entrega: publicacao` somente se o push já inicia a entrega pelo fluxo regular. Para um perfil sem publicação que deva replicar, use `replica`. Para manutenção apenas do controle com envio suspenso, use `controle`.
+
+```json
+{
+  "esquema": 1, "ativo": true, "pausa": false,
+  "modo": "pr", "aprovacao": true,
+  "canal": "estavel", "instalada": "0.0.8", "incompativel": "bloquear",
+  "intervalo": 3600, "espera": 1800, "entrega": "publicacao",
+  "fonte": {"repo":"GuinalzID/mirroring-from-free-to-paid","id":1514350869},
+  "origem": {"repo":"Equipe/Site","id":101,"branch":"main","componentes":["mirror.py","mirror-reusable.yml"]},
+  "destino": {"repo":"Hub/Equipe_Site","id":102,"branch":"main","componentes":["mirror.py"]},
+  "hooks": {}
+}
+```
+
+| Credencial do ambiente | Uso |
+| --- | --- |
+| `ATUALIZAR_FONTE` | Conteúdo de leitura na biblioteca privada para conferir releases |
+| `ATUALIZAR_DESTINO` | Conteúdo de leitura e escrita no destino. Pull requests com escrita no modo PR. Actions ou Pages com leitura quando a entrega exigir. Workflows com escrita somente para YAML selecionado |
+| `ATUALIZAR_ORIGEM` | Conteúdo de leitura e escrita na origem privada. Workflows com escrita se houver troca de YAML. Pull requests com escrita no modo PR. Ausente na pré-migração |
+| `ATUALIZAR_ESTADO` | O workflow associa automaticamente `github.token`, restrito ao anfitrião com escrita de conteúdo. Não crie esse secret |
+
+O token nativo não dá acesso aos outros repositórios privados. A automação não presume que ele dispare um push de produção. Use identidades dedicadas sem administração, acesso mínimo e expiração definida. O workflow pronto lê secrets de ambiente, compatíveis com tokens granulares. Para tokens efêmeros de instalação de GitHub Apps, o operador deve fornecer a emissão e renovação no ambiente confiável antes da execução. Não salve tokens nos arquivos do agente. Rotacione com o agendamento pausado.
+
+## Compatibilidade e segurança
+
+**Durante a migração**, acrescente `"pre_migracao":true`, `"modo":"pr"`, `"aprovacao":true` e `"entrega":"controle"`. Informe a identidade da origem com `"componentes":[]` e selecione no destino `["mirror.py"]` ou `["mirror.py","transicao.py"]`. A origem pode continuar pública. Não há consulta, escrita, secret ou execução na origem. A ação não toca em reservas ou no domínio. Sem alterações não há proposta. Use proteção de revisão na principal para impor aprovações no GitHub. Para a fase definitiva, refaça a adesão com as duas pontas privadas, contrato regular e diário independente.
+
+**Proteção linear** é uma opção por ponta para `"modo":"automatico"` com `"aprovacao":false`. Use `"protecao_linear":true` somente para proteção clássica com histórico linear e aplicação a administradores. A consulta exige proibição de exclusão e de força, ausência de regras adicionais e de exigência de revisão, checks, assinatura, implantação ou bloqueio de push. Falta de acesso bloqueia a operação. O GitHub ainda decide a escrita pela ponta exata. Na dúvida use PR.
+
+**Referências de integridade** são opcionais. Na ponta que as utiliza, adicione o objeto abaixo dentro de `origem` ou `destino`.
+
+```json
+{
+  "integridade": {
+    "arquivo": "config/espelho.json",
+    "campos": {
+      "/versao": "versao",
+      "/zipSha256": "zip",
+      "/motorSha256": "sha256:mirror.py",
+      "/workflowSha256": "sha256:mirror-reusable.yml"
+    }
+  }
+}
+```
+
+Os caminhos dos campos usam barras, por exemplo `/componentes/motor` em um objeto aninhado. Use JSON UTF-8 de até 128.000 bytes, chaves simples, objetos e escalares, sem listas nem credenciais. Aceita até 32 campos existentes. Os valores selecionados devem ser strings correspondentes à distribuição anterior e a componentes instalados. O agente recusa links, executáveis, diretórios ocultos, workflows, arquivos reservados e divergências. As demais chaves, espaços, ordem e quebras de linha permanecem byte a byte. Cada ponta recebe um único commit ou PR com os componentes e as referências. Se apenas um módulo ausente mudou, a versão examinada avança sem trocar a referência instalada. No modo de recuperação direta do controle, os originais voltam no mesmo commit de reversão de cada ponta.
+
+**Hooks opcionais** usam `--hooks /diretorio/confiavel`. Para cada fase de interesse, use por exemplo `"testar":["/usr/bin/python3","-I","-B","@hooks/validar.py"]`. Inclua apenas scripts confiáveis e autossuficientes. As fases `pre`, `migrar`, `testar`, `pos` e `recuperar` recebem o [contrato do supervisor](09-atualizacao.md#hooks-e-recuperação). O candidato de integridade fica em `origem/config/espelho.json` ou no caminho configurado, sob a ponta correspondente. O job fornece um `TMPDIR` comum às fases. Não execute componentes candidatos dentro do hook. Valide o build em job isolado da aplicação. Um hook não tem autoridade para ampliar o plano.
+
+## Diagnóstico, custo e retomada
+
+Na sessão interativa autorizada, `python -I -B atualizar.py par.json /pasta/estado --diagnostico-gh` usa a sessão local da CLI só para leitura. Não combina com escrita, monitoramento contínuo ou execução no Actions. Se o plano estiver vazio na pré-migração, o agente não cria PR.
+
+A consulta agendada carrega só a política e `consulta.py` do anfitrião após verificar os hashes. A primeira leitura da biblioteca usa `/releases/latest`. Confere o diário, o SHA efetivo da tag, identidade, anexo, tamanho, digest e pontas. Os recibos registram a política e o inventário, com resumo para detectar corrupção acidental. A confiança exige controle dos escritores da branch. Com tudo idêntico, não há transferência do supervisor nem do ZIP, gravação ou implantação. Há custo de runner e de chamadas à API no consumidor. Mudanças, restrições de versão, pendências ou auditoria exigem revisão completa ou bloqueio.
+
+O estado é `estado.json` na branch exclusiva `mirror-estado-<id-origem>-<id-destino>`, com sufixo `-pre` na pré-migração. O GitHub serializa pelo par. Cada etapa durável exige confirmação da revisão. A branch não pode disparar entrega, ser usada por usuários para editar dados nem ser substituída. Para suspender, remova `MIRROR_ATUALIZAR` e aguarde o job ativo. Após investigar um bloqueio, faça diagnóstico, habilite a execução e selecione `retomar` para auditoria completa. Não force a ponta, não recrie o diário e não repita uma publicação com resultado incerto.
+
+O supervisor permanece fixado pelo operador. Para atualizá-lo, pause o agendamento e use o instalador novo com a mesma política e hooks, acrescentando `--supervisor-anterior /release/anterior/verificada`. Aplique somente depois de conferir a simulação. Uma adaptação divergente bloqueia a substituição. Para mudanças de política ou hooks, gere em clone limpo de preparação e integre o diff revisado do controle e dos hashes. Para desligar, pause, remova apenas os arquivos do agente em commit revisado e revogue suas credenciais, preservando o histórico e o diário.

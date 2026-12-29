@@ -50,8 +50,11 @@ class API:
     def tag(self,v):
         return str(a.numero(v)[-1])*40
 
+    def conferir_publicacao(self,meta):
+        a.exigir(meta["tag"]==self.tag(meta["versao"]),"RELEASE_ALTERADA")
+
     def baixar(self,v):
-        return {"mirror.py":b"antigo" if v=="0.0.7" else self.novo,"transicao.py":v.encode()},dict(versao=v,tag=self.tag(v))
+        return {"mirror.py":b"antigo" if v=="0.0.7" else self.novo,"transicao.py":("# "+v).encode()},dict(versao=v,tag=self.tag(v))
 
     def arquivo(self,lado,n,sha):
         return json.dumps(dict(origem="O/P",origem_id=1,destino="D/O_P",destino_id=2,

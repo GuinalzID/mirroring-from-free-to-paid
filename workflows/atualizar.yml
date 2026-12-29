@@ -1,0 +1,106 @@
+# GuinalzID/mirroring-from-free-to-paid · FT-032 · controle do consumidor
+name: Atualizar biblioteca de espelhamento
+on:
+  schedule:
+    - cron: '@MINUTO@ * * * *'
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: Operação do supervisor
+        required: true
+        type: choice
+        default: diagnostico
+        options: [diagnostico, iniciar, reconciliar, retomar]
+permissions: {}
+concurrency:
+  group: mirror-update-@PAR@
+  cancel-in-progress: false
+jobs:
+  manter:
+    if: >-
+      github.event.repository.private &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (inputs.acao == 'diagnostico' || inputs.acao == 'iniciar' || vars.MIRROR_ATUALIZAR == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment:
+      name: mirror-atualizacao
+      deployment: false
+    permissions:
+      contents: write
+    env:
+      ACAO: ${{ inputs.acao || 'reconciliar' }}
+    steps:
+      - name: Validar anfitrião e material de confiança
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/mirror"
+          cd "$RUNNER_TEMP/mirror"
+          cat > obter.py <<'PY'
+          import base64, hashlib, json, os, pathlib, subprocess, sys
+          hashes = @HASHES@
+          repo = os.environ["GITHUB_REPOSITORY"]
+          def api(path):
+              return json.loads(subprocess.check_output(["gh","api","repos/"+repo+path],timeout=60))
+          info = api("")
+          if not info["private"] or info["fork"] or str(info["id"]) != os.environ["GITHUB_REPOSITORY_ID"]:
+              sys.exit("Identidade incompatível")
+          ref = info["default_branch"]
+          if os.environ["GITHUB_REF"]!="refs/heads/"+ref or api("/git/ref/heads/"+ref)["object"]["sha"]!=os.environ["GITHUB_SHA"]:
+              sys.exit("Controle superado")
+          for n,h in hashes.items():
+              if (n in ("consulta.py","politica.json")) != (sys.argv[1]=="consulta"):
+                  continue
+              path = ".github/guinalzid/mirroring-from-free-to-paid/supervisor/"+n
+              obj = api("/contents/"+path+"?ref="+os.environ["GITHUB_SHA"])
+              dados = base64.b64decode(obj["content"])
+              if obj["type"]!="file" or obj["path"]!=path or hashlib.sha256(dados).hexdigest()!=h:
+                  sys.exit("Material divergente")
+              p = pathlib.Path(n)
+              p.parent.mkdir(exist_ok=True,parents=True)
+              with p.open("xb") as f:
+                  f.write(dados)
+          PY
+          python3 -I -B obter.py consulta
+      - name: Verificar a necessidade de reconciliação
+        id: consulta
+        env:
+          ATUALIZAR_FONTE: ${{ secrets.ATUALIZAR_FONTE }}
+          ATUALIZAR_DESTINO: ${{ secrets.ATUALIZAR_DESTINO }}
+@ORIGEM@
+          ATUALIZAR_ESTADO: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/mirror"
+          resultado=$(python3 -I -B consulta.py politica.json)
+          echo "decisao=$resultado" >> "$GITHUB_OUTPUT"
+          echo "$resultado"
+      - name: Conferir supervisor e hooks fixados
+        if: steps.consulta.outputs.decisao == 'reconciliar'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/mirror"
+          python3 -I -B obter.py supervisor
+      - name: Manter o par
+        if: steps.consulta.outputs.decisao == 'reconciliar'
+        env:
+          ATUALIZAR_FONTE: ${{ secrets.ATUALIZAR_FONTE }}
+          ATUALIZAR_DESTINO: ${{ secrets.ATUALIZAR_DESTINO }}
+@ORIGEM@
+          ATUALIZAR_ESTADO: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/mirror"
+          export TMPDIR="$RUNNER_TEMP/mirror/tmp"
+          mkdir -m 700 "$TMPDIR"
+          case "$ACAO" in
+            diagnostico) args=() ;;
+            iniciar) export MIRROR_INICIAR=true; args=(--estado-github --iniciar) ;;
+            reconciliar) args=(--estado-github --aplicar) ;;
+            retomar) args=(--estado-github --aplicar --retomar) ;;
+            *) exit 1 ;;
+          esac
+          python3 -I -B atualizar.py politica.json "$RUNNER_TEMP/estado" "${args[@]}"

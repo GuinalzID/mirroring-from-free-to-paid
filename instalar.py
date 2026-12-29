@@ -1,6 +1,7 @@
 # GuinalzID/mirroring-from-free-to-paid · FT-010 · RCF.md · licença pendente
 """Mesclar somente os arquivos do produto. Atualização local somente por opção explícita."""
 import argparse
+import sys
 import os
 import hashlib
 from tempfile import mkdtemp
@@ -145,13 +146,22 @@ def aplicar_plano(raiz, plano, atualizar):
 
 
 def instalar(raiz, *, envio=False, pages=False, transicao=False, aplicar=False,
-             atualizar=False, reutilizavel=False, relatar=False):
+             atualizar=False, reutilizavel=False, relatar=False,
+             supervisor=False, politica=None, hooks=None, supervisor_anterior=None):
     raiz = raiz.absolute()
     if ".." in raiz.parts or not raiz.is_dir() or not (raiz / ".git").exists():
         raise ValueError("Informe a raiz de um repositório Git existente.")
     conferir(raiz)
     if raiz.resolve() != raiz:
         raise ValueError("Use o caminho físico da raiz.")
+    if supervisor:
+        if envio or pages or transicao or atualizar or reutilizavel:
+            raise ValueError("Instale o supervisor separadamente dos controles do espelho.")
+        sys.path.insert(0,str(Path(__file__).resolve().parent))
+        import adesao
+        return adesao.instalar(raiz,politica,hooks,supervisor_anterior,aplicar,relatar)
+    if politica or hooks or supervisor_anterior:
+        raise ValueError("Use --supervisor para configurar o agente.")
     modelos = Path(__file__).resolve().parent / "workflows"
     conferir(modelos)
     selecionados = [MODELOS[0]] if envio or reutilizavel or pages or not transicao else []
@@ -203,6 +213,10 @@ if __name__ == "__main__":
     parser.add_argument("--pages", action="store_true", help="incluir o modelo opcional do Pages")
     parser.add_argument("--transicao", action="store_true", help="pré-publicação isolada no destino")
     parser.add_argument("--aplicar", action="store_true", help="executar o plano após a conferência")
+    parser.add_argument("--supervisor", action="store_true", help="instalar somente o agente de atualização no anfitrião")
+    parser.add_argument("--politica", type=Path, help="política declarativa do supervisor")
+    parser.add_argument("--hooks", type=Path, help="pasta de extensões confiáveis do consumidor")
+    parser.add_argument("--supervisor-anterior", type=Path, help="pasta da release anterior verificada")
     args = parser.parse_args()
     try:
         novos = instalar(**vars(args), relatar=True)

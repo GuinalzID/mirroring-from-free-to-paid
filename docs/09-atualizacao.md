@@ -1,6 +1,6 @@
 # Atualização coordenada de consumidores privados
 
-O supervisor `atualizar.py` é opcional. Ele funciona em um agente de operações confiável com Python 3.12+ e GitHub CLI, fora dos clones dos consumidores. Uma instância e um diretório persistente exclusivo atendem cada par. O supervisor não se autoatualiza. Instale a partir de um ZIP oficial cujo SHA-256 foi conferido fora do agente e mantenha o diretório extraído protegido contra escrita. Use uma conta de sistema dedicada.
+Para adoção pronta sem servidor, use o [agente instalado no Actions](10-agente-actions.md). Este guia detalha o contrato e a operação local opcional. Ele funciona em um agente de operações confiável com Python 3.12+ e GitHub CLI, fora dos clones dos consumidores. Uma instância e um diretório persistente exclusivo atendem cada par. O supervisor não se autoatualiza. Instale a partir de um ZIP oficial cujo SHA-256 foi conferido fora do agente e mantenha o diretório extraído protegido contra escrita. Use uma conta de sistema dedicada.
 
 ## Adesão
 
@@ -57,7 +57,7 @@ Metadados de leitura são necessários nas três identidades. Permita escrita em
 
 Selecione `controle` **somente** se a manutenção não prevê envio, por exemplo com os gatilhos suspensos. Nesse modo a prova cobre as árvores Git e os hooks locais. O supervisor não despacha produção, não altera permissões e não instala modelos ausentes. Para observar uma entrega, o chamador já instalado precisa responder ao push na principal. Se o conteúdo resultar em réplica antiga sem referência à nova revisão de origem, a confirmação permanece bloqueada. Faça a reconciliação manual em vez de inferir sucesso. O modo de projeto delega o build e as provas de negócio ao consumidor. A transição só participa se os seus componentes forem selecionados e já existirem. Nunca há tentativa de reserva ou corte de domínio.
 
-Na origem, inclua `push.yml` apenas se o modelo oficial já estiver em uso. Deixe chamadores ZIP personalizados fora da seleção. O motor é obrigatório nas duas pontas. A seleção também admite `transicao.py` e `transicao.yml`. O supervisor recusa arquivo alterado, controle vinculado, árvore truncada ou base não reconhecida. Os hashes da árvore inteira antes e depois incluem a configuração, hooks próprios, referências de segredos e demais arquivos. O único delta permitido corresponde aos componentes selecionados. Não são alterados CNAME, políticas de Pages, DNS ou visibilidade.
+Na origem, inclua `push.yml` apenas se o modelo oficial já estiver em uso. Deixe chamadores ZIP personalizados fora da seleção. O motor é obrigatório nas duas pontas. Os campos optativos de integridade do agente são a única exceção à preservação de arquivos auxiliares. A seleção também admite `transicao.py` e `transicao.yml`. O supervisor recusa arquivo alterado, controle vinculado, árvore truncada ou base não reconhecida. Os hashes da árvore inteira antes e depois incluem a configuração, hooks próprios, referências de segredos e demais arquivos. O único delta permitido corresponde aos componentes selecionados. Não são alterados CNAME, políticas de Pages, DNS ou visibilidade.
 
 ## Versões, integridade e promoção
 
@@ -65,7 +65,7 @@ O canal estável consulta as 100 releases mais recentes e escolhe a maior versã
 
 A confiança vem do repositório autorizado por nome e ID, do acesso autenticado ao GitHub e da proteção de tags pelo mantenedor. A tag simples deve identificar o commit de gatilho. O manifesto em `dist/releases/v<VERSÃO>/release.json` deve indicar o commit de preparação duas gerações antes. O tamanho e SHA-256 do anexo devem coincidir com o GitHub e o manifesto. O catálogo histórico reconhece versões antigas. Desde 0.0.8, `componentes.json` vincula o conjunto fechado de caminhos, tamanhos e digests, inclusive os scripts. Nenhum candidato é importado pelo supervisor. O modelo pressupõe integridade do publicador, sem assinatura independente.
 
-Em modo `automatico` e `aprovacao: false`, a API exige a ponta exata para cada commit. Em principal protegida use PR. O modo PR propõe uma branch `mirror-update-<versão>` no destino e aguarda o merge com inventário exato antes de propor a origem. Branches auxiliares nunca entram no espelho. O agente não aprova ou mescla PRs. Um arquivo não selecionado, ausente ou idêntico não produz commit.
+Em modo `automatico` e `aprovacao: false`, a API exige a ponta exata para cada commit. Em principal protegida prefira PR. A opção restrita de proteção linear está no guia do Actions. O modo PR propõe uma branch `mirror-update-<versão>` no destino e aguarda o merge com inventário exato antes de propor a origem. Branches auxiliares nunca entram no espelho. O agente não aprova ou mescla PRs. Um arquivo não selecionado, ausente ou idêntico não produz commit.
 
 ## Hooks e recuperação
 

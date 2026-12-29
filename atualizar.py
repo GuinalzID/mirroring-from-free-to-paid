@@ -50,16 +50,127 @@ def serializar(obj):
     return json.dumps(obj, sort_keys=True, ensure_ascii=True).encode()
 
 
+
+def lados(c):
+    return ("destino",) if c.get("pre_migracao") else LADOS
+
+
+def validar_mapa(p):
+    regra = p["integridade"]
+    exigir(isinstance(regra,dict) and set(regra)=={"arquivo","campos"}, "MAPA")
+    nome,campos = regra["arquivo"],regra["campos"]
+    exigir(isinstance(nome,str) and len(nome)<=200 and nome.endswith(".json")
+           and all(re.fullmatch(r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*",parte)
+                   for parte in nome.split("/"))
+           and not re.search(r"(?i)(workflows?|credentials?|tokens?|secrets?|passwd|password|auth|keyfile|"
+                             r"(^|/)(package(-lock)?|destino|mirror|settings|tasks|launch|composer)\.json$)",nome),
+           "CAMINHO_INTEGRIDADE")
+    permitidos = {"versao","zip"} | {"sha256:"+n for n in p["componentes"]}
+    exigir(isinstance(campos,dict) and 0<len(campos)<=32
+           and all(re.fullmatch(r"(?:/[a-zA-Z0-9_.-]{1,80}){1,10}",k)
+                   and isinstance(v,str) and v in permitidos for k,v in campos.items()),"CAMPOS")
+
+
+def ajustar(bruto,campos,antes,depois):
+    """Localizar escalares sem reserializar qualquer outro byte do documento."""
+    exigir(len(bruto)<=128_000 and not motor.SEGREDO.search(bruto),"METADADOS")
+    texto = bruto.decode("utf-8")
+    obj = ler(texto)
+    exigir(isinstance(obj,dict),"METADADOS")
+    decoder = json.JSONDecoder()
+    trocas = {}
+    def pular(i):
+        return re.compile(r"[ \n\r\t]*").match(texto,i).end()
+    def percorrer(i,caminho,profundidade):
+        exigir(profundidade<=16,"PROFUNDIDADE")
+        i = pular(i)
+        if texto[i]=="{":
+            j = pular(i+1)
+            while texto[j]!="}":
+                k,j = decoder.raw_decode(texto,j)
+                exigir(re.fullmatch(r"[a-zA-Z0-9_.-]{1,80}",k)
+                       and not re.search(r"(?i)password|senha|credential|token|secret|auth|private.?key|api.?key",k),
+                       "CHAVE_INSEGURA")
+                j = pular(percorrer(pular(j)+1,caminho+"/"+k,profundidade+1))
+                if texto[j]==",":
+                    j = pular(j+1)
+            return j+1
+        valor,j = decoder.raw_decode(texto,i)
+        exigir(not isinstance(valor,list) and (not isinstance(valor,str) or
+               not re.search(r"(?i)bearer\s|://[^/]*@|-----BEGIN|github_pat_|gh[pousr]_",valor)), "METADADOS")
+        if caminho in campos:
+            tipo = campos[caminho]
+            exigir(tipo in antes and tipo in depois and valor==antes[tipo],"REFERENCIA_DIVERGENTE")
+            if valor!=depois[tipo]:
+                trocas[caminho] = (i,j,json.dumps(depois[tipo]))
+            else:
+                trocas[caminho] = (i,j,texto[i:j])
+        return j
+    percorrer(0,"",0)
+    exigir(trocas.keys()==campos.keys(),"CAMPO_AUSENTE")
+    for i,j,valor in sorted(trocas.values(),reverse=True):
+        texto = texto[:i]+valor+texto[j:]
+    return texto.encode("utf-8")
+
+
+def referencias(meta,dados,instalados):
+    return {"versao":meta["versao"],"zip":meta["zip"],
+            **{"sha256:"+n:digest(dados[n]) for n in instalados}}
+
+
+def sincronizar(api,lado,p,base,arvore,arquivos,hashes,antigo,novo,anterior,release):
+    regra = p["integridade"]
+    nome = regra["arquivo"]
+    exigir(not any(n!=nome and n.casefold()==nome.casefold() for n in arvore)
+           and arvore.get(nome,[None])[0]=="100644","ARQUIVO_INTEGRIDADE")
+    bruto = api.arquivo(lado,nome,base)
+    exigir(blobs({nome:bruto})[nome]==arvore[nome],"BLOB_INTEGRIDADE")
+    originais = referencias(anterior,antigo,hashes)
+    proximos = referencias(release,novo,hashes) if arquivos else originais
+    candidato = ajustar(bruto,regra["campos"],originais,proximos)
+    if candidato!=bruto:
+        arquivos[nome]=candidato
+    return nome,bruto,candidato
+
+
+def protecao_linear(api,lado,ref):
+    owner,repo = api.c[lado]["repo"].split("/")
+    consulta = """query($owner:String!, $repo:String!, $ref:String!) {
+      repository(owner:$owner,name:$repo) {ref(qualifiedName:$ref) {branchProtectionRule {
+        isAdminEnforced requiresLinearHistory allowsDeletions allowsForcePushes
+        requiresApprovingReviews requiresStatusChecks requiresCommitSignatures
+        requiresConversationResolution requiresDeployments restrictsPushes lockBranch requiresCodeOwnerReviews
+      }}}
+    }"""
+    vars_ = dict(owner=owner,repo=repo,ref="refs/heads/"+ref)
+    dados = api.api(lado,"graphql",dict(query=consulta,variables=vars_))
+    regra = dados["data"]["repository"]["ref"]["branchProtectionRule"]
+    exigir(not dados.get("errors") and regra and regra.get("isAdminEnforced") is True
+           and regra.get("requiresLinearHistory") is True
+           and all(regra.get(k) is False for k in ("allowsDeletions","allowsForcePushes",
+                   "requiresApprovingReviews","requiresStatusChecks","requiresCommitSignatures",
+                   "requiresConversationResolution","requiresDeployments","restrictsPushes","lockBranch",
+                   "requiresCodeOwnerReviews"))
+           and api.api(lado,"/rules/branches/"+ref)==[], "PROTECAO_INCOMPATIVEL")
+
+
 def validar(c):
     obrigatorias = {"esquema","ativo","pausa","modo","aprovacao","fonte","origem","destino","intervalo",
                     "canal","instalada","hooks","espera","entrega","incompativel"}
-    exigir(obrigatorias <= c.keys() <= obrigatorias | {"fixar","permitir","bloquear"}
+    exigir(obrigatorias <= c.keys() <= obrigatorias | {"fixar","permitir","bloquear","pre_migracao"}
            and type(c["esquema"]) is int and c["esquema"] == 1 and c["incompativel"] == "bloquear"
            and c["canal"] == "estavel" and c["modo"] in ("automatico","pr")
            and c["entrega"] in ("controle","replica","publicacao")
            and all(type(c[k]) is bool for k in ("ativo","pausa","aprovacao")), "CONFIGURACAO")
     for k in ("espera","intervalo"):
         exigir(type(c[k]) is int and 60 <= c[k] <= (3600 if k == "espera" else 86400), "PRAZO")
+    exigir(type(c.get("pre_migracao",False)) is bool,"PRE_MIGRACAO")
+    if c.get("pre_migracao"):
+        exigir(c["modo"]=="pr" and c["aprovacao"] and c["entrega"]=="controle"
+               and "integridade" not in c["destino"]
+               and set(c["destino"]["componentes"]) <= {"mirror.py","transicao.py"}
+               and c["origem"]["componentes"]==[] and set(c["origem"])=={"repo","id","branch","componentes"},
+               "PRE_MIGRACAO")
     numero(c["instalada"])
     if "fixar" in c:
         numero(c["fixar"])
@@ -69,18 +180,25 @@ def validar(c):
             numero(v)
     for lado in (*LADOS,"fonte"):
         p = c[lado]
-        exigir(set(p) == ({"repo","id"} if lado == "fonte" else {"repo","id","branch","componentes"})
+        exigir((set(p)=={"repo","id"} if lado=="fonte" else
+                {"repo","id","branch","componentes"} <= p.keys() <=
+                {"repo","id","branch","componentes","integridade","protecao_linear"})
                and re.fullmatch(r"[\w-]+/[\w.-]+", p["repo"], re.ASCII)
                and type(p["id"]) is int and p["id"] > 0, "IDENTIDADE")
         if lado in LADOS:
             exigir(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}", p["branch"])
-                   and isinstance(p["componentes"],list) and "mirror.py" in p["componentes"]
+                   and isinstance(p["componentes"],list) and (lado not in lados(c) or "mirror.py" in p["componentes"])
                    and set(p["componentes"]) <= instalar.ATUAIS.keys(), "SELECAO")
+            if "integridade" in p:
+                validar_mapa(p)
+            if "protecao_linear" in p:
+                exigir(p["protecao_linear"] is True and not proposta(c),"PROTECAO")
     exigir(len({c[k]["id"] for k in (*LADOS,"fonte")}) == 3, "PAR")
-    exigir(c["hooks"].keys() <= set(FASES) and "testar" in c["hooks"], "HOOKS")
+    exigir(isinstance(c["hooks"],dict) and c["hooks"].keys() <= set(FASES), "HOOKS")
     for cmd in c["hooks"].values():
         exigir(isinstance(cmd,list) and cmd and all(isinstance(a,str) for a in cmd)
-               and Path(cmd[0]).is_absolute() and Path(cmd[0]).is_file(), "COMANDO")
+               and (cmd[:3]==["/usr/bin/python3","-I","-B"] or
+                    (Path(cmd[0]).is_absolute() and Path(cmd[0]).is_file())), "COMANDO")
 
 
 def escolher(lista, c, piso):
@@ -96,6 +214,8 @@ def pacote(b, v, meta):
     with zipfile.ZipFile(io.BytesIO(b)) as z:
         legado = numero(v) < (0,0,8)
         nomes = ARQUIVOS - {"atualizar.py"} if legado else ARQUIVOS | {"componentes.json"}
+        if numero(v) >= (0,0,9):
+            nomes = nomes | {"adesao.py","consulta.py","workflows/atualizar.yml"}
         if numero(v) < (0,0,5):
             nomes -= {"workflows/transicao.py","workflows/transicao.yml"}
         exigir(len(z.namelist()) == len(nomes) and set(z.namelist()) == {prefixo+n for n in nomes}
@@ -118,14 +238,21 @@ def ambiente():
 
 
 class Github:
-    def __init__(self,c):
+    def __init__(self,c,diagnostico=False):
         self.c = c
+        self.diagnostico = diagnostico
 
     def api(self, lado, path, corpo=None, binario=False):
         env = ambiente()
         token = os.environ.get("ATUALIZAR_"+lado.upper())
-        exigir(token, "CREDENCIAL_"+lado.upper())
-        env.update(GH_TOKEN=token, GH_HOST="github.com", GH_PROMPT_DISABLED="1",
+        if self.diagnostico:
+            exigir(corpo is None or (path=="graphql" and corpo["query"].startswith("query(")), "DIAGNOSTICO")
+            env.update({k:v for k,v in os.environ.items() if k in
+                        ("HOME","USERPROFILE","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","GH_CONFIG_DIR")})
+        else:
+            exigir(token, "CREDENCIAL_"+lado.upper())
+            env["GH_TOKEN"]=token
+        env.update(GH_HOST="github.com", GH_PROMPT_DISABLED="1",
                    GH_NO_UPDATE_NOTIFIER="1", GH_NO_EXTENSION_UPDATE_NOTIFIER="1")
         alvo = "graphql" if path == "graphql" else "repos/"+self.c[lado]["repo"]+path
         cmd = ["gh","api","--hostname","github.com",alvo]
@@ -146,8 +273,17 @@ class Github:
 
     def releases(self):
         self.identidade("fonte")
-        return [r["tag_name"][1:] for r in self.api("fonte","/releases?per_page=100")
-                if not r["draft"] and not r["prerelease"] and re.fullmatch("v"+SEMVER,r["tag_name"])]
+        self.catalogo = {r["tag_name"][1:]:r for r in self.api("fonte","/releases?per_page=100")
+                         if not r["draft"] and not r["prerelease"] and re.fullmatch("v"+SEMVER,r["tag_name"])}
+        return list(self.catalogo)
+
+    def conferir_publicacao(self,meta):
+        v = meta["versao"]
+        r = self.catalogo[v]
+        anexo, = [a for a in r["assets"] if a["name"]==instalar.PRODUTO+"-"+v+".zip"]
+        exigir(r["target_commitish"]==meta["tag"]==self.tag(v)
+               and r["id"]==meta["id"] and anexo["id"]==meta["anexo"] and anexo["state"]=="uploaded"
+               and anexo["size"]==meta["bytes"] and anexo["digest"]=="sha256:"+meta["zip"],"RELEASE_ALTERADA")
 
     def tag(self,v):
         ref = self.api("fonte","/git/ref/tags/v"+v)["object"]
@@ -177,12 +313,17 @@ class Github:
         exigir(asset["state"]=="uploaded" and 0 < asset["size"] == item["size"] <= 2_000_000
                and asset["digest"]=="sha256:"+item["sha256"], "ANEXO")
         b = self.api("fonte","/releases/assets/"+str(asset["id"]),binario=True)
-        return pacote(b,v,item), {"versao":v,"tag":tag,"commit":pai,"zip":digest(b)}
+        return pacote(b,v,item), {"versao":v,"tag":tag,"commit":pai,"zip":digest(b),
+                                 "id":rel["id"],"anexo":asset["id"],"bytes":len(b)}
 
     def ponta(self,lado):
         b = self.api(lado,"/branches/"+self.c[lado]["branch"])
-        exigir(b["name"]==self.c[lado]["branch"] and (proposta(self.c) or not b["protected"]),
-               "BRANCH_PROTEGIDA_USE_PR")
+        exigir(b["name"]==self.c[lado]["branch"],"BRANCH")
+        if self.c[lado].get("protecao_linear"):
+            exigir(b["protected"] is True,"PROTECAO_AUSENTE")
+            protecao_linear(self,lado,b["name"])
+        else:
+            exigir(proposta(self.c) or b["protected"] is False,"BRANCH_PROTEGIDA_USE_PR")
         return b["commit"]["sha"]
 
     def arvore(self,lado,sha):
@@ -246,16 +387,26 @@ def planejar(arvore, selecao, anterior, candidato):
     return arquivos, hashes
 
 
-def inventariar(c, api, versao, antigo, novo, bases):
+def inventariar(c, api, anteriores, release, antigo, novo, bases, copias, testes):
     plano, mudancas = {}, {}
-    for lado in LADOS:
+    for lado in lados(c):
         arvore = api.arvore(lado,bases[lado])
         arquivos, hashes = planejar(arvore,c[lado]["componentes"],antigo,novo)
+        if "integridade" in c[lado]:
+            nome,original,candidato = sincronizar(api,lado,c[lado],bases[lado],arvore,arquivos,hashes,
+                                                  antigo,novo,anteriores[lado],release)
+            copias[lado] = {nome:original}
+            testes[lado+"/"+nome] = candidato
         mudancas[lado] = arquivos
         def resumo(a):
             return digest(serializar(a))
         plano[lado] = dict(base=bases[lado], antes=resumo(arvore), depois=resumo(arvore | blobs(arquivos)),
                            componentes=hashes, alterar=sorted(arquivos), workflows=any(p.endswith(".yml") for p in arquivos))
+        if lado in copias:
+            plano[lado]["integridade"] = dict(arquivo=nome, antes=digest(original), depois=digest(candidato),
+                                                campos=c[lado]["integridade"]["campos"])
+    if c.get("pre_migracao"):
+        return plano,mudancas,None,None
     bruto = api.arquivo("origem",motor.CONFIG,bases["origem"])
     cfg,nome = motor.configuracao(bruto)
     cfg = dict(cfg,destino=nome)
@@ -267,15 +418,27 @@ def inventariar(c, api, versao, antigo, novo, bases):
 
 
 def executar_hook(c,fase,plano,novo):
+    if fase=="testar":
+        for n,b in novo.items():
+            if n.endswith(".py"):
+                compile(b,n,"exec")
     if fase not in c["hooks"]:
         return
     with tempfile.TemporaryDirectory() as d:
         pasta = Path(d)
         for n,dados in novo.items():
+            (pasta/n).parent.mkdir(parents=True,exist_ok=True)
             (pasta/n).write_bytes(dados)
         # Nenhum segredo ou credencial do supervisor no ambiente do subprocesso.
-        r = subprocess.run(c["hooks"][fase], input=serializar(dict(fase=fase,plano=plano)),
-                           env=ambiente(),cwd=d,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+        cmd = list(c["hooks"][fase])
+        if len(cmd)>3 and cmd[3].startswith("@hooks/"):
+            exigir(re.fullmatch(r"@hooks/[A-Za-z0-9_-]+\.py",cmd[3]),"HOOK")
+            cmd[3]=str(Path(__file__).resolve().parent/cmd[3][1:])
+        env = ambiente()
+        if os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("TMPDIR"):
+            env["TMPDIR"]=os.environ["TMPDIR"]
+        r = subprocess.run(cmd, input=serializar(dict(fase=fase,plano=plano)),
+                           env=env,cwd=d,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
                            timeout=c["espera"])
         exigir(r.returncode==0,"HOOK_"+fase.upper())
 
@@ -322,12 +485,19 @@ def prova(c,api,cfg,bruto,pontas):
     raise Bloqueio("ENTREGA_PENDENTE")
 
 
+def selo(estado):
+    return digest(serializar({k:estado[k] for k in
+                  ("politica_verificada","pontas","plano","release","examinada","instalada","referencias")}))
+
+
 def reconciliar(c, api, estado, salvar, simular=False, retomar=False):
     validar(c)
     if not c["ativo"] or c["pausa"]:
         return {"resultado":"pausado"}
     politica_base = digest(serializar({k:c[k] for k in (*LADOS,"fonte")}))
     exigir(estado.get("par",politica_base)==politica_base,"ADESAO_DIVERGENTE")
+    if estado.get("selo"):
+        exigir(selo(estado)==estado["selo"],"RECIBO_INVALIDO")
     if not simular:
         estado["par"]=politica_base
     piso = estado.get("examinada",c["instalada"])
@@ -346,17 +516,43 @@ def reconciliar(c, api, estado, salvar, simular=False, retomar=False):
     if not v:
         return {"resultado":"sem elegivel"}
     exigir(numero(v)[:2]==numero(piso)[:2],"MIGRACAO_NECESSARIA")
+    politica = digest(serializar(c))
+    if (estado.get("selo") and not pend and not retomar and v==piso and estado.get("politica_verificada")==politica
+            and estado.get("resultado") in ("confirmado","sem alteracoes")
+            and estado.get("release",{}).get("versao")==v and estado.get("pontas")):
+        api.conferir_publicacao(estado["release"])
+        for lado in lados(c):
+            api.identidade(lado)
+        if all(api.ponta(k)==estado["pontas"].get(k) for k in lados(c)):
+            return dict(resultado="simulacao" if simular else "sem alteracoes", leve=True,repetido=True,
+                        release=estado["release"], pontas=estado["pontas"],
+                        plano={k:dict(estado["plano"][k],alterar=[],antes=estado["plano"][k]["depois"])
+                               for k in lados(c)})
     novo, release = api.baixar(v)
-    exigir(v!=piso or estado.get("release",release)==release,"RELEASE_ALTERADA")
+    def mesma_base(meta):
+        return all(meta.get(k)==valor for k,valor in estado.get("release",meta).items())
+    exigir(v!=piso or mesma_base(release),"RELEASE_ALTERADA")
     if pend:
         exigir(pend["release"]==release,"RELEASE_ALTERADA")
     anterior, origem = (novo,release) if v==piso else api.baixar(piso)
-    exigir(estado.get("release",origem)==origem,"BASE_ALTERADA")
-    for lado in LADOS:
+    exigir(mesma_base(origem),"BASE_ALTERADA")
+    for lado in lados(c):
         api.identidade(lado)
-    atuais = {k:api.ponta(k) for k in LADOS}
+    atuais = {k:api.ponta(k) for k in lados(c)}
     bases = pend["bases"] if pend else atuais.copy()
-    plano,mudancas,cfg,bruto = inventariar(c,api,v,anterior,novo,bases)
+    anteriores = estado.get("referencias",{})
+    efetivas = {}
+    for lado in lados(c):
+        meta = anteriores.get(lado,origem)
+        exigir(numero(c["instalada"])<=numero(meta["versao"])<=numero(piso),"BASE_REFERENCIA")
+        if meta!=origem:
+            prev,confirmada = api.baixar(meta["versao"])
+            exigir(meta==confirmada and all(prev.get(n)==anterior.get(n) for n in c[lado]["componentes"]
+                   if n in estado.get("plano",{}).get(lado,{}).get("componentes",{})), "BASE_REFERENCIA")
+        efetivas[lado]=meta
+    copias,testes = {},{}
+    plano,mudancas,cfg,bruto = inventariar(c,api,efetivas,release,anterior,novo,bases,copias,testes)
+    referencias_finais = {k:release if mudancas[k] else efetivas[k] for k in lados(c) if "integridade" in c[k]}
     relatorio = dict(release=release, anterior=piso, plano=plano, modo="pr" if proposta(c) else "automatico",
                      permissoes="contents:write se houver troca, workflows:write se indicado, pull_requests:write para PR",
                      protocolo=1,migracoes=[])
@@ -364,7 +560,9 @@ def reconciliar(c, api, estado, salvar, simular=False, retomar=False):
         return dict(relatorio,resultado="simulacao",pendente=bool(pend),pontas=atuais)
     if not any(mudancas.values()) and not pend:
         estado.setdefault("instalada",c["instalada"])
-        estado.update(examinada=v,release=release,plano=plano)
+        estado.update(politica_verificada=politica,pontas=atuais,resultado="sem alteracoes")
+        estado.update(examinada=v,release=release,plano=plano,referencias=referencias_finais)
+        estado["selo"]=selo(estado)
         salvar()
         return dict(relatorio,resultado="sem alteracoes")
     if not pend:
@@ -375,7 +573,7 @@ def reconciliar(c, api, estado, salvar, simular=False, retomar=False):
     salvar()
 
     def conferir():
-        for lado in LADOS:
+        for lado in lados(c):
             api.identidade(lado)
             exigir(api.ponta(lado)==atuais[lado],"CONCORRENCIA_"+lado.upper())
         exigir(api.tag(v)==release["tag"],"TAG_ALTERADA")
@@ -384,13 +582,13 @@ def reconciliar(c, api, estado, salvar, simular=False, retomar=False):
         exigir(digest(serializar(api.arvore(lado,rev)))==plano[lado]["depois"],"INVENTARIO_"+lado.upper())
 
     def hook(fase):
-        executar_hook(c,fase,relatorio | {"pontas":atuais},novo)
+        executar_hook(c,fase,relatorio | {"pontas":atuais},novo | testes)
         if fase in c["hooks"]:
             if fase not in pend["testes"]:
                 pend["testes"].append(fase)
             salvar()
 
-    for lado in LADOS:
+    for lado in lados(c):
         if atuais[lado]!=bases[lado]:
             verificar(lado,atuais[lado])
             exigir(mudancas[lado] and (pend["aplicados"].get(lado)==atuais[lado]
@@ -401,7 +599,7 @@ def reconciliar(c, api, estado, salvar, simular=False, retomar=False):
     try:
         for fase in ("pre","migrar","testar"):
             hook(fase)
-        for lado in LADOS:
+        for lado in lados(c):
             if not mudancas[lado] or lado in pend["aplicados"]:
                 continue
             conferir()
@@ -421,7 +619,7 @@ def reconciliar(c, api, estado, salvar, simular=False, retomar=False):
             if lado=="destino":
                 hook("testar")
         conferir()
-        for lado in LADOS:
+        for lado in lados(c):
             verificar(lado,atuais[lado])
         recibo = prova(c,api,cfg,bruto,atuais)
         hook("pos")
@@ -430,11 +628,12 @@ def reconciliar(c, api, estado, salvar, simular=False, retomar=False):
         # Após resposta incerta, reconciliar pelo inventário completo na próxima consulta.
         # Nunca reverter uma ponta que outra pessoa já avançou ou um PR aprovado.
         if isinstance(erro,Bloqueio) and str(erro).startswith("HOOK_") and not proposta(c) and c["entrega"]=="controle":
-            for lado in reversed(LADOS):
+            for lado in reversed(lados(c)):
                 if lado in pend["aplicados"]:
                     conferir()
                     restaurar = {instalar.relativo_modelo(n):anterior[n] for n in anterior
                                  if instalar.relativo_modelo(n) in mudancas[lado]}
+                    restaurar.update({n:b for n,b in copias.get(lado,{}).items() if n in mudancas[lado]})
                     rev = api.commit(lado,c[lado]["branch"],atuais[lado],restaurar,"revert: mirror v"+v)
                     exigir(digest(serializar(api.arvore(lado,rev)))==plano[lado]["antes"],"REVERSAO")
                     atuais[lado]=rev
@@ -444,20 +643,92 @@ def reconciliar(c, api, estado, salvar, simular=False, retomar=False):
                     salvar()
         hook("recuperar")
         raise
-    estado.update(examinada=v,instalada=v,release=release,plano=plano,pontas=atuais,
+    estado.update(examinada=v,instalada=v,release=release,plano=plano,pontas=atuais,referencias=referencias_finais,
                   testes=pend["testes"],recibo=recibo)
+    estado.update(politica_verificada=politica,resultado="confirmado")
+    estado["selo"]=selo(estado)
     del estado["pendente"]
     salvar()
     return dict(relatorio,resultado="confirmado",pontas=atuais,testes=estado["testes"],recibo=recibo)
 
-def ciclo(c, pasta, aplicar, retomar=False):
+class Diario:
+    """Ponta Git exclusiva por par. O CAS do commit também protege contra dois runners."""
+    def __init__(self,c,iniciar=False):
+        nome = os.environ.get("GITHUB_REPOSITORY")
+        hospedeiro, = [c[k] for k in lados(c) if c[k]["repo"]==nome]
+        exigir(os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_EVENT_NAME")
+               in ("schedule","workflow_dispatch") and os.environ.get("GITHUB_REF")=="refs/heads/"+hospedeiro["branch"]
+               and os.environ.get("GITHUB_REPOSITORY_ID")==str(hospedeiro["id"]),"ANFITRIAO")
+        self.branch = "mirror-estado-"+str(c["origem"]["id"])+"-"+str(c["destino"]["id"])
+        if c.get("pre_migracao"):
+            self.branch += "-pre"
+        exigir(self.branch!=hospedeiro["branch"],"ESTADO_RESERVADO")
+        self.api = Github({"estado":hospedeiro})
+        self.api.identidade("estado")
+        if iniciar:
+            exigir(os.environ["GITHUB_EVENT_NAME"]=="workflow_dispatch" and os.environ.get("MIRROR_INICIAR")=="true",
+                   "INICIALIZACAO_MANUAL")
+            refs = self.api.api("estado","/git/matching-refs/heads/"+self.branch)
+            if not any(item["ref"]=="refs/heads/"+self.branch for item in refs):
+                tree = self.api.api("estado","/git/trees",{"tree":[dict(path="estado.json",mode="100644",
+                                                                  type="blob",content="{}\n")]})
+                raiz = self.api.api("estado","/git/commits",dict(tree=tree["sha"],parents=[],
+                                                               message="mirror: iniciar estado isolado"))
+                self.api.api("estado","/git/refs",dict(ref="refs/heads/"+self.branch,sha=raiz["sha"]))
+                exigir(self.ponta()==raiz["sha"] and self.conferir(raiz["sha"])==b"{}\n","ESTADO_INICIAL")
+        self.sha = self.ponta()
+        self.bruto = self.conferir(self.sha)
+        self.estado = ler(self.bruto)
+        exigir(isinstance(self.estado,dict),"ESTADO_INVALIDO")
+
+    def ponta(self):
+        return self.api.api("estado","/git/ref/heads/"+self.branch)["object"]["sha"]
+
+    def conferir(self,sha):
+        dados = self.api.arquivo("estado","estado.json",sha)
+        exigir(len(dados)<=512000 and self.api.arvore("estado",sha)==blobs({"estado.json":dados}),
+               "INVENTARIO_ESTADO")
+        return dados
+
+    def salvar(self):
+        dados = serializar(self.estado)+b"\n"
+        exigir(len(dados)<=512000 and not motor.SEGREDO.search(dados),"ESTADO_INVALIDO")
+        if dados==self.bruto:
+            return
+        exigir(self.ponta()==self.sha,"CONCORRENCIA_ESTADO")
+        sha = self.api.commit("estado",self.branch,self.sha,{"estado.json":dados},"mirror: checkpoint")
+        exigir(self.ponta()==sha and self.conferir(sha)==dados,"ESTADO_NAO_CONFIRMADO")
+        self.sha,self.bruto = sha,dados
+
+
+def ciclo(c, pasta, aplicar, retomar=False, diagnostico=False, remoto=False):
     validar(c)
+    exigir(not diagnostico or not (aplicar or retomar or remoto),"DIAGNOSTICO")
+    if not c["ativo"] or c["pausa"]:
+        return {"resultado":"pausado"}
+    if remoto:
+        diario = Diario(c)
+        if not aplicar:
+            return reconciliar(c,Github(c),diario.estado,None,simular=True,retomar=retomar)
+        try:
+            resultado = reconciliar(c,Github(c),diario.estado,diario.salvar,retomar=retomar)
+        except Exception as e:
+            resultado = dict(resultado="bloqueado",codigo=str(e) if isinstance(e,Bloqueio) else type(e).__name__)
+        if resultado.get("leve"):
+            return resultado
+        evento = digest(serializar(resultado))
+        if diario.estado.get("ultimo")!=evento:
+            diario.estado.update(ultimo=evento,resultado=resultado["resultado"],codigo=resultado.get("codigo"))
+            diario.salvar()
+        return resultado
     chave = "-".join(str(i) for i in sorted(c[k]["id"] for k in LADOS))
+    if c.get("pre_migracao"):
+        chave += "-pre"
     caminho = pasta/(chave+".json")
     def carregar():
         return ler(caminho.read_bytes()) if caminho.exists() else {}
     if not aplicar:
-        return reconciliar(c,Github(c),carregar(),None,simular=True)
+        return reconciliar(c,Github(c,diagnostico),carregar(),None,simular=True,retomar=retomar)
     pasta.mkdir(exist_ok=True,parents=True,mode=0o700)
     with (pasta/(chave+".lock")).open("a+b") as trava:
         if os.name=="nt":
@@ -478,8 +749,11 @@ def ciclo(c, pasta, aplicar, retomar=False):
             resultado = reconciliar(c,Github(c),estado,salvar,retomar=retomar)
         except Exception as e:
             resultado = dict(resultado="bloqueado",codigo=str(e) if isinstance(e,Bloqueio) else type(e).__name__)
+        if resultado.get("leve"):
+            return resultado
         evento = digest(serializar(resultado))
         if evento != estado.get("ultimo"):
+            estado["resultado"]=resultado["resultado"]
             with (pasta/(chave+".jsonl")).open("ab") as log:
                 log.write(serializar(dict(instante=int(time.time()),**resultado))+b"\n")
             estado["ultimo"]=evento
@@ -495,10 +769,21 @@ def main():
     p.add_argument("--aplicar",action="store_true")
     p.add_argument("--vigiar",action="store_true")
     p.add_argument("--retomar",action="store_true")
+    p.add_argument("--diagnostico-gh",action="store_true",help="simular com a sessão local do gh")
+    p.add_argument("--estado-github",action="store_true",help="checkpoints em branch exclusiva no Actions privado")
+    p.add_argument("--iniciar",action="store_true")
     args = p.parse_args()
+    exigir(not (args.vigiar and (args.estado_github or args.diagnostico_gh)),"MODO_INCOMPATIVEL")
+    exigir(not args.diagnostico_gh or os.environ.get("GITHUB_ACTIONS")!="true","DIAGNOSTICO_LOCAL")
     while True:
         c = ler(args.politica.read_bytes())
-        resultado = ciclo(c,args.estado,args.aplicar,args.retomar)
+        if args.iniciar:
+            validar(c)
+            exigir(c["ativo"] and not c["pausa"] and args.estado_github and not
+                   (args.diagnostico_gh or args.aplicar or args.retomar or args.vigiar),"INICIALIZACAO")
+            print("Estado conferido",Diario(c,iniciar=True).branch)
+            return 0
+        resultado = ciclo(c,args.estado,args.aplicar,args.retomar,args.diagnostico_gh,args.estado_github)
         if not resultado.get("repetido") or not args.vigiar:
             print(json.dumps(resultado,ensure_ascii=True),flush=True)
         if not args.vigiar:

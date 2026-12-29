@@ -15,6 +15,8 @@ def montar(versao):
     nomes = ("instalar.py", "atualizar.py", "workflows/mirror.py", "workflows/push.yml",
              "workflows/mirror-reusable.yml", "workflows/publish.yml",
              "workflows/transicao.py", "workflows/transicao.yml")
+    if versao != "0.0.8":
+        nomes += ("adesao.py","consulta.py","workflows/atualizar.yml")
     pasta = "guinalzid-mirroring-from-free-to-paid-" + versao + "/"
     pacote = BytesIO()
     contrato = dict(esquema=1, protocolo=1, versao=versao, arquivos={})
