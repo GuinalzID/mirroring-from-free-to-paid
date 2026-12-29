@@ -326,6 +326,50 @@
       "sentenceSha256": "61191acc3d86b6b3b6e32efafc8e8cc9c1b11e768d6e639ec4d0b725a8e50c12",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "test_espera.py",
+        "workflows/mirror-reusable.yml",
+        "workflows/mirror.py"
+      ],
+      "commit": "",
+      "ft": "FT-022",
+      "id": "b6ba0b2bce38341b29b7d45f",
+      "line": 89,
+      "rcf": "RCF.md",
+      "sentenceSha256": "9114580390a066f42dea58a45e2532db6b863524cd8abf385ca95eaf770481b8",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "test_excecoes.py",
+        "workflows/mirror.py",
+        "workflows/publish.yml"
+      ],
+      "commit": "",
+      "ft": "FT-024",
+      "id": "0a24c7bdde815f9f468698bf",
+      "line": 91,
+      "rcf": "RCF.md",
+      "sentenceSha256": "536aeb7da3dbf5c800c6be6b40af883fe53612b38cc4b44b930fff861eacea94",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "instalar.py",
+        "test_atualizacao.py"
+      ],
+      "commit": "",
+      "ft": "FT-026",
+      "id": "63ecbaa7a645ab9db8a7301b",
+      "line": 93,
+      "rcf": "RCF.md",
+      "sentenceSha256": "773b8d363d550397a3cedddb89014a0d739402099f4bd837c53f5d99a0882ee9",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }
