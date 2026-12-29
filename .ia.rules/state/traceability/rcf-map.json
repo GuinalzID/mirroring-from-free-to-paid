@@ -704,6 +704,23 @@
       "sentenceSha256": "9cdf9885249ce6389de683db934be00317b82adce06882b1ed70425a61dc0add",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "README.md",
+        "docs/11-eficiencia.md",
+        "test_retomada.py",
+        "tools/capacidade.py",
+        "tools/retomar_projeto.py"
+      ],
+      "commit": "",
+      "ft": "FT-054",
+      "id": "a62633bd73b488c5062b2bc0",
+      "line": 139,
+      "rcf": "RCF.md",
+      "sentenceSha256": "d7fc19ca9aa7a651932e4a94d13704843b75e1562bee35860ac5f5ac5b872f84",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }
