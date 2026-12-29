@@ -3,6 +3,7 @@
 import sys
 import io
 import stat
+import unicodedata
 import zipfile
 from urllib.parse import urlsplit
 import base64
@@ -42,7 +43,7 @@ def canal(repo, token):
                        "Content-Type": "application/json", "User-Agent": "guinalzid-mirror/1"},
                       method=metodo)
         with abrir.open(req, timeout=20) as resp:
-            return {} if resp.status == 204 else json.loads(resp.read(3_000_000))
+            return {} if resp.status == 204 else json.loads(resp.read(12_000_000 if caminho.startswith("/git/trees/") else 3_000_000))
     return api
 
 
@@ -58,7 +59,10 @@ CONFIG = BASE + "/destino.json"
 LIMITES = {"padrao": (100, 1_000_000, 10_000_000), "volume": (500, 3_000_000, 64_000_000)}
 FORMATOS = {"html", "css", "js", "webp", "png", "jpg", "woff2", "ico", "txt"}
 EXTRAS = {"svg", "xml", "json", "mjs", "gif"}
+AMPLA = "projeto-amplo"
+LIMITES[AMPLA] = (3000, 16_000_000, 256_000_000)
 MANIFESTO = 256_000
+MANIFESTO_AMPLO = 4_000_000
 SEGREDO = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[\w]{30,}|github_pat_[\w]{30,}|AKIA[A-Z0-9]{16}")
 
 
@@ -66,6 +70,7 @@ def limites(perfil, politica):
     """Preservar o piloto, inclusive no perfil sem Pages."""
     exigir(perfil in ("pages", "artefatos", "projeto") and politica in LIMITES)
     exigir(politica == "padrao" or perfil in ("pages", "projeto"))
+    exigir(politica != AMPLA or perfil == "projeto")
     return LIMITES[politica]
 
 
@@ -94,6 +99,11 @@ def validar_caminho(nome, perfil, politica, zip_build, regras, vistos):
     partes = nome.split("/")
     projeto = perfil == "projeto"
     volume = perfil == "pages" and politica == "volume"
+    amplo = projeto and politica == AMPLA
+    if amplo:
+        checar(unicodedata.normalize("NFC", nome) == nome
+               and unicodedata.normalize("NFKC", nome) == nome
+               and len(nome.encode("utf-8")) <= 512, "NORMALIZACAO")
     historico = ":" in nome
     checar(0 < len(nome) <= 512 and len(partes) <= 64, "CAMINHO")
     if historico:
@@ -103,11 +113,16 @@ def validar_caminho(nome, perfil, politica, zip_build, regras, vistos):
         folha = i == len(partes) - 1
         chave = "/".join(partes[:i+1])
         identidade = (chave, folha)
-        checar(vistos.setdefault(chave.lower(), identidade) == identidade, "COLISAO")
+        checar(vistos.setdefault(chave.casefold() if amplo else chave.lower(), identidade) == identidade, "COLISAO")
         checar(0 < len(parte) <= 255 and not re.match(r"^[a-zA-Z]:", parte), "CAMINHO")
         if projeto:
             # Extensões e descritores de build pertencem ao projeto. Nunca importar controle Git.
-            checar(re.fullmatch(r"[\w@+., -]+", parte, re.ASCII) and parte == parte.strip()
+            if amplo:
+                checar(len(parte.encode("utf-8")) <= 255
+                       and not re.fullmatch(r"(?i)(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?", parte)
+                       and all(c.isascii() or unicodedata.category(c).startswith("L") for c in parte),
+                       "CAMINHO")
+            checar(re.fullmatch(r"[\w@+., -]+", parte, 0 if amplo else re.ASCII) and parte == parte.strip()
                    and not parte.endswith(".") and parte.lower() not in
                    {".git", ".github", ".gitmodules", ".gitattributes", ".gitconfig", ".ssh",
                     ".npmrc", ".pypirc", ".netrc", ".aws", ".docker", ".gnupg", ".kube"}
@@ -169,7 +184,7 @@ def pacote(raiz, perfil="pages", politica="padrao", zip_build=None, *, politica_
         exigir(len(dados) <= teto)
         return dados
 
-    arquivos = json.loads(ler_item("mirror.json", MANIFESTO), object_pairs_hook=unicos)
+    arquivos = json.loads(ler_item("mirror.json", MANIFESTO_AMPLO if politica == AMPLA else MANIFESTO), object_pairs_hook=unicos)
     exigir(isinstance(arquivos, dict) and 0 < len(arquivos) <= quantidade)
     checar(len({n.lower() for n in arquivos}) == len(arquivos), "COLISAO")
     checar(regras.keys() <= arquivos.keys(), "AUTORIZACAO")
@@ -194,7 +209,7 @@ def pacote(raiz, perfil="pages", politica="padrao", zip_build=None, *, politica_
 def validar_build(meta, env, config, baixar):
     """Exigir a identidade do job e o digest do produtor e do provedor antes de abrir."""
     perfil, politica = config.get("perfil", "pages"), config.get("politica", "padrao")
-    teto = limites(perfil, politica)[2] + 1_000_000
+    teto = limites(perfil, politica)[2] + (12_000_000 if politica == AMPLA else 1_000_000)
     run = meta["workflow_run"]
     digest = env["MIRROR_DIGEST"].removeprefix("sha256:")
     exigir(str(meta["id"]) == env["MIRROR_ARTIFACT"] and meta["expired"] is False
@@ -204,6 +219,14 @@ def validar_build(meta, env, config, baixar):
            and re.fullmatch("[0-9a-f]{64}", digest) and meta["digest"] == "sha256:" + digest)
     dados = baixar(meta["size_in_bytes"])
     exigir(len(dados) == meta["size_in_bytes"] and hashlib.sha256(dados).hexdigest() == digest)
+    if politica == AMPLA:
+        # ZIP clássico sem comentário. Limitar o diretório antes de alocar os ZipInfo.
+        fim = dados[-22:]
+        checar(fim[:4] == b"PK\x05\x06" and fim[4:8] == bytes(4) and fim[20:] == bytes(2)
+               and fim[8:10] == fim[10:12] and int.from_bytes(fim[10:12], "little") <= LIMITES[AMPLA][0] + 1
+               and int.from_bytes(fim[12:16], "little") <= 2_000_000
+               and int.from_bytes(fim[12:16], "little") + int.from_bytes(fim[16:20], "little") == len(dados)-22,
+               "DIRETORIO_ZIP")
     with zipfile.ZipFile(io.BytesIO(dados)) as arquivo:
         return pacote(None, perfil, politica, arquivo, politica_publica=config.get("politica_publica"))
 
@@ -228,7 +251,7 @@ def entrada_build(origem, env, config):
             url = erro.headers["Location"]
             erro.close()
             exigir(urlsplit(url).scheme == "https")
-            with build_opener(SemRedirecionamento()).open(url, timeout=60) as resposta:
+            with build_opener(SemRedirecionamento()).open(url, timeout=180 if config.get("politica") == AMPLA else 60) as resposta:
                 return resposta.read(tamanho + 1)
         raise ValueError("Redirecionamento esperado")
 
@@ -270,15 +293,26 @@ def via_git(url, token, branch, pai, arquivos, sha, vigente, *, config=None):
         def git(*args, data=None):
             return subprocess.run(["git", "-c", "http.followRedirects=false", *args],
                                   cwd=tmp, env=env, input=data, capture_output=True,
-                                  check=True, timeout=45).stdout.decode().strip()
+                                  check=True, timeout=180 if config and config.get("politica") == AMPLA else 45).stdout.decode().strip()
 
         git("init", "-q", "--bare")
         ref = "refs/heads/" + branch
         git("fetch", "--no-tags", "--depth=1", url, ref)
         exigir(git("rev-parse", "FETCH_HEAD") == pai)
         indice = bytearray()
-        for nome, dados in arquivos.items():
-            blob = git("hash-object", "-w", "--stdin", data=dados)
+        if config and config.get("politica") == AMPLA:
+            # Caminhos numéricos locais. Nenhum caminho fornecido pelo produtor é extraído.
+            pasta = Path(tmp) / "lote"
+            pasta.mkdir()
+            for i, dados in enumerate(arquivos.values()):
+                (pasta / str(i)).write_bytes(dados)
+            lista = "".join(f"lote/{i}\n" for i in range(len(arquivos)))
+            blobs = git("hash-object", "-w", "--no-filters", "--stdin-paths", data=lista.encode()).splitlines()
+            exigir(len(blobs) == len(arquivos))
+        else:
+            blobs = (git("hash-object", "-w", "--stdin", data=d) for d in arquivos.values())
+        for (nome, dados), blob in zip(arquivos.items(), blobs, strict=True):
+            checar(blob == objeto(dados), "BLOB_DIVERGENTE")
             indice.extend(f"100644 {blob}\t{nome}\0".encode())
         git("update-index", "-z", "--index-info", data=indice)
         tree = git("write-tree")
@@ -439,7 +473,7 @@ def publicar(origem, destino, config, sha, arquivos, alternativo=None):
         vigente()
         checar(ler(destino, ref)["object"]["sha"] == pai, "PONTA_ALTERADA")
 
-    if config.get("politica") == "volume":
+    if config.get("politica") in ("volume", AMPLA):
         exigir(alternativo and config.get("perfil", "pages") in ("pages", "projeto"))
         return alternativo(saida, pai, arquivos, sha, antes_de_avancar)
     commit = None
@@ -578,7 +612,7 @@ def configuracao(bruto):
                   "branch_destino", "politica", "politica_publica", "perfil", "publicar", "remocoes"}
     checar(isinstance(dados, dict) and dados.keys() <= permitidos, "CONFIGURACAO")
     remocoes = dados.get("remocoes", [])
-    checar(isinstance(remocoes, list) and len(remocoes) <= 500 and
+    checar(isinstance(remocoes, list) and len(remocoes) <= (LIMITES[AMPLA][0] if dados.get("politica") == AMPLA else 500) and
            all(isinstance(n, str) and 0 < len(n) <= 512 and not n.startswith(("/", ".github/"))
                and not any(c in n for c in "*?[]\\") and not {"", ".", ".."}.intersection(n.split("/"))
                for n in remocoes) and len(set(remocoes)) == len(remocoes), "REMOCOES_INVALIDAS")

@@ -23,6 +23,25 @@ O perfil `projeto` replica os arquivos escolhidos pela origem. A biblioteca não
 
 A política padrão e a de volume têm os mesmos orçamentos dos perfis de Pages. A origem não precisa de `index.html`. A regra de URLs históricas pertence ao perfil Pages. O perfil de projeto aceita nomes ASCII com letras, números, espaços internos, ponto, vírgula, hífen, sublinhado, arroba e sinal de mais. Exclui links, segredos conhecidos, caminhos de controle Git e `.github/`. Manter hooks, credenciais de implantação e políticas no destino protegido. A detecção de padrões não substitui a revisão do manifesto.
 
+### Projetos maiores
+
+Para habilitar a política na configuração compartilhada, mantenha `"perfil": "projeto"` e altere `"politica"` para `"projeto-amplo"`. Atualize o motor na origem e no controle do destino antes de promover. Essa opção conserva o limite de 256.000 bytes para destino.json. O limite de remoções explícitas passa a 3.000 nomes, sempre dentro do tamanho máximo do JSON.
+
+| Limite decimal | Máximo |
+| --- | ---: |
+| Blobs do produtor | 3.000 |
+| Bytes por blob | 16.000.000 |
+| Bytes de conteúdo descompactado | 256.000.000 |
+| Bytes do manifesto | 4.000.000 |
+| Bytes do ZIP clássico sem comentário | 268.000.000 |
+| Bytes do diretório central | 2.000.000 |
+
+O motor preserva a grafia. Aceita também letras Unicode em NFC sem transformação de compatibilidade NFKC. Recusa nomes equivalentes após casefold, componentes de dispositivo reservados, separadores inseguros e caracteres invisíveis. Limites de 255 bytes por componente e 512 bytes pelo caminho em UTF-8. Os arquivos chegam como blobs regulares, modo 100644. Invoque scripts pelo interpretador. O manifesto precisa listar inclusive os arquivos ocultos aprovados. Use `include-hidden-files: true` somente numa pasta preparada e conferida pelo produtor, nunca sobre o checkout inteiro.
+
+Quando o build precisar de dados de `.github/`, o produtor deve selecionar arquivos individualmente e mapear, por exemplo, `.github/build-impact.yml` para `mirror-auxiliar/github/build-impact.yml` antes de calcular o manifesto. Recuse colisões com esse prefixo. Armazene definições históricas apenas como dados. O mesmo vale para descritores Git que precisem ser arquivados sob nome inerte. Nunca restaure workflows, ações ou controle Git em caminhos ativos. Leia apenas a configuração auxiliar revisada ou copie-a para um diretório de trabalho descartável no job sem privilégios. Reserve o caminho do destino.json ao motor.
+
+O lote usa arquivos temporários numéricos e confere cada ID de blob antes de formar a árvore Git. Dimensione disco para o repositório temporário e o lote descompactado, além de memória para o ZIP e os dados expandidos. O transporte não divide pacotes nem avança a branch quando a validação falha. Mudanças no job de implantação devem ter revisão própria no destino. Um site ativo na origem pública exige planejar a transição antes de torná-la privada.
+
 ### Contrato do destino
 
 Instalar `.github/workflows/guinalzid-mirroring-from-free-to-paid-publish-project.yml` na principal protegida do destino com o mesmo `mirror.py` da origem em `.github/guinalzid/mirroring-from-free-to-paid/`. O motor lê a configuração replicada pelo SHA e exige o perfil `projeto`. Preservar o nome de execução e os dois parâmetros abaixo. Este exemplo delega a preparação a uma ação local do próprio destino, em `.github/actions/preparar/action.yml`. O consumidor escolhe como implementá-la ou substitui esse passo pelos próprios jobs. Não ativar o exemplo sem definir o hook.

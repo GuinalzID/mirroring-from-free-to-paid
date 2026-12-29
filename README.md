@@ -111,7 +111,7 @@ Salve em `.github/guinalzid/mirroring-from-free-to-paid/destino.json`. Substitua
 | `branch_origem` | `main` por padrão. Deve coincidir com o evento e a principal efetiva. |
 | `branch_destino` | Branch exclusiva e diferente da principal. `main`, `master` e `dev` são reservadas. O perfil `projeto` também recusa `gh-pages`. |
 | `publicar` | Booleano. O padrão é `true` em Pages e `false` nos demais. `artefatos` exige `false`. |
-| `politica` | `padrao` para até 100 arquivos, 1 MB por item e 10 MB no total. `volume` em Pages ou projeto usa Git em lote para até 500 arquivos, 3 MB por item e 64 MB totais. Valores decimais. |
+| `politica` | `padrao` para até 100 arquivos, 1 MB por item e 10 MB no total. `volume` em Pages ou projeto usa Git em lote para até 500 arquivos, 3 MB por item e 64 MB totais. Só o perfil `projeto` aceita [`projeto-amplo`](docs/05-projetos.md#projetos-maiores) para 3.000 arquivos, 16 MB por item e 256 MB totais. Valores decimais. |
 | `politica_publica` | Somente Pages com volume. [Autorize downloads especiais e caminhos históricos](docs/05-projetos.md#preservar-urls-no-perfil-pages) por caminho, tipo, tamanho e hash. |
 | `remocoes` | Lista de caminhos exatos relativos à raiz da réplica. Vazia por padrão. Sem curingas. Consulte [proteção e recuperação](#proteção-e-recuperação). |
 
