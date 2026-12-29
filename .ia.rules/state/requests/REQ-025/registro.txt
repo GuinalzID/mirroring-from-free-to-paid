@@ -1,3 +1,4 @@
 REQ-025 | 2026-12-29T17:20:33.272762-03:00 | Codex · supervisão da integração | FT-053 e FT-054 | RCF.md
 pedido.txt SHA256 277bc6d70e7498223cbf61b490d46d488a59e5b0e7b72956d4d144efa92c2dbb
 Base 2cccadd após v0.0.16. Sem acervo de recusas. RCF.md com 29881 bytes. Manter sua entrada única e os controles da REQ-024. Para operadores de origens privadas, acrescentar apenas o contrato de retomada local e projeção por conta. Ferramentas do repositório, sem mudar ZIP, release, consumidores ou referências dos pares. FT-046 independente.
+2026-12-29T17:23:07.097698-03:00 | Supervisão · amostra e parâmetros da FT-054 | adendo-01.txt SHA256 f93fe30895d1980e5cf8cab5a2933c5d726434813c6da9d1020f0281d36f0dbb

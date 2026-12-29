@@ -48,7 +48,7 @@ flowchart TB
     class X erro
 ```
 
-Quando os caminhos e os objetos coincidem, o motor não envia arquivos, não cria commits e não abre uma sessão Git com o destino. Ele ainda confere as pontas e, quando há publicação, procura a execução anterior. Com `aguardar: false`, o emissor termina após obter o identificador da execução. A conclusão deve ser conferida no destino. Para sites no perfil `projeto`, [compare a entrada antes do ZIP e confirme a publicação por leitura](docs/11-eficiencia.md#confirmação-de-projeto-sem-espera). O recibo exige a execução exata e a prova HTTPS.
+Quando os caminhos e os objetos coincidem, o motor não envia arquivos, não cria commits e não abre uma sessão Git com o destino. Ele ainda confere as pontas e, quando há publicação, procura a execução anterior. Com `aguardar: false`, o emissor termina após obter o identificador da execução. A conclusão deve ser conferida no destino. Para sites no perfil `projeto`, [compare a entrada antes do ZIP e confirme a publicação por leitura](docs/11-eficiencia.md#confirmação-de-projeto-sem-espera). O recibo exige a execução exata e a prova HTTPS. Um operador também pode [registrar a pendência e retomar pelo diário local](docs/11-eficiencia.md#diário-local-para-o-operador). A principal protegida e a réplica têm [funções distintas](docs/11-eficiencia.md#branches-do-destino-e-persistência).
 
 Se houver divergência de identidade, remoção sem autorização ou edição externa da réplica, a operação é bloqueada. Uma falha **após** o avanço da réplica pode deixar o site na versão anterior. [Como recuperar](#proteção-e-recuperação).
 
@@ -82,7 +82,7 @@ No [ensaio completo no Actions](docs/11-eficiencia.md#emissor-oficial-no-actions
 
 Na [prova com Pages](docs/11-eficiencia.md#prova-hospedada-com-transporte-local), o destino levou 26 segundos de jobs nas duas versões. Para distinguir o isolamento de tokens da ausência de usuários em comum, [confira os colaboradores efetivos](docs/11-eficiencia.md#verificação-de-colaboradores) antes de medir.
 
-Cada proprietário responde pelo consumo dos jobs em seus repositórios. O plano do destino não amplia a franquia da origem. Um envio pode ocupar minutos **nos dois lados ao mesmo tempo**. Na origem, conte o build opcional e o tempo do emissor aguardando o destino. No destino, some validação, compilação e implantação. Na manutenção, conte o job no anfitrião escolhido. [Cobrança do Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+Cada proprietário responde pelo consumo dos jobs em seus repositórios. [Simule tentativas adicionais, retenções e saldo do plano](docs/11-eficiencia.md#dez-sites-e-30-de-tentativas-adicionais) antes de ativar. O plano do destino não amplia a franquia da origem. Um envio pode ocupar minutos **nos dois lados ao mesmo tempo**. Na origem, conte o build opcional e o tempo do emissor aguardando o destino. No destino, some validação, compilação e implantação. Na manutenção, conte o job no anfitrião escolhido. [Cobrança do Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
 
 | Recurso | Referência para planejar | Impacto prático |
 | --- | --- | --- |

@@ -235,3 +235,69 @@ python3 -I tools/capacidade.py --jobs 42 121 45 --mib 90 --horas 24 --extras 31 
 ```
 
 A simulação usa 10 sites × 31 entregas, 31 tentativas completas extras na conta e 31 dias. Inclua tentativas parciais e outras cargas nos totais adicionais. Com 20% de reserva sobre 3.000 min e 2.048 MiB, restam 2.400 min e 1.638,4 MiB médios. Sem extras ou outras cargas, isso equivale a 7,74 min por entrega e 163,84 MiB médios por site. Não há limite de entregas por site. O exemplo soma 1.905 min e 1.290 MiB médios. Com 341 tentativas e mais 78 min, 7 min por tentativa somam 2.465 min, ultrapassando a meta em 65 min. Com 6 min, são 2.124 min e sobram 276 min até a meta. Um job extra por tentativa pode consumir toda a margem. Meça o efeito na conta que executa cada etapa.
+
+## Branches do destino e persistência
+
+O perfil `projeto` publicado pelo workflow usa duas referências permanentes. Poucos commits na principal são esperados. O envio escreve na réplica, enquanto o [despacho](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch) e o controle da implantação usam a principal. O código de projeto não deve poder substituir o workflow que o valida. No Pages com Actions, a publicação usa o artefato preparado.
+
+| Referência | Quando é necessária | O que preservar |
+| --- | --- | --- |
+| Principal protegida, normalmente `main` | Todo destino com o hook de publicação | Workflow e motor confiáveis. Manter a referência e o histórico. Mudar a ponta exige reconciliar confirmações em curso. |
+| `mirror-project` ou branch dedicada configurada | Perfil projeto | Manter a cadeia de commits, a última árvore e o pai para deltas, remoções, confirmação e reversão por avanço. Nunca recriar a cada entrega. |
+| `gh-pages` | Réplica padrão de Pages ou artefatos, ou dependência legada | Dispensável no contrato de projeto. Verificar transição, configuração do Pages e outros pares antes de decidir sobre eventual referência antiga. |
+| `mirror-bootstrap` | [Transição](08-transicao.md) com reserva | Manter a reserva original na migração, retomada e janela de contingência. Após o aceite e a preservação das evidências, a entrega normal independe desse ramo. |
+| `mirror-estado-<origem>-<destino>` e variante `-pre` | Apenas no anfitrião do [agente de atualização](10-agente-actions.md) | Estado durável de atualização, adoção e recuperação. Preservar enquanto houver vínculo, inclusive em pausa. A adoção pode reler o diário anterior. |
+| `mirror-update-<versão>` ou proposta manual | [Atualização via PR](09-atualizacao.md) | Temporária até integração e reconciliação. O registro do PR, o SHA integrado, os inventários e o diário permanecem necessários. |
+| `dev`, ensaios e ramos particulares | Desenvolvimento ou laboratório | Sem exigência no par de produção. Identificar o dono, dependências externas, revisões exclusivas, proteções e PRs ainda abertos. |
+
+Na adoção, `contexto_adocao` em [atualizar.py](../atualizar.py) lê o SHA da proposta nos metadados do PR fechado. As conferências de ancestralidade e inventário usam commits e a principal protegida. A biblioteca dispensa manter a **referência de proposta** após adoção comprovada, sem pendência ou outro uso. A tabela não autoriza exclusões. Evite gatilhos amplos de push em ramos auxiliares. A quantidade de branches por si só não mede minutos de jobs.
+
+## Diário local para o operador
+
+A ferramenta [retomar_projeto.py](../tools/retomar_projeto.py) acompanha o repositório da biblioteca. Usa o motor de projeto da v0.0.16, sem mudar o ZIP publicado nem instalar automação. Escolha uma revisão confiável da biblioteca e execute com Python 3.12+ em modo isolado. A partir da raiz física da origem no SHA integrado, use um diretório absoluto privado, persistente, fora de qualquer checkout, protegido por permissões do operador (0700 em POSIX, ACL privada no Windows). Não use pasta pública, cache, disco efêmero do runner ou volume compartilhado sem garantias de bloqueio SQLite. Preserve backups consistentes com a ferramenta fechada.
+
+1. No despacho, capture os quatro outputs reais do envio em canal confiável. Registre a tentativa autorizada imediatamente, inclusive se o destino ainda estiver rodando. Para um run novo use 1. Se o envio reutilizou um run anterior, confira seu histórico e a tentativa aprovada. Guarde a `chave` emitida. Perda dos outputs antes desse registro exige reconciliar o despacho antes de qualquer repetição.
+2. Use `consultar` sem credencial para recuperar o último pedido, ou acrescente `--chave` para um registro anterior. A resposta `historico` pode conter um recibo antigo. Ela nunca libera divulgação.
+3. Na conclusão sinalizada por canal existente, na próxima rotina autorizada ou manualmente, faça uma única confirmação com a chave esperada. Se necessário acrescente `--entrada preparado` conforme a [regra de equivalência](#retomada-na-origem). Não há agendador, espera em runner, branch adicional ou credencial de retorno. Se não houver outro evento, o operador precisa retomar a última entrega antes da expiração das evidências.
+
+```sh
+ferramenta="$BIBLIOTECA/tools/retomar_projeto.py"
+python3 -I -B "$ferramenta" --diario "$DIRETORIO_PRIVADO" registrar \
+  --origem "$SHA" --replica "$REPLICA" --arvore "$ARVORE" --execucao "$RUN" --tentativa "$TENTATIVA"
+python3 -I -B "$ferramenta" --diario "$DIRETORIO_PRIVADO" consultar
+python3 -I -B "$ferramenta" --diario "$DIRETORIO_PRIVADO" confirmar --chave "$CHAVE"
+```
+
+Para avançar o diário já existente, acrescente `--anterior "$CHAVE_ATUAL"` ao registro seguinte **após** reconciliar a entrega anterior ou documentar sua substituição. Só o último pedido pode ser confirmado. Repetir o mesmo registro é idempotente. A chave detecta mudança de contexto, não autentica o remetente. Aceite parâmetros apenas do controle protegido. O banco guarda pedidos e recibos sem tokens, por par e em ordem. Um erro de rede, conteúdo antigo, tentativa trocada, alteração da política ou disputa impede aceitar a nova prova. Uma confirmação repetida **revalida** a execução e o HTTPS. O valor `novo` refere-se à gravação. Não use esse indicador como recibo de divulgação. Após interrupção, reconcilie a fila de divulgação por destino, réplica e canal.
+
+### Permissões por fase
+
+Somente `confirmar` precisa dos tokens. Aplique estes mínimos também ao `--confirmar-projeto` da v0.0.16, limitando cada token ao repositório indicado.
+
+| Lado | Leituras | Fundamentação |
+| --- | --- | --- |
+| Origem, `ORIGIN_TOKEN` | Metadata e Contents | [Repositório](https://docs.github.com/en/rest/repos/repos#get-a-repository), [arquivos](https://docs.github.com/en/rest/repos/contents#get-repository-content) e [ref](https://docs.github.com/en/rest/git/refs#get-a-reference). Com destino implícito, verificar também a [permissão do mantenedor](https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user). |
+| Destino, `MIRROR_READ_TOKEN` | Metadata, Contents e Actions | Repositório, refs, commit e árvore gerenciada, [run](https://docs.github.com/en/rest/actions/workflow-runs#get-a-workflow-run) e [jobs da tentativa](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run-attempt). |
+
+A confirmação de projeto usa HTTPS público sem token para o marcador e o índice. Não consulta `/pages`. A fase de envio ainda consulta esse endpoint se o repositório indicar Pages habilitado. Mantenha as permissões específicas de envio e de implantação separadas da confirmação.
+
+## Dez sites e 30% de tentativas adicionais
+
+Use os valores do seu proprietário. O exemplo calcula 10 × 31 = 310 entregas, mais 93 tentativas completas e 300 minutos de outras cargas. O percentual é inteiro e arredondado para cima uma única vez na conta. Em uma origem Free com 31 entregas, a projeção conservadora separada é de 41 tentativas. Dez tetos individuais desse tipo dariam 410, enquanto a hipótese agregada do Team é 403.
+
+```sh
+python3 -I tools/capacidade.py --jobs 180 60 60 --extras-percentual 30 --outros-min 300 \
+  --artefato 51221199 24 --artefato 326 48 --avulso 8271612 24 93 --limites --exigir-reserva
+```
+
+| Segundos por job | Minutos arredondados | Total mensal | Saldo até 3.000 | Margem até 2.400 |
+| --- | --- | ---: | ---: | ---: |
+| 339 + 28, amostra anterior | 6 + 1 | 3.121 | −121 | −721 |
+| 240 + 60 + 60, meta intermediária | 4 + 1 + 1 | 2.718 | 282 | −318 |
+| 180 + 60 + 60, meta com reserva | 3 + 1 + 1 | 2.315 | 685 | 85 |
+
+Após as outras cargas, o teto médio por tentativa é 6,69 min na franquia integral e 5,21 min preservando 20%. Na hipótese de cinco minutos, há margem para 85 minutos adicionais ao longo do mês. Um segundo além de 60 em um job de todas as tentativas consome mais 403 minutos. Mire tempos abaixo dos degraus, meça a dispersão e contabilize todos os jobs do proprietário. Otimize o build sem misturar execução de fontes com controle de empacotamento ou permissão de deploy. Reuse a prova dos jobs existentes. Uma confirmação em operador local não abre job no Team. Antes do ZIP use a comparação integral quando a seleção for confiável. Reaproveite uma entrega igual só com comprovação vigente.
+
+`--artefato BYTES HORAS` soma uma retenção por tentativa. `--avulso BYTES HORAS QUANTIDADE` cobre o total indicado no ciclo, por exemplo diagnósticos. A hipótese acima aloca Pages e recibo a todas as tentativas e um diagnóstico a cada extra, resultando em 658,70 MiB médios em 31 dias. Só inclua o recibo nessa conta se ele for armazenado ali. Some intermediários e outras ocupações reais com os mesmos parâmetros ou `--outros-mib`. O ZIP de origem de 153.502.913 bytes por 24 h pertence à respectiva Free e representa 193,61 MiB médios em 41 tentativas. Não some as cotas de organizações distintas. O cenário projeta consumo, não comprova a fatura nem a redução real dos tempos.
+
+`--limites` informa os minutos por job, as retenções discriminadas em bytes, a margem até a meta e o saldo integral. `teto_mib_24h` é o volume total por tentativa equivalente a 24 h antes de descontar os artefatos recorrentes, já descontadas as outras cargas e retenções avulsas. `--exigir-reserva` retorna código 1 após imprimir a projeção fora da meta. Use na revisão de capacidade, nunca para interromper a confirmação de entregas já iniciadas. Sem esse parâmetro a saída continua informativa. A opção de consumo nulo permanece independente.

@@ -1,7 +1,5 @@
 # GuinalzID · mirroring-from-free-to-paid | https://github.com/GuinalzID/mirroring-from-free-to-paid | RCF.md | MPL-2.0
 FT-046|tipo=implementacao_codigo|criado_em=2026-12-29T11:06:59.773299-03:00|status=em andamento|nome=Eficiência do espelhamento|objetivo=Reduzir transferências, escritas e esperas e validar a retomada e o custo|depende=FT-045|detalhe=.ia.rules/state/fronts/FT-046.ia|origem=REQ-022
 1/1 Reduzir transferências, escritas e esperas e validar a retomada e o custo | em andamento
-FT-053|tipo=implementacao_normativa|criado_em=2026-12-29T17:20:33.272762-03:00|status=em andamento|nome=Retomada e franquia por conta|objetivo=Definir o registro durável e o orçamento de projeto|depende=FT-051|detalhe=.ia.rules/state/fronts/FT-053.ia|origem=REQ-025
-1/1 Definir o registro durável e o orçamento de projeto | em andamento
 FT-054|tipo=implementacao_codigo|criado_em=2026-12-29T17:20:33.272762-03:00|status=em andamento|nome=Retomada local de projeto|objetivo=Registrar pendência e prova, projetar novas tentativas e documentar branches|depende=FT-053|detalhe=.ia.rules/state/fronts/FT-054.ia|origem=REQ-025
 1/1 Registrar pendência e prova, projetar novas tentativas e documentar branches | em andamento
