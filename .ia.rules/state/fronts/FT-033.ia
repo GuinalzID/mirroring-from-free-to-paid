@@ -1,3 +1,5 @@
-FT-033|tipo=implementacao_codigo|criado_em=2026-12-29T01:45:57.545094-03:00|status=em andamento|nome=Custo da consulta de release|objetivo=Homologar a consulta com metadados reais sem baixar ZIP ou gravar estado em repetição|depende=FT-032|detalhe=.ia.rules/state/fronts/FT-033.ia|origem=REQ-017
-1/1 Homologar a consulta com metadados reais sem baixar ZIP ou gravar estado em repetição | em andamento
+FT-033|tipo=implementacao_codigo|criado_em=2026-12-29T01:45:57.545094-03:00|status=concluido|nome=Custo da consulta de release|objetivo=Homologar a consulta com metadados reais sem baixar ZIP ou gravar estado em repetição|depende=FT-032|detalhe=.ia.rules/state/fronts/FT-033.ia|origem=REQ-017
+1/1 Homologar a consulta com metadados reais sem baixar ZIP ou gravar estado em repetição | concluído
 REQ-017 | homologação específica da issue #16 após a implementação consolidada na FT-032
+v0.0.9 · Na v0.0.9, o recibo permite decidir antes de baixar o ZIP. Em ensaio com metadados reais, a primeira análise transferiu dois pacotes e duas repetições mediram zero ZIP, zero bytes de ZIP e zero gravações. Confirmado em dois consumidores por reconciliações reais, com diário e pontas idênticos na repetição. A consulta agendada em leitura também reconheceu o recibo confirmado. Erro de API, alteração de digest ou pendência não confirmam estabilidade.
+github:GuinalzID/mirroring-from-free-to-paid#16 · release=0.0.9 · issue_state=corrigida · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/16#issuecomment-8175173065

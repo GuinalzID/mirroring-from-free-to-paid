@@ -1,3 +1,5 @@
-FT-032|tipo=implementacao_codigo|criado_em=2026-12-29T01:23:16.951492-03:00|status=em andamento|nome=Integridade declarada pelo consumidor|objetivo=Implementar e testar atualização atômica de referências de integridade com componentes oficiais|depende=FT-031|detalhe=.ia.rules/state/fronts/FT-032.ia|origem=REQ-017
-1/1 Implementar e testar atualização atômica de referências de integridade com componentes oficiais | em andamento
+FT-032|tipo=implementacao_codigo|criado_em=2026-12-29T01:23:16.951492-03:00|status=concluido|nome=Integridade declarada pelo consumidor|objetivo=Implementar e testar atualização atômica de referências de integridade com componentes oficiais|depende=FT-031|detalhe=.ia.rules/state/fronts/FT-032.ia|origem=REQ-017
+1/1 Implementar e testar atualização atômica de referências de integridade com componentes oficiais | concluído
 REQ-017 | issue #14 | aceite em .ia.rules/state/requests/REQ-017/issue-14.json
+v0.0.9 · A v0.0.9 introduziu a pré-migração restrita aos scripts do destino privado, por PR com aprovação. Diagnóstico, inicialização e duas reconciliações em Actions passaram com a origem pública ativa e sem credencial da origem. O plano vazio não criou PR, commit de produção ou implantação. Conferidos 425 arquivos por HTTPS em cada host. A política, a recuperação e os testes de divergência estão no guia e na suíte.
+github:GuinalzID/mirroring-from-free-to-paid#15 · release=0.0.9 · issue_state=corrigida · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/15#issuecomment-8175172361

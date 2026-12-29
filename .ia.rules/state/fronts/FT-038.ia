@@ -1,3 +1,4 @@
-FT-038|tipo=implementacao_codigo|criado_em=2026-12-29T02:03:25.953722-03:00|status=em andamento|nome=Biblioteca pública|objetivo=Implementar distribuição MPL-2.0 e verificar consulta pública sem segredo dedicado|depende=FT-037|detalhe=.ia.rules/state/fronts/FT-038.ia|origem=REQ-018
-1/1 Implementar distribuição MPL-2.0 e verificar consulta pública sem segredo dedicado | em andamento
+FT-038|tipo=implementacao_codigo|criado_em=2026-12-29T02:03:25.953722-03:00|status=concluido|nome=Biblioteca pública|objetivo=Implementar distribuição MPL-2.0 e verificar consulta pública sem segredo dedicado|depende=FT-037|detalhe=.ia.rules/state/fronts/FT-038.ia|origem=REQ-018
+1/1 Implementar distribuição MPL-2.0 e verificar consulta pública sem segredo dedicado | concluído
 REQ-018 | .ia.rules/state/requests/REQ-018/registro.txt
+v0.0.11 · CI 52454400141 · release 52454723169 · GitHub público, main padrão, licença MPL-2.0 reconhecida. Anexos validados byte a byte e por digest. ZIP e99276873b1f8a8a8a405de652435f2e809405e3132c96397fa3457f0a88f905. Consulta anônima iniciou por releases/latest sem catálogo. Leitores 0.0.9 e 0.0.10 aceitaram a nova distribuição.
