@@ -1,0 +1,9 @@
+Release v0.0.6
+
+- 4c75c2d chore: prepara release v0.0.6
+- 824e3ec docs: orienta recuperação e atualização da reserva na v0.0.6
+- c58716e docs: vincula FT-018 às garantias de leitura e criação exclusiva
+- 451c97c fix: cria e reconcilia a reserva por Git HTTPS sem sobrescrita (#8)
+- c1c2aa7 docs: exige reserva de até 90 MB sem sobrescrita
+- bce9ea2 docs: registra bloqueio da reserva de artefatos grandes (#8)
+- 757ecb8 docs: registra o aceite da issue #5 e a comunicação da v0.0.5
