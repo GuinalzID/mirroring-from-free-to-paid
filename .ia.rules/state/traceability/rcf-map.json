@@ -298,6 +298,20 @@
       "sentenceSha256": "c219ee07f034360b61adadaa6e319d8648d9069eb39fed6c1445e67a62b7bf9e",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "test_transicao.py",
+        "workflows/transicao.py"
+      ],
+      "commit": "451c97cfad79f18001b128ffdfcdf9bb59f6c995",
+      "ft": "FT-018",
+      "id": "0bca81d46e8bed3f42e9dfa2",
+      "line": 85,
+      "rcf": "RCF.md",
+      "sentenceSha256": "584255a19f2ef86188d3444c10603d918a723d6594208ac8d8170c53e6c37625",
+      "state": "synchronized",
+      "syncCommit": ""
     }
   ]
 }
