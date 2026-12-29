@@ -1,0 +1,5 @@
+REQ-015 | 2026-12-29T00:25:10.944609-03:00 | solicitante no Codex e issues #7, #9 e #10 | RCF.md | FT-021 a FT-026 | homologação no par privado dedicado e publicação da v0.0.8
+issue-10.json SHA256 90ed47681ab6cad4459d2bf1f20139979ff7b853d7d0df53ff11c0a5b1e769bc
+issue-7.json SHA256 441b1a85aaa7bc64f6fc5093bc26e11f82e7b1c3d6894a1f8d89009927420f48
+issue-9.json SHA256 ccf4d873215a140dfdf32fbdfec0290bc5443b14c7942a4b1961ace940540c23
+pedido.txt SHA256 e533acbeedd33486ec5cecc4e628891c8a3744a85b7fc77f6c3f9a474d90ad33

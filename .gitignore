@@ -313,3 +313,6 @@
 !/.ia.rules/state/requests/REQ-014/registro.txt
 !/.ia.rules/state/requests/REQ-014/issue-11.json
 !/.ia.rules/state/requests/REQ-014/adendo.txt
+!/.ia.rules/state/requests/REQ-015/
+!/.ia.rules/state/requests/REQ-015/*.txt
+!/.ia.rules/state/requests/REQ-015/issue-*.json

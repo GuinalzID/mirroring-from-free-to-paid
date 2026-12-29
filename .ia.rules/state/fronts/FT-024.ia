@@ -1,0 +1,3 @@
+FT-024|tipo=implementacao_codigo|criado_em=2026-12-29T00:25:10.944609-03:00|status=em andamento|nome=Exceções exatas do Pages|objetivo=Implementar e testar aprovação individual com inventário de upload e prova HTTPS|depende=FT-023|detalhe=.ia.rules/state/fronts/FT-024.ia|origem=REQ-015
+1/1 Implementar e testar aprovação individual com inventário de upload e prova HTTPS | em andamento
+REQ-015 | issue #9 | aceite e reprodução em .ia.rules/state/requests/REQ-015/issue-9.json

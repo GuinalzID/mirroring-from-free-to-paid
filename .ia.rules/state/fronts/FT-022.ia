@@ -1,0 +1,3 @@
+FT-022|tipo=implementacao_codigo|criado_em=2026-12-29T00:25:10.944609-03:00|status=em andamento|nome=Espera por par|objetivo=Implementar e testar prazo, confirmação e retomada do mesmo run|depende=FT-021|detalhe=.ia.rules/state/fronts/FT-022.ia|origem=REQ-015
+1/1 Implementar e testar prazo, confirmação e retomada do mesmo run | em andamento
+REQ-015 | issue #7 | aceite e reprodução em .ia.rules/state/requests/REQ-015/issue-7.json

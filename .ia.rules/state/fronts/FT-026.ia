@@ -1,0 +1,3 @@
+FT-026|tipo=implementacao_codigo|criado_em=2026-12-29T00:25:10.944609-03:00|status=em andamento|nome=Atualização recuperável|objetivo=Implementar e testar substituição de componentes oficiais com proteção de personalizações|depende=FT-025|detalhe=.ia.rules/state/fronts/FT-026.ia|origem=REQ-015
+1/1 Implementar e testar substituição de componentes oficiais com proteção de personalizações | em andamento
+REQ-015 | issue #10 | aceite e reprodução em .ia.rules/state/requests/REQ-015/issue-10.json

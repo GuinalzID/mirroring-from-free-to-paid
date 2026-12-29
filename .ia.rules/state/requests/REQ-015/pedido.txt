@@ -1,0 +1,1 @@
+Normatize e implemente, de forma consolidada, as issues #7, #9 e #10. Faça os testes automatizados e a homologação real, publique a release 0.0.8 e comunique aos dois chats.
