@@ -1,0 +1,2 @@
+REQ-022 | FT-046 | RCF.md 129 e 131 | #21 | usuário no chat | registro em 2026-12-29T12:22:04.777535-03:00 | adendo-01.txt SHA256 2e5ba3155cf16fa9b29645a57d83e6d3d53f25b9dff0669d90c6a254e6fb54bc
+REQ-022 | FT-046 | RCF.md 129 e 131 | #21 | usuário no chat | registro em 2026-12-29T12:22:04.779792-03:00 | adendo-02.txt SHA256 dca694823c66be6943615facba1ca40d49f940c818af4132e3f6720d1f00d704
