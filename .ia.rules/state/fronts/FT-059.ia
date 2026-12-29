@@ -1,3 +1,5 @@
-FT-059|tipo=implementacao_codigo|criado_em=2026-12-29T18:20:48.8967279-03:00|status=pendente|nome=Consumo da Vértice|objetivo=Identificar a documentação do projeto sem atribuir a marca aos produtos espelhados.|depende=FT-058|detalhe=.ia.rules/state/fronts/FT-059.ia|origem=.ia.rules/state/requests/FT-058/request.md
-1/2 Consumir símbolo e assinatura oficiais na documentação | pendente
-2/2 Conferir a aplicação local, os arquivos e as regressões | pendente
+FT-059|tipo=implementacao_codigo|criado_em=2026-12-29T18:20:48.8967279-03:00|status=concluído|nome=Consumo da Vértice|objetivo=Identificar a documentação do projeto sem atribuir a marca aos produtos espelhados.|depende=FT-058|detalhe=.ia.rules/state/fronts/FT-059.ia|origem=.ia.rules/state/requests/FT-058/request.md
+1/2 Consumir símbolo e assinatura oficiais na documentação | concluído
+2/2 Conferir a aplicação local, os arquivos e as regressões | concluído
+
+GuinalzID/marca ab195e0 conferido com node ../marca/consumir.mjs. python -B -m unittest test_readme, cinco testes aprovados. Os fluxos de espelhamento permanecem inalterados.

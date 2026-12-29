@@ -1,0 +1,1 @@
+Sim, aplicar e testar nos cinco projetos

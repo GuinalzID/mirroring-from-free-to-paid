@@ -1,5 +1,14 @@
 # mirroring-from-free-to-paid
 
+<a href="guinalz/simbolo-cor.svg">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="guinalz/guinalzid-inversa.svg">
+    <img alt="GuinalzID" src="guinalz/guinalzid-cor.svg" width="180">
+  </picture>
+</a>
+
+[Identidade oficial](https://github.com/GuinalzID/marca#consumo-nos-projetos) · [Revisão adotada](marca.json)
+
 [![Testes da main](https://github.com/GuinalzID/mirroring-from-free-to-paid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GuinalzID/mirroring-from-free-to-paid/actions/workflows/ci.yml?query=branch%3Amain)
 [![Artefato e reversão Git](https://github.com/GuinalzID/mirroring-from-free-to-paid/actions/workflows/homologacao.yml/badge.svg?branch=main)](https://github.com/GuinalzID/mirroring-from-free-to-paid/actions/workflows/homologacao.yml?query=branch%3Amain)
 [![Release da biblioteca](https://github.com/GuinalzID/mirroring-from-free-to-paid/actions/workflows/release.yml/badge.svg?branch=dev)](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/latest)
