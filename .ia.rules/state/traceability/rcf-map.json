@@ -778,13 +778,13 @@
         "README.md",
         "test_descarte.py"
       ],
-      "commit": "",
+      "commit": "9f9d83e94f3415fe9c6c278cda88c347d1e83b0d",
       "ft": "FT-061",
       "id": "d1871cdd3ebeec948d90e78e",
       "line": 151,
       "rcf": "RCF.md",
       "sentenceSha256": "db10bd379a248c110962b56e4cf04544ea750ba0deff8b50ecdc4cb26b66797b",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     }
   ]

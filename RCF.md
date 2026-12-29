@@ -148,4 +148,4 @@ Identificar a documentação do projeto sem atribuir a marca aos produtos espelh
 
 ## Descarte de ensaios
 
-Conforme a [REQ-028](.ia.rules/state/requests/REQ-028/registro.txt), a homologação da biblioteca DEVE descartar o volume sintético do Actions após o ensaio, sem manter versão anterior. Isolar a permissão de exclusão do código ensaiado, conferir repositório, execução, tentativa, revisão, nome e identificador do volume e limitar a retenção de contingência a um dia. Preservar os anexos de release, o histórico Git e os artefatos dos consumidores. [PENDENTE-CODIGO]
+Conforme a [REQ-028](.ia.rules/state/requests/REQ-028/registro.txt), a homologação da biblioteca DEVE descartar o volume sintético do Actions após o ensaio, sem manter versão anterior. Isolar a permissão de exclusão do código ensaiado, conferir repositório, execução, tentativa, revisão, nome e identificador do volume e limitar a retenção de contingência a um dia. Preservar os anexos de release, o histórico Git e os artefatos dos consumidores. [1e83b0d]
