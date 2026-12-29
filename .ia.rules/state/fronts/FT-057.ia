@@ -1,4 +1,7 @@
-FT-057|tipo=implementacao_codigo|criado_em=2026-12-29T17:58:23.779629-03:00|status=em andamento|nome=Retomada por agenda|objetivo=Confirmar apenas a pendência autorizada por disparo independente|depende=FT-056|detalhe=.ia.rules/state/fronts/FT-057.ia|origem=REQ-027
-1/1 Confirmar apenas a pendência autorizada por disparo independente | em andamento
+FT-057|tipo=implementacao_codigo|criado_em=2026-12-29T17:58:23.779629-03:00|status=concluido|nome=Retomada por agenda|objetivo=Confirmar apenas a pendência autorizada por disparo independente|depende=FT-056|detalhe=.ia.rules/state/fronts/FT-057.ia|origem=REQ-027
+1/1 Confirmar apenas a pendência autorizada por disparo independente | concluído
 REQ-027 | .ia.rules/state/requests/REQ-027/registro.txt | RCF.md
 Usar o diário e o motor atuais. Provar fila, conclusão, erro, disputa, inatividade e legado. Documentar agenda independente, custo e limites. Conferir tamanho sem limpeza.
+A opção registrar --automatico vincula a autorização à entrega e à tentativa. processar abre o diário da origem e encerra sem rede quando manual ou concluído. Fila mantém pendência. Mesmo motor da confirmação explícita, sem reenvio ou divulgação. A transação recusa substituição, duplicação de recibo ou reabertura por troca de autorização.
+Provas locais · python -B -m unittest -q com 203 testes, 201 aprovados e duas dispensas de plataforma no Windows. Cinco testes de hooks aprovados. Guia conferido. Exercícios com APIs simuladas incluem último envio sem novo push, falha, HTTPS divergente, revisão superada, entrada equivalente, disputa e retomada entre processos.
+Observação remota somente por leitura. A acumulação de artefatos de execuções distintas não mede o conteúdo da árvore Git. Sem limpeza ou alteração de consumidores. A agenda da origem precisa executar antes da expiração das provas. Sem ativação nem prova agendada em produção nesta frente. Mantidos locais os commits prévios da FT-055.

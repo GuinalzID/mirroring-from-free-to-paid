@@ -49,6 +49,88 @@ class Retomada(unittest.TestCase):
         """Uma invocação autônoma da interface."""
         return r.executar(self.base + list(args))
 
+    def test_agenda_ultima_entrega(self):
+        """Um único registro basta mesmo sem outra publicação ou operador."""
+        chave = self.executar(*self.args, "--automatico")["chave"]
+        with patch.dict(self.par.run, status="in_progress", conclusion=None):
+            self.assertEqual(self.executar("processar"), dict(estado="pendente", chave=chave))
+        self.assertEqual(self.leituras.count(("D/O_P", "/actions/runs/12")), 1)
+        self.assertIsNone(self.executar("consultar")["recibo"])
+        prova = self.executar("processar")
+        self.assertEqual((prova["estado"], prova["novo"], prova["chave"]), ("confirmado", True, chave))
+        self.assertEqual(prova["recibo"], self.executar("consultar")["recibo"])
+        self.assertRaisesRegex(r.M.Recusa, "ENTREGA_CONFIRMADA", self.executar, *self.args, "--anterior", chave)
+        self.leituras.clear()
+        with patch.dict(os.environ, clear=True):
+            self.assertEqual(self.executar("processar"), dict(estado="sem_pendencia"))
+        self.assertEqual(self.leituras, [])
+
+    def test_agenda_preserva_legado_e_consentimento(self):
+        """A intenção explícita entra na chave e nunca é herdada pela próxima tentativa."""
+        manual = self.executar(*self.args)["chave"]
+        with patch.dict(os.environ, clear=True):
+            self.assertEqual(self.executar("processar"), dict(estado="manual"))
+        self.assertRaises(r.M.Recusa, self.executar, *self.args, "--automatico")
+        a = self.executar(*self.args, "--anterior", manual, "--automatico")["chave"]
+        self.assertNotEqual(a, manual)
+        self.executar(*self.args[:-1], "2", "--anterior", a)
+        self.assertEqual(self.executar("processar"), dict(estado="manual"))
+        self.assertEqual(self.leituras, [])
+
+    def test_agenda_nao_reabre_prova(self):
+        """Uma troca de autorização não pode gerar outra confirmação da mesma entrega."""
+        chave = self.executar(*self.args)["chave"]
+        self.assertTrue(self.executar("confirmar", "--chave", chave)["novo"])
+        self.assertRaisesRegex(r.M.Recusa, "ENTREGA_CONFIRMADA", self.executar, *self.args,
+                               "--anterior", chave, "--automatico")
+        self.assertEqual(self.executar("processar"), dict(estado="sem_pendencia"))
+
+    def test_agenda_nao_converte_falha_em_sucesso(self):
+        """Falha, revisão incerta e HTTPS divergente deixam o pedido sem recibo."""
+        self.executar(*self.args, "--automatico")
+        for campos in (dict(conclusion="failure"), dict(run_attempt=2), dict(head_sha=SHA)):
+            with patch.dict(self.par.run, campos):
+                self.assertRaises(ValueError, self.executar, "processar")
+        self.http["verificar_http"] = lambda *a, **kw: False
+        self.assertRaisesRegex(r.M.Recusa, "HTTPS_DIVERGENTE", self.executar, "processar")
+        self.assertIsNone(self.executar("consultar")["recibo"])
+        self.http["verificar_http"] = lambda *a, **kw: True
+        self.assertTrue(self.executar("processar")["novo"])
+
+    def test_agenda_com_outra_confirmacao(self):
+        """Uma confirmação simultânea não produz dois sinais de conclusão automática."""
+        chave = self.executar(*self.args, "--automatico")["chave"]
+
+        def concluir(*args, **kwargs):
+            """Concluir a mesma entrega durante a verificação pelo agendador."""
+            self.http["verificar_http"] = lambda *a, **kw: True
+            self.assertTrue(self.executar("confirmar", "--chave", chave)["novo"])
+            return True
+        self.http["verificar_http"] = concluir
+        self.assertEqual(self.executar("processar"), dict(estado="sem_pendencia"))
+        self.assertEqual(self.executar("consultar")["recibo"]["execucao"], 12)
+
+    def test_agenda_superada(self):
+        """Troca de pendência não deixa confirmar a revisão antiga nem a sucessora."""
+        chave = self.executar(*self.args, "--automatico")["chave"]
+
+        def alterar(*args, **kwargs):
+            """Registrar uma tentativa posterior durante o HTTPS."""
+            self.executar(*self.args[:-1], "2", "--anterior", chave, "--automatico")
+            return True
+        self.http["verificar_http"] = alterar
+        self.assertRaisesRegex(r.M.Recusa, "DIARIO_ALTERADO", self.executar, "processar")
+        self.assertIsNone(self.executar("consultar", "--chave", chave)["recibo"])
+        self.assertIsNone(self.executar("consultar")["recibo"])
+
+    def test_agenda_com_entrada(self):
+        """O uso da réplica anterior continua exigindo equivalência integral."""
+        self.executar(*self.args, "--automatico")
+        self.par.destino["/git/commits/" + PAI]["message"] = r.M.mensagem(
+            self.par.cfg, NOVO, ARVORE, "a"*40)
+        self.assertRaisesRegex(r.M.Recusa, "ORIGEM_DIVERGENTE", self.executar, "processar")
+        self.assertEqual(self.executar("processar", "--entrada", str(self.par.entrada))["estado"], "confirmado")
+
     def test_pendente_falha_e_retomada(self):
         """Nenhuma confirmação da fila ou do histórico. Só duas leituras do run no sucesso."""
         a = self.executar(*self.args)
@@ -173,4 +255,6 @@ class Capacidade(unittest.TestCase):
                                              "--execucao", "12", "--tentativa", "1"], cwd=origem, timeout=15)
             b = subprocess.check_output(cli+["consultar"], cwd=origem, timeout=15)
             self.assertEqual(json.loads(a)["chave"], json.loads(b)["chave"])
+            c = subprocess.check_output(cli+["processar"], cwd=origem, timeout=15)
+            self.assertEqual(json.loads(c), dict(estado="manual"))
             self.assertIsNone(json.loads(b)["recibo"])

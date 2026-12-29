@@ -1,4 +1,5 @@
-FT-056|tipo=implementacao_normativa|criado_em=2026-12-29T17:58:23.779629-03:00|status=em andamento|nome=Confirmação autônoma|objetivo=Vincular a autorização de retomada à entrega|depende=FT-053|detalhe=.ia.rules/state/fronts/FT-056.ia|origem=REQ-027
-1/1 Vincular a autorização de retomada à entrega | em andamento
+FT-056|tipo=implementacao_normativa|criado_em=2026-12-29T17:58:23.779629-03:00|status=concluido|nome=Confirmação autônoma|objetivo=Vincular a autorização de retomada à entrega|depende=FT-053|detalhe=.ia.rules/state/fronts/FT-056.ia|origem=REQ-027
+1/1 Vincular a autorização de retomada à entrega | concluído
 REQ-027 | .ia.rules/state/requests/REQ-027/registro.txt | RCF.md
 Manter a leitura explícita e os invariantes de REQ-024 e REQ-025, sem depender de próximo push.
+RCF.md linha 141 · 324569d · 505 bytes antes do marcador. Preservadas as 139 linhas anteriores. Automação optativa para o operador, sob as provas existentes. FT-057.

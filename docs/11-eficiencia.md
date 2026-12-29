@@ -211,7 +211,7 @@ A prova usa os [jobs da tentativa exata](https://docs.github.com/en/rest/actions
 
 ### Retomada na origem
 
-Use um operador ou supervisor autorizado na origem. Ao receber a conclusão do destino por um canal confiável já disponível, leia o diário e faça uma consulta. Sem canal entre contas, retome manualmente ou na próxima execução já prevista, inclusive se não houver alterações. O evento de conclusão local de um workflow não atravessa repositórios. Conserve pendências sem prazo implícito de sucesso. Defina alerta e retomada manual antes de expirar o histórico de runs. Não mantenha runner dormindo, não instale cron frequente e nunca entregue ao destino uma credencial de escrita na origem.
+Use um operador ou supervisor autorizado na origem. Ao receber a conclusão do destino por um canal confiável já disponível, leia o diário e faça uma consulta. Sem canal entre contas, use a [retomada por agenda](#última-entrega-sem-novo-push), inclusive se não houver alterações. O evento de conclusão local de um workflow não atravessa repositórios. Conserve pendências sem prazo implícito de sucesso. Defina alerta antes de expirar o histórico de runs. Não mantenha runner dormindo, não instale cron frequente e nunca entregue ao destino uma credencial de escrita na origem.
 
 ```sh
 python3 -I "$motor" --confirmar-projeto --origem "$SHA" --replica "$REPLICA" \
@@ -254,11 +254,11 @@ Na adoção, `contexto_adocao` em [atualizar.py](../atualizar.py) lê o SHA da p
 
 ## Diário local para o operador
 
-A ferramenta [retomar_projeto.py](../tools/retomar_projeto.py) acompanha o repositório da biblioteca. Usa o motor de projeto da v0.0.16, sem mudar o ZIP publicado nem instalar automação. Escolha uma revisão confiável da biblioteca e execute com Python 3.12+ em modo isolado. A partir da raiz física da origem no SHA integrado, use um diretório absoluto privado, persistente, fora de qualquer checkout, protegido por permissões do operador (0700 em POSIX, ACL privada no Windows). Não use pasta pública, cache, disco efêmero do runner ou volume compartilhado sem garantias de bloqueio SQLite. Preserve backups consistentes com a ferramenta fechada.
+A ferramenta [retomar_projeto.py](../tools/retomar_projeto.py) acompanha o repositório da biblioteca. Usa o contrato do motor de projeto da v0.0.16. As opções de agenda pertencem à ferramenta do repositório e não alteram o ZIP publicado. Escolha uma revisão confiável da biblioteca e execute com Python 3.12+ em modo isolado. A partir da raiz física da origem no SHA integrado, use um diretório absoluto privado, persistente, fora de qualquer checkout, protegido por permissões do operador (0700 em POSIX, ACL privada no Windows). Não use pasta pública, cache, disco efêmero do runner ou volume compartilhado sem garantias de bloqueio SQLite. Preserve backups consistentes com a ferramenta fechada.
 
 1. No despacho, capture os quatro outputs reais do envio em canal confiável. Registre a tentativa autorizada imediatamente, inclusive se o destino ainda estiver rodando. Para um run novo use 1. Se o envio reutilizou um run anterior, confira seu histórico e a tentativa aprovada. Guarde a `chave` emitida. Perda dos outputs antes desse registro exige reconciliar o despacho antes de qualquer repetição.
 2. Use `consultar` sem credencial para recuperar o último pedido, ou acrescente `--chave` para um registro anterior. A resposta `historico` pode conter um recibo antigo. Ela nunca libera divulgação.
-3. Na conclusão sinalizada por canal existente, na próxima rotina autorizada ou manualmente, faça uma única confirmação com a chave esperada. Se necessário acrescente `--entrada preparado` conforme a [regra de equivalência](#retomada-na-origem). Não há agendador, espera em runner, branch adicional ou credencial de retorno. Se não houver outro evento, o operador precisa retomar a última entrega antes da expiração das evidências.
+3. Na conclusão sinalizada por canal existente, na próxima rotina autorizada ou manualmente, faça uma única confirmação com a chave esperada. Se necessário acrescente `--entrada preparado` conforme a [regra de equivalência](#retomada-na-origem). Para a última entrega, habilite a retomada por agenda abaixo ou use a confirmação manual.
 
 ```sh
 ferramenta="$BIBLIOTECA/tools/retomar_projeto.py"
@@ -270,9 +270,51 @@ python3 -I -B "$ferramenta" --diario "$DIRETORIO_PRIVADO" confirmar --chave "$CH
 
 Para avançar o diário já existente, acrescente `--anterior "$CHAVE_ATUAL"` ao registro seguinte **após** reconciliar a entrega anterior ou documentar sua substituição. Só o último pedido pode ser confirmado. Repetir o mesmo registro é idempotente. A chave detecta mudança de contexto, não autentica o remetente. Aceite parâmetros apenas do controle protegido. O banco guarda pedidos e recibos sem tokens, por par e em ordem. Um erro de rede, conteúdo antigo, tentativa trocada, alteração da política ou disputa impede aceitar a nova prova. Uma confirmação repetida **revalida** a execução e o HTTPS. O valor `novo` refere-se à gravação. Não use esse indicador como recibo de divulgação. Após interrupção, reconcilie a fila de divulgação por destino, réplica e canal.
 
+### Última entrega sem novo push
+
+Escolha **um** executor da origem. A agenda dá oportunidade de retomar mesmo depois da última publicação. Ela não prevê o instante de conclusão nem exige um processo à espera. Um disparo perdido deixa a pendência para o seguinte. Defina o intervalo abaixo da retenção mais curta de todas as provas obrigatórias, com margem para falhas e atraso de propagação. Monitore a idade das pendências e o funcionamento do agendador. Nunca transforme a expiração em sucesso.
+
+**Operador com disco persistente.** No passo confiável que registra o despacho, acrescente `--automatico`. A autorização integra a chave desse registro. Mantenha `--anterior` para substituir um registro existente depois de reconciliá-lo. A tentativa seguinte exige sua própria autorização. Registros antigos continuam manuais. Se um registro manual ainda estiver pendente, revise os seus campos antes de registrá-los com `--automatico --anterior "$CHAVE_ATUAL"`. O diário recusa reabrir a mesma entrega já comprovada por simples troca de autorização.
+
+```sh
+# Primeiro despacho aprovado. Na atualização, informe também --anterior.
+python3 -I -B "$ferramenta" --diario "$DIRETORIO_PRIVADO" registrar --automatico \
+  --origem "$SHA" --replica "$REPLICA" --arvore "$ARVORE" --execucao "$RUN" --tentativa "$TENTATIVA"
+
+# Comando do agendador, em outro processo, sem chave, ID externo ou novo push.
+python3 -I -B "$ferramenta" --diario "$DIRETORIO_PRIVADO" processar
+```
+
+Configure uma vez a tarefa de recuperação no anfitrião que tem acesso ao mesmo diário. Inicie após o primeiro registro. Um banco ausente gera erro para não ocultar perda de estado. Use uma conta restrita, diretório de trabalho da origem protegida e executável e biblioteca em caminhos absolutos confiáveis. Forneça os dois tokens de leitura pelo mecanismo privado do executor. Nunca grave tokens nos argumentos, no crontab ou no repositório. Se a réplica vier de outro SHA, disponibilize também a entrada determinística aprovada daquela revisão com `processar --entrada /caminho/preparado`. Preserve a entrada até o recibo. Uma mudança de ponta exige a reconciliação normal.
+
+Exemplo de crontab do operador em máquina persistente com ambiente de leitura já provisionado. O intervalo de uma hora é ilustrativo. No Agendador de Tarefas do Windows use a mesma linha de Python, o diretório da origem em **Iniciar em** e uma recorrência independente da publicação. Desative a sobreposição e configure a recuperação após indisponibilidade da máquina.
+
+```cron
+17 * * * * cd /srv/origem && /usr/bin/python3 -I -B /srv/biblioteca/tools/retomar_projeto.py --diario /srv/privado/mirror processar
+```
+
+| Resultado de `processar` | Comportamento |
+| --- | --- |
+| `manual` ou `sem_pendencia` | Sem trabalho autorizado. Se já havia recibo, não refaz a prova. Sem chamadas à rede quando o processo começa nesse estado. |
+| `pendente` | O run esperado ainda não terminou. Sai após a consulta, sem gravar recibo. |
+| `confirmado` | Prova completa, incluindo tentativa, controle vigente e HTTPS. Gravação condicional. A conclusão concorrente não emite dois resultados automáticos de confirmação. |
+| Código de saída diferente de zero | A prova não foi aceita. Preserve o diário. Investigue falha, mudança de revisão, autorização, indisponibilidade ou evidência expirada. |
+
+Somente `confirmado` atesta a entrega nesta chamada. Não dispare divulgação pelo código de saída zero. O recibo no diário sobrevive a uma interrupção depois da gravação. Recupere a fila de divulgação separadamente com sua chave idempotente. A opção `confirmar --chave` continua revalidando a pedido.
+
+**Origem hospedada no GitHub Actions.** Quando o consumidor já tem diário persistente e rotina de confirmação, execute essa rotina no início da agenda da origem, antes de verificar se existem artigos ou alterações. Não use SQLite em um runner descartável. Não mantenha duas agendas para o mesmo par. O workflow precisa estar na principal protegida. Se ainda não há agenda, este fragmento adiciona uma oportunidade diária ao bloco `on` do workflow confiável da origem. Preserve os outros eventos e autorize explicitamente `schedule` no controle de confirmação, nunca no de envio.
+
+```yaml
+on:
+  schedule:
+    - cron: '17 3 * * *'
+```
+
+A agenda usa o diário da origem e o mesmo `--confirmar-projeto`. Confira o SHA, a execução e a tentativa registrados, o estado anterior e o recibo antes de persistir por comparação de revisão. Separe a leitura da escrita local à origem. Não passe uma credencial da origem ao projeto do destino. Um [evento agendado](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) pode atrasar ou ser descartado. Uma agenda diária nova com um job Linux de até 60 s por execução adiciona até 31 minutos em 31 execuções na conta de origem. Conte separadamente outros jobs e repetições. Reaproveite uma agenda existente quando possível.
+
 ### Permissões por fase
 
-Somente `confirmar` precisa dos tokens. Aplique estes mínimos também ao `--confirmar-projeto` da v0.0.16, limitando cada token ao repositório indicado.
+Somente `confirmar` e `processar` com pendência autorizada precisam dos tokens. Aplique estes mínimos também ao `--confirmar-projeto` da v0.0.16, limitando cada token ao repositório indicado.
 
 | Lado | Leituras | Fundamentação |
 | --- | --- | --- |

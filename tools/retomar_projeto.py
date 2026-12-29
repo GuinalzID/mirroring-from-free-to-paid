@@ -80,6 +80,13 @@ def registrar(db, pedido, anterior):
         M.checar((ultimo[0] if ultimo else None) == anterior, "DIARIO_ALTERADO")
         M.checar(not db.execute("SELECT 1 FROM entregas WHERE chave=?", (chave,)).fetchone(),
                  "REGISTRO_SUPERADO")
+        # A mudança de autorização não pode reabrir uma prova já gravada, inclusive no histórico.
+        alternativo = dict(pedido)
+        if not alternativo.pop("automatico", False):
+            alternativo["automatico"] = True
+        outra = hashlib.sha256(codificar(alternativo).encode()).hexdigest()
+        M.checar(not db.execute("SELECT 1 FROM entregas WHERE chave=? AND recibo IS NOT NULL",
+                                (outra,)).fetchone(), "ENTREGA_CONFIRMADA")
         previo = db.execute("SELECT tentativa,pedido FROM entregas WHERE execucao=? ORDER BY ordem DESC LIMIT 1",
                             (run,)).fetchone()
         if previo:
@@ -91,18 +98,33 @@ def registrar(db, pedido, anterior):
     return dict(estado="registrado", chave=chave, novo=True)
 
 
-def confirmar(db, chave, dados, bruto, entrada):
-    """Consultar o motor sem travar o banco durante a rede. Só anexar prova à mesma pendência."""
+def confirmar(db, chave, dados, bruto, entrada, *, automatico=False):
+    """Retomar uma única entrega. Nunca sustentar um runner à espera do destino."""
     registro = atual(db)
-    M.checar(registro and registro[0] == chave and hashlib.sha256(registro[1].encode()).hexdigest() == chave,
+    M.checar(registro and hashlib.sha256(registro[1].encode()).hexdigest() == registro[0],
              "DIARIO_ALTERADO")
     pedido = json.loads(registro[1], object_pairs_hook=M.unicos)
+    # O consentimento integra a chave do diário, não os dados recebidos do destino.
+    autorizado = pedido.pop("automatico", False)
+    if automatico:
+        if registro[2] is not None:
+            return dict(estado="sem_pendencia")
+        if autorizado is not True:
+            return dict(estado="manual")
+        chave = registro[0]
+    M.checar(registro[0] == chave, "DIARIO_ALTERADO")
     M.exigir(pedido["politica"] == hashlib.sha256(bruto).hexdigest())
     origem = M.canal(dados["origem"], os.environ["ORIGIN_TOKEN"])
     dados = M.resolver_destino(origem, dados)
     destino = M.canal(dados["destino"], os.environ["MIRROR_READ_TOKEN"])
-    prova = M.consultar_projeto(origem, destino, dados, bruto, pedido["origem"], entrada=entrada,
-                                recibo=SimpleNamespace(**pedido))
+    try:
+        prova = M.consultar_projeto(origem, destino, dados, bruto, pedido["origem"], entrada=entrada,
+                                    recibo=SimpleNamespace(**pedido))
+    except M.Recusa as erro:
+        if not automatico or str(erro) != "PUBLICACAO_PENDENTE":
+            raise
+        M.checar(atual(db) == registro, "DIARIO_ALTERADO")
+        return dict(estado="pendente", chave=chave)
     M.exigir(prova["estado"] == "confirmado" and all(prova[k] == v for k, v in pedido.items() if k != "politica")
              and all(prova[k] == dados[k] for k in ("origem_id", "destino_id")))
     texto = codificar(prova)
@@ -113,6 +135,9 @@ def confirmar(db, chave, dados, bruto, entrada):
         M.checar(ultimo[2] in (None, texto), "RECIBO_DIVERGENTE")
         if ultimo[2] is None:
             db.execute("UPDATE entregas SET recibo=? WHERE chave=?", (texto, chave))
+    if automatico and ultimo[2] is not None:
+        # Outra retomada concluiu entre a leitura e a transação.
+        return dict(estado="sem_pendencia")
     return dict(estado="confirmado", chave=chave, novo=ultimo[2] is None, recibo=prova)
 
 
@@ -125,6 +150,11 @@ def executar(argv):
     for campo in ("origem", "replica", "arvore", "execucao", "tentativa"):
         gravar.add_argument("--" + campo, type=int if campo in ("execucao", "tentativa") else str, required=True)
     gravar.add_argument("--anterior")
+    gravar.add_argument("--automatico", action="store_true",
+                        help="autorizar o agendador a conferir esta entrega e tentativa")
+    agenda = modos.add_parser("processar", allow_abbrev=False,
+                              help="consultar uma vez a pendência autorizada e sair")
+    agenda.add_argument("--entrada", type=Path)
     retomar = modos.add_parser("confirmar", allow_abbrev=False)
     retomar.add_argument("--chave", required=True)
     retomar.add_argument("--entrada", type=Path)
@@ -135,7 +165,11 @@ def executar(argv):
         if args.acao == "registrar":
             pedido = dict(origem=args.origem, replica=args.replica, arvore=args.arvore,
                           execucao=args.execucao, tentativa=args.tentativa, politica=hashlib.sha256(bruto).hexdigest())
+            if args.automatico:
+                pedido["automatico"] = True
             return registrar(db, pedido, args.anterior)
+        if args.acao == "processar":
+            return confirmar(db, None, dados, bruto, args.entrada, automatico=True)
         if args.acao == "confirmar":
             return confirmar(db, args.chave, dados, bruto, args.entrada)
         linha = (db.execute("SELECT chave,pedido,recibo FROM entregas WHERE chave=?", (args.chave,)).fetchone()
