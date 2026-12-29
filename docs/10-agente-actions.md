@@ -134,3 +134,24 @@ Desde a v0.0.10 o modo linear admite conferência prévia por um operador que j�
 4. Execute o diagnóstico no Actions. O agente exige proteção ativa, checks desligados, regras adicionais ausentes, identidade privada, permissão do ator e a mesma ponta nas consultas REST e GraphQL. Cada commit é condicionado ao SHA esperado. O GitHub continua aplicando as regras de escrita.
 
 A credencial restrita não consegue detectar sozinha mudanças nos detalhes invisíveis da regra clássica. Mantenha a proteção para administradores e vincule a revisão do atestado à gestão dessas regras. Se não for possível garantir essa revisão, use o modo PR. Uma recusa de leitura, inclusive `API_DESTINO_LEITURA_GRAPHQL_FORBIDDEN`, não autoriza tentar escrita ou alterar regras.
+
+## Adoção verificada de PR manual
+
+Use somente para uma atualização externa **já integrada** à principal protegida do destino privado. A política instalada precisa ter `pre_migracao: true`, modo `pr`, aprovação, entrega `controle`, fonte pública oficial e diário válido sem operação pendente. Mantenha o agente suspenso durante o procedimento. Preserve política, seleção e hooks do recibo anterior. Não altere `instalada` para contornar uma divergência.
+
+Use o ZIP oficial verificado da ferramenta de adoção fora do checkout e o `gh` do operador local. A sessão precisa ler as releases, a proteção visível, os PRs e os conteúdos do destino e ter permissão de escrita de conteúdo no destino. Não configure acesso à origem pública. O comando não roda no Actions. A posição `.` mantém a sintaxe do supervisor e não recebe um diário local.
+
+1. Copie a política instalada sem alterá-la. Identifique o número do PR, o SHA completo da integração em `main` e a versão **instalada por esse PR**, que pode ser anterior à versão da ferramenta.
+2. Simule sem `--aplicar`. O exemplo usa variáveis de shell preenchidas pelo operador. Confira as duas versões, a identidade do PR, o inventário, a seleção, os hashes auxiliares, as permissões, a ponta atual e a revisão do diário. Preserve o relatório em local privado.
+3. Somente após revisar a prova, repita os mesmos argumentos com o valor exato de `aprovacao`. O GitHub condiciona o commit do diário à revisão anterior. O registro de adoção aponta para o estado precedente e não inventa execução de hooks ou implantação.
+4. Repita a operação para conferir idempotência e rode o diagnóstico comum. Uma versão elegível posterior pode aparecer como nova candidata. A base anterior deve ser a versão adotada e não deve surgir PR vazio.
+
+```sh
+python -I -B atualizar.py politica.json . --diario-de destino --adotar-pr "$PR" --revisao "$MERGE_SHA" --versao "$VERSAO"
+python -I -B atualizar.py politica.json . --diario-de destino --adotar-pr "$PR" --revisao "$MERGE_SHA" --versao "$VERSAO" --aplicar --aprovar-adocao "$HASH_REVISADO"
+python -I -B atualizar.py politica.json . --diagnostico-gh --diario-de destino
+```
+
+**Componentes auxiliares.** Se o supervisor mudou desde o recibo, o modelo manual precisa ser reproduzível a partir da distribuição verificada. Use `--supervisor-base 0.0.13` se essa foi a versão intermediária imediatamente anterior ao PR. Se o PR também atualizou um `publish.yml` legado, indique a versão oficial de origem desse arquivo, por exemplo `--publicar-base 0.0.7`. Inclua as mesmas opções nas duas chamadas de adoção. Só se aceita a substituição integral por bytes oficiais. Nenhuma dessas opções amplia a seleção futura.
+
+A operação rejeita conteúdo desconhecido, redução de versão, configuração alterada, recibo inconsistente, componentes ausentes e mudança de autoridade ou de revisão entre simulação e aprovação. A verificação se limita às permissões expostas pelo GitHub. O avanço é atômico no ramo do diário. A principal e o diário são referências distintas. Se a principal avançar durante a gravação ou a resposta for incerta, mantenha a automação suspensa, confira as duas pontas e o histórico, e simule novamente. Nunca force a referência ou apague o diário.

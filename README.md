@@ -94,6 +94,19 @@ Cada proprietário responde pelo consumo dos jobs em seus repositórios. O plano
 
 O valor faturado depende da conta, da plataforma e das franquias disponíveis. Confira o plano e o saldo de cada organização, monitore o crescimento do histórico Git e configure alertas de orçamento. Os [limites do motor](#limites-do-motor) são independentes das cotas do GitHub.
 
+### Verificação antes do primeiro job
+
+Para um par privado com política de consumo nulo, execute no computador do operador, a partir do ZIP oficial extraído fora do projeto. Faça isso **antes** de instalar ou habilitar qualquer gatilho nas duas contas.
+
+```sh
+python -I -B instalar.py /caminho/da/origem --consumo diagnostico
+python -I -B instalar.py /caminho/da/origem --consumo zero --envio --aplicar
+```
+
+O primeiro comando só lê `.github/guinalzid/mirroring-from-free-to-paid/destino.json` e emite JSON por conta e etapa. Sem o arquivo, inclui também os cenários opcionais. O segundo **sai com código 2, sem instalar**, se houver etapa sujeita a franquia ou incerta. A avaliação funciona sem rede, credenciais, upload ou execução de hooks. Não a coloque em um job do Actions, pois a alocação já teria ocorrido.
+
+Hoje nenhuma rota privada completa tem isenção comprovada. Saldo disponível permite consumir a franquia. Bloquear excedentes limita a cobrança. Nenhum dos dois comprova consumo nulo. A opção vale para aquela chamada e não desliga instalações existentes. Aplique a mesma exigência em cada nova instalação ou ativação e mantenha os gatilhos suspensos enquanto houver bloqueio. [Etapas, alternativas e limites da avaliação](docs/11-eficiencia.md#política-de-consumo-nulo).
+
 ## Migrar um site ativo
 
 Se a origem pública ainda atende o domínio, mantenha-a no ar. A [transição opcional](docs/08-transicao.md) usa `--transicao` apenas no destino privado. O operador confere a última saída pública aprovada e a reserva `mirror-bootstrap`. Informe o SHA da reserva em `revisao` e o SHA-256 do inventário em `aprovacao`. Compare a prévia por HTTPS, inclusive links absolutos. A biblioteca não muda DNS, domínio ou visibilidade. Só faça o corte com contingência independente validada.
@@ -212,7 +225,7 @@ Salve em `.github/guinalzid/mirroring-from-free-to-paid/destino.json`. Substitua
 ### Limites do motor
 
 <!-- limites:inicio -->
-<!-- produto: 50945664671cd9744f0539444703a299e21d406ab8be1cf2795d323d4d84c7fd -->
+<!-- produto: 7058a2ac17f080e8b987ff0fdbeb0a60b62a9a9ca860398fb216bf9820aa79f8 -->
 
 | Política | Perfis | Arquivos | Por arquivo | Total |
 | --- | --- | ---: | ---: | ---: |
@@ -323,6 +336,10 @@ O supervisor só propõe ou aplica diferenças nos componentes selecionados. Em 
 A política instalada fica em `.github/guinalzid/mirroring-from-free-to-paid/supervisor/politica.json`. O diário fica em `estado.json` na branch `mirror-estado-<id-origem>-<id-destino>`, com sufixo `-pre` na pré-migração. Para ler a mesma base localmente use `--diagnostico-gh --diario-de origem` ou `destino` no [comando de diagnóstico](docs/10-agente-actions.md#diagnóstico-com-o-diário-do-anfitrião).
 
 **Troca do supervisor.** Pause o job e simule com `--supervisor-anterior` apontando para o pacote instalado. Se a política mudou, informe `--politica-anterior`. Até a v0.0.12 havia cron implícito. A [migração](docs/10-agente-actions.md#agenda-do-supervisor) o remove por padrão. Verifique a principal antes de reabilitar a execução. Atualizar o motor não substitui o supervisor.
+
+### Adoção de PR manual
+
+Se o controle de pré-migração recebeu por PR uma versão oficial enquanto o agente estava suspenso, preserve o diário. Use a [adoção verificada](docs/10-agente-actions.md#adoção-verificada-de-pr-manual) no computador do operador. Informe `--diario-de destino --adotar-pr NUMERO --revisao SHA_DO_MERGE --versao VERSAO` com a política instalada. Confira a simulação e só depois repita com `--aplicar --aprovar-adocao HASH`. O único commit possível é no diário. O comando não reativa agenda, publica site ou lê a origem pública. Divergências continuam bloqueadas no diagnóstico comum.
 
 ## Proteção e recuperação
 

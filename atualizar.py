@@ -273,7 +273,7 @@ def escolher(lista, c, piso):
     return max(elegiveis, key=numero, default=None)
 
 
-def pacote(b, v, meta):
+def pacote(b, v, meta, *, completo=False):
     exigir(len(b) == meta["size"] and len(b) <= 2_000_000 and digest(b) == meta["sha256"], "ZIP")
     prefixo = instalar.PRODUTO+"-"+v+"/"
     with zipfile.ZipFile(io.BytesIO(b)) as z:
@@ -295,6 +295,8 @@ def pacote(b, v, meta):
         exigir(serializar(contrato) == serializar({"esquema":1,"protocolo":1,"versao":v,
                             "arquivos":{n:{"sha256":digest(d),"bytes":len(d)} for n,d in dados.items()}}),
                "MIGRACAO_NECESSARIA")
+    if completo:
+        return dados
     return {n:dados["workflows/"+n] for n in instalar.ATUAIS if "workflows/"+n in dados}
 
 
@@ -319,6 +321,10 @@ def publica(path,binario):
         raise Bloqueio("API_FONTE_LEITURA") from None
 
 
+MUTACAO_COMMIT = """mutation($input:CreateCommitOnBranchInput!){
+        createCommitOnBranch(input:$input){commit{oid}}}"""
+
+
 class Github:
     def __init__(self,c,diagnostico=False):
         self.c = c
@@ -333,7 +339,11 @@ class Github:
             if not self.diagnostico and self.c["fonte"]==OFICIAL and os.getenv("GITHUB_ACTIONS")!="true":
                 return publica(path,binario)
         if self.diagnostico:
-            exigir(leitura,"DIAGNOSTICO")
+            if not leitura:
+                exigir(lado=="estado" and path=="graphql" and getattr(self,"_checkpoint",None) is not None
+                       and corpo=={"query":MUTACAO_COMMIT,"variables":{"input":self._checkpoint}}
+                       and os.getenv("GITHUB_ACTIONS")!="true","DIAGNOSTICO")
+                del self._checkpoint
             env.update({k:v for k,v in os.environ.items() if k in
                         ("HOME","USERPROFILE","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","GH_CONFIG_DIR")})
         else:
@@ -408,7 +418,7 @@ class Github:
         exigir(item["type"]=="file" and item["path"]==n and item["encoding"]=="base64", "ARQUIVO")
         return base64.b64decode(item["content"].replace("\n",""), validate=True)
 
-    def baixar(self,v):
+    def baixar(self,v, *, completo=False):
         tag = self.tag(v)
         rel = getattr(self,"catalogo",{}).get(v) or self.api("fonte","/releases/tags/v"+v)
         exigir(rel["tag_name"] == "v"+v and rel["target_commitish"] == tag
@@ -426,7 +436,7 @@ class Github:
         exigir(asset["state"]=="uploaded" and 0 < asset["size"] == item["size"] <= 2_000_000
                and asset["digest"]=="sha256:"+item["sha256"], "ANEXO")
         b = self.api("fonte","/releases/assets/"+str(asset["id"]),binario=True)
-        return pacote(b,v,item), {"versao":v,"tag":tag,"commit":pai,"zip":digest(b),
+        return pacote(b,v,item,completo=completo), {"versao":v,"tag":tag,"commit":pai,"zip":digest(b),
                                  "id":rel["id"],"anexo":asset["id"],"bytes":len(b)}
 
     def ponta(self,lado):
@@ -448,14 +458,15 @@ class Github:
         exigir(r["truncated"] is False,"ARVORE_INCOMPLETA")
         return {i["path"]:[i["mode"],i["sha"]] for i in r["tree"] if i["type"]!="tree"}
 
-    def commit(self,lado,branch,antes,arquivos,titulo):
-        q = """mutation($input:CreateCommitOnBranchInput!){
-        createCommitOnBranch(input:$input){commit{oid}}}"""
-        dados = dict(branch=dict(repositoryNameWithOwner=self.c[lado]["repo"],branchName=branch),
+    def dados_commit(self,lado,branch,antes,arquivos,titulo):
+        return dict(branch=dict(repositoryNameWithOwner=self.c[lado]["repo"],branchName=branch),
                      expectedHeadOid=antes,message=dict(headline=titulo),
                      fileChanges={"additions":[dict(path=p,contents=base64.b64encode(b).decode())
                                                for p,b in arquivos.items()]})
-        return self.api(lado,"graphql",{"query":q,"variables":{"input":dados}})["data"]["createCommitOnBranch"]["commit"]["oid"]
+
+    def commit(self,lado,branch,antes,arquivos,titulo):
+        dados = self.dados_commit(lado,branch,antes,arquivos,titulo)
+        return self.api(lado,"graphql",{"query":MUTACAO_COMMIT,"variables":{"input":dados}})["data"]["createCommitOnBranch"]["commit"]["oid"]
 
     def propor(self,lado,antes,v,arquivos,titulo):
         b = "mirror-update-"+v
@@ -833,6 +844,21 @@ class Diario:
                "INVENTARIO_ESTADO")
         return dados
 
+    def adotar(self,estado):
+        exigir(self.leitura and self.api.diagnostico and self.sha and self.branch.endswith("-pre")
+               and os.getenv("GITHUB_ACTIONS")!="true","ADOCAO_LOCAL")
+        dados = serializar(estado)+b"\n"
+        exigir(len(dados)<=512000 and not motor.SEGREDO.search(dados),"ESTADO_INVALIDO")
+        titulo = "mirror: adotar PR oficial"
+        self.api._checkpoint = self.api.dados_commit("estado",self.branch,self.sha,{"estado.json":dados},titulo)
+        try:
+            exigir(self.ponta()==self.sha,"CONCORRENCIA_ESTADO")
+            sha = self.api.commit("estado",self.branch,self.sha,{"estado.json":dados},titulo)
+        finally:
+            self.api._checkpoint = None
+        exigir(self.ponta()==sha and self.conferir(sha)==dados,"ESTADO_NAO_CONFIRMADO")
+        self.sha,self.bruto,self.estado = sha,dados,estado
+
     def salvar(self):
         exigir(not self.leitura,"DIAGNOSTICO")
         dados = serializar(self.estado)+b"\n"
@@ -919,6 +945,142 @@ def ciclo(c, pasta, aplicar, retomar=False, diagnostico=False, remoto=False, anf
         return dict(resultado=resultado["resultado"],repetido=True)
 
 
+def contexto_adocao(api, c, pr, revisao):
+    """Atribuir um PR já integrado ao destino, sem confiar em uma branch de proposta."""
+    d = c["destino"]
+    info = api.api("destino","")
+    permissoes = info["permissions"]
+    exigir(info["id"] == d["id"] and info["full_name"] == d["repo"] and info["private"] is True
+           and not info["archived"] and not info["fork"] and info["default_branch"] == d["branch"]
+           and permissoes.get("pull") is True and permissoes.get("push") is True, "AUTORIDADE_DESTINO")
+    b = api.api("destino","/branches/"+d["branch"])
+    exigir(b["name"] == d["branch"] and b["protected"] is True, "PROTECAO_AUSENTE")
+    ponta = b["commit"]["sha"]
+    p = api.api("destino","/pulls/"+str(pr))
+    exigir(p["number"] == pr and p["merged"] is True and p["state"] == "closed"
+           and p["base"]["repo"]["id"] == d["id"] and p["base"]["ref"] == d["branch"]
+           and p["merge_commit_sha"] == revisao and p["merged_by"]["id"] > 0, "PR_NAO_COMPROVADO")
+    return dict(pr=pr, revisao=revisao, ponta=ponta, autor_merge=p["merged_by"]["id"],
+                proposta=p["head"]["sha"], permissoes=permissoes,
+                protecao=digest(serializar(b.get("protection",{}))))
+
+
+def conferir_ancestral(api, antes, depois):
+    if antes != depois:
+        r = api.api("destino","/compare/"+antes+"..."+depois+"?per_page=1")
+        exigir(r["status"]=="ahead" and r["merge_base_commit"]["sha"]==antes, "HISTORICO_DIVERGENTE")
+
+
+def validar_supervisor(c, api, ponta, base, atual, pacote_completo):
+    """Permitir a manutenção do agente apenas se integralmente reproduzível pelo modelo oficial."""
+    import adesao
+    arquivos = {n:pacote_completo[n] for n in adesao.AGENTE}
+    nomes = {"politica.json"}
+    for cmd in c["hooks"].values():
+        exigir(len(cmd)>=4 and cmd[:3]==["/usr/bin/python3","-I","-B"]
+               and re.fullmatch(r"@hooks/[A-Za-z0-9_-]+\.py",cmd[3]), "HOOK_SUPERVISOR")
+        nomes.add(cmd[3][1:])
+    for n in sorted(nomes):
+        path = adesao.PASTA+n
+        dados = api.arquivo("destino",path,ponta)
+        exigir(base.get(path)==atual.get(path)==blobs({path:dados})[path],"CONFIGURACAO_DIVERGENTE")
+        arquivos[n] = dados
+    exigir(serializar(ler(arquivos["politica.json"]))==serializar(c),"POLITICA_ALTERADA")
+    fluxo = pacote_completo["workflows/atualizar.yml"].decode("utf-8")
+    modelos, opcoes = adesao.renderizar(c,arquivos,fluxo)
+    # Nunca admitir uma agenda nova pela adoção.
+    exigir("manual" in opcoes,"SUPERVISOR_MANUAL")
+    return blobs(modelos | {adesao.FLUXO:opcoes["manual"]})
+
+
+def adotar(c, api, diario, pr, revisao, versao, aprovacao=None, *, supervisor_base=None, publicar_base=None):
+    """FT-050 · Reconhecer instalação externa comprovada sem executar scripts do consumidor."""
+    validar(c)
+    exigir(os.getenv("GITHUB_ACTIONS")!="true" and c.get("pre_migracao") and c["fonte"]==OFICIAL
+           and type(pr) is int and pr>0 and re.fullmatch("[a-f0-9]{40}",revisao), "ADOCAO_LOCAL")
+    exigir(diario.sha and diario.leitura and diario.branch==
+           f"mirror-estado-{c['origem']['id']}-{c['destino']['id']}-pre","DIARIO_OBRIGATORIO")
+    atual = diario.estado
+    exigir("pendente" not in atual and atual.get("selo") and atual["selo"]==selo(atual),"RECIBO_INVALIDO")
+    anterior = atual.get("adocao",{})
+    repetir = (anterior.get("pr"),anterior.get("revisao"),anterior.get("versao")) == (pr,revisao,versao)
+    origem = anterior["diario"] if repetir else diario.sha
+    e = ler(diario.conferir(origem)) if repetir else atual
+    politica = digest(serializar(c))
+    par = digest(serializar({k:c[k] for k in (*LADOS,"fonte")}))
+    exigir(e.get("par")==par and e.get("politica_verificada")==politica,"POLITICA_ALTERADA")
+    exigir(e.get("resultado") in ("confirmado","sem alteracoes") and "pendente" not in e and
+           e.get("selo")==selo(e) and e["referencias"]=={} and set(e["pontas"])==set(e["plano"])=={"destino"},
+           "RECIBO_INVALIDO")
+    piso = e["examinada"]
+    exigir(numero(c["instalada"])<=numero(e["instalada"])<=numero(piso)<numero(versao)
+           and numero(piso)[:2]==numero(versao)[:2] and escolher([versao],c,piso)==versao,"VERSAO_INELEGIVEL")
+    dados = contexto_adocao(api,c,pr,revisao)
+    ponta, base = dados["ponta"], e["pontas"]["destino"]
+    api.identidade("fonte")
+    antigo, meta = api.baixar(piso)
+    exigir(meta==e["release"],"BASE_ALTERADA")
+    pacote_completo, release = api.baixar(versao,completo=True)
+    novo = {n:pacote_completo["workflows/"+n] for n in instalar.ATUAIS}
+    selecao = c["destino"]["componentes"]
+    anterior_plano = e["plano"]["destino"]
+    exigir(len(set(selecao))==len(selecao) and anterior_plano["componentes"]==
+           {n:digest(antigo[n]) for n in selecao},"SELECAO_INCOMPLETA")
+    commit = api.api("destino","/git/commits/"+revisao)
+    exigir(commit["sha"]==revisao and len(commit["parents"]) in (1,2),"PR_NAO_COMPROVADO")
+    pai = commit["parents"][0]["sha"]
+    conferir_ancestral(api,base,pai)
+    conferir_ancestral(api,revisao,ponta)
+    arvores = {sha:api.arvore("destino",sha) for sha in dict.fromkeys((base,pai,revisao,ponta))}
+    inicial, final = arvores[base], arvores[ponta]
+    exigir(digest(serializar(inicial))==anterior_plano["depois"],"INVENTARIO_ANTERIOR")
+    trocas, hashes = planejar(inicial,selecao,antigo,novo)
+    exigir(trocas and set(hashes)==set(selecao),"SELECAO_INCOMPLETA")
+    auxiliares = {}
+    # O workflow legado pode ter sido corrigido manualmente no mesmo PR. Nunca incluí-lo na seleção.
+    if publicar_base is not None:
+        exigir(numero(publicar_base)<=numero(piso),"VERSAO_AUXILIAR")
+        historico, auxiliares["publish.yml"] = api.baixar(publicar_base)
+        caminho = instalar.relativo_modelo("publish.yml")
+        exigir(inicial.get(caminho)==blobs({caminho:historico["publish.yml"]})[caminho]
+               and historico["publish.yml"]!=novo["publish.yml"],"WORKFLOW_ANTERIOR")
+        trocas[caminho] = novo["publish.yml"]
+    delta = blobs(trocas)
+    previsto = inicial | delta
+    if final!=previsto:
+        previsto |= validar_supervisor(c,api,ponta,inicial,final,pacote_completo)
+    exigir(final==previsto,"INVENTARIO_DESTINO")
+    sem_trocas = final | {k:inicial[k] for k in trocas}
+    if supervisor_base is not None:
+        exigir(numero(piso)<=numero(supervisor_base)<numero(versao),"VERSAO_AUXILIAR")
+        pacote_pai, auxiliares["supervisor"] = api.baixar(supervisor_base,completo=True)
+        antes_pr = inicial | validar_supervisor(c,api,pai,inicial,arvores[pai],pacote_pai)
+        exigir(arvores[pai]==antes_pr,"SUPERVISOR_ANTERIOR")
+    else:
+        exigir(arvores[pai] in (inicial,sem_trocas),"PR_DIVERGENTE")
+    exigir(arvores[revisao] in (arvores[pai] | delta,final),"PR_DIVERGENTE")
+    plano = dict(base=base,antes=anterior_plano["depois"],depois=digest(serializar(final)),
+                 componentes=hashes,alterar=sorted(trocas),workflows=publicar_base is not None)
+    prova = dict(dados,versao=versao,diario=origem,selo=e["selo"],politica=politica,par=par,
+                 anterior=meta,release=release,plano=plano,auxiliares=auxiliares,
+                 inventarios={k:digest(serializar(t)) for k,t in arvores.items()})
+    codigo = digest(serializar(prova))
+    exigir(aprovacao is None or codigo==aprovacao,"APROVACAO_DIVERGENTE")
+    novo_estado = dict(par=par,politica_verificada=politica,pontas={"destino":ponta},plano={"destino":plano},
+                       release=release,examinada=versao,instalada=versao,referencias={},resultado="confirmado",
+                       adocao=dict(prova,aprovacao=codigo))
+    novo_estado["selo"] = selo(novo_estado)
+    exigir(contexto_adocao(api,c,pr,revisao)==dados and diario.ponta()==diario.sha,"CONCORRENCIA")
+    if repetir:
+        exigir(atual==novo_estado,"RECIBO_INVALIDO")
+        return dict(resultado="sem alteracoes",repetido=True,aprovacao=codigo)
+    if aprovacao is None:
+        return dict(resultado="simulacao",aprovacao=codigo,prova=prova)
+    diario.adotar(novo_estado)
+    exigir(contexto_adocao(api,c,pr,revisao)==dados,"CONCORRENCIA_APOS_CHECKPOINT")
+    return dict(resultado="adotado",aprovacao=codigo,diario=diario.sha)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("politica",type=Path)
@@ -931,7 +1093,28 @@ def main():
     p.add_argument("--diario-de",choices=LADOS,help="ler o diário remoto do anfitrião com --diagnostico-gh")
     p.add_argument("--atestar",choices=LADOS,help="conferir proteção clássica pelo operador local")
     p.add_argument("--iniciar",action="store_true")
+    p.add_argument("--adotar-pr",type=int,help="simular adoção local de PR já integrado no controle privado")
+    p.add_argument("--revisao",help="SHA completo da integração do PR")
+    p.add_argument("--versao",help="release oficial integrada, sem v")
+    p.add_argument("--supervisor-base",help="versão oficial manual do supervisor antes do PR")
+    p.add_argument("--publicar-base",help="versão oficial anterior do publish.yml também corrigido pelo PR")
+    p.add_argument("--aprovar-adocao",help="SHA-256 da simulação revisada, exige --aplicar")
     args = p.parse_args()
+    if any(v is not None for v in (args.adotar_pr,args.revisao,args.versao,args.aprovar_adocao,
+                                   args.supervisor_base,args.publicar_base)):
+        exigir(args.adotar_pr and args.revisao and args.versao and args.diario_de=="destino"
+               and args.aplicar==(args.aprovar_adocao is not None)
+               and not (args.atestar or args.diagnostico_gh or args.estado_github or args.vigiar
+                        or args.retomar or args.iniciar) and os.getenv("GITHUB_ACTIONS")!="true","ADOCAO_LOCAL")
+        c = ler(args.politica.read_bytes())
+        validar(c)
+        exigir(c.get("pre_migracao") and c["fonte"]==OFICIAL,"PRE_MIGRACAO")
+        diario = Diario(c,leitura=True,local="destino")
+        resultado = adotar(c,Github(c,diagnostico=True),diario,args.adotar_pr,args.revisao,
+                           args.versao,args.aprovar_adocao,supervisor_base=args.supervisor_base,
+                           publicar_base=args.publicar_base)
+        print(json.dumps(resultado,sort_keys=True))
+        return 0
     exigir(not args.diario_de or (args.diagnostico_gh and not args.atestar),"DIAGNOSTICO_LOCAL")
     exigir(not (args.vigiar and (args.estado_github or args.diagnostico_gh)),"MODO_INCOMPATIVEL")
     exigir(not args.diagnostico_gh or os.environ.get("GITHUB_ACTIONS")!="true","DIAGNOSTICO_LOCAL")

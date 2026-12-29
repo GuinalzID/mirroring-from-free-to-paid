@@ -153,6 +153,61 @@ def aplicar_plano(raiz, plano, atualizar):
         raise
 
 
+def diagnosticar_consumo(raiz):
+    """FT-049 · Avaliação conservadora do fluxo privado, sem executar hooks ou consultar contas."""
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        raise ValueError("Execute o diagnóstico localmente antes de habilitar o Actions.")
+    raiz = raiz.absolute()
+    if not raiz.is_dir() or raiz.resolve() != raiz or ".." in raiz.parts:
+        raise ValueError("Use a raiz física do projeto.")
+    conferir(raiz)
+    dados = leitura(componente(raiz, BASE + "/destino.json"))
+    perfil, publicar, esperar = None, None, None
+    donos = {"origem": None, "destino": None}
+    if dados is not None:
+        # Usar o motor da distribuição, nunca módulos do repositório examinado.
+        modelo = Path(__file__).resolve().parent / "workflows" / "mirror.py"
+        codigo = leitura(modelo)
+        if not codigo or hashlib.sha256(codigo.replace(b"\r\n", b"\n")).hexdigest() != ATUAIS["mirror.py"]:
+            raise ValueError("Motor divergente.")
+        motor = {"__name__": "motor_diagnostico", "__file__": str(modelo)}
+        exec(compile(codigo, str(modelo), "exec"), motor)
+        try:
+            cfg, destino = motor["configuracao"](dados)
+            perfil = cfg.get("perfil", "pages")
+            publicar = motor["habilitada"](cfg)
+            esperar = publicar and cfg.get("aguardar", True)
+            donos = {k: v.split("/")[0] for k, v in (("origem", cfg["origem"]), ("destino", destino))}
+        except (KeyError, TypeError, ValueError, AttributeError) as erro:
+            raise ValueError("Configuração inválida para avaliar consumo.") from erro
+
+    etapas = []
+    def incluir(lado, etapa, classe, motivo):
+        etapas.append(dict(lado=lado, conta=donos[lado], etapa=etapa, classe=classe, motivo=motivo))
+
+    for lado in donos:
+        incluir(lado, "hooks", "incerta", "Extensões do consumidor e serviços externos não avaliados.")
+        incluir(lado, "cache", "franquia", "Se usado, o cache tem cota própria por repositório.")
+        incluir(lado, "supervisor", "franquia", "Se habilitado, o agente usa Actions privado mesmo na consulta leve.")
+        incluir(lado, "api", "incerta", "As operações remotas têm limites próprios.")
+    incluir("origem", "preparo_e_envio", "franquia", "Runner privado para seleção, comparação e envio.")
+    incluir("origem", "entrada_zip", "franquia", "Se houver upload, há armazenamento antes da comparação.")
+    incluir("destino", "replica", "incerta", "O histórico pode crescer e há operações de API mesmo em igualdade.")
+    if perfil is None:
+        incluir("origem", "configuracao", "incerta", "Sem destino.json, considerar também as etapas opcionais.")
+    if publicar is not False:
+        if esperar is not False:
+            incluir("origem", "espera", "franquia", "A espera ocupa o runner de origem.")
+        if perfil in (None, "projeto"):
+            incluir("destino", "build", "incerta", "O build e os testes próprios não têm cobertura demonstrada.")
+        incluir("destino", "validacao_e_confirmacao", "incerta", "Verificar a réplica e conferir HTTPS pode ocupar runner privado.")
+        incluir("destino", "artefato_pages", "franquia", "O armazenamento tem cota distinta de computação.")
+        incluir("destino", "pages_padrao", "isenta", "Somente computação coberta por GitHub Pages em runner padrão.")
+    bloqueios = [e["lado"] + "/" + e["etapa"] for e in etapas if e["classe"] != "isenta"]
+    return dict(perfil=perfil, publicar=publicar, aguardar=esperar, etapas=etapas,
+                consumo_zero_comprovado=not bloqueios, bloqueios=bloqueios)
+
+
 def instalar(raiz, *, envio=False, pages=False, transicao=False, aplicar=False,
              atualizar=False, reutilizavel=False, relatar=False,
              supervisor=False, politica=None, hooks=None, supervisor_anterior=None,politica_anterior=None,agenda=None):
@@ -230,7 +285,23 @@ if __name__ == "__main__":
     parser.add_argument("--hooks", type=Path, help="pasta de extensões confiáveis do consumidor")
     parser.add_argument("--supervisor-anterior", type=Path, help="pasta da release anterior verificada")
     parser.add_argument("--politica-anterior", type=Path, help="política aprovada da adesão anterior")
+    parser.add_argument("--consumo", choices=("diagnostico", "zero"),
+                        help="avaliar localmente as duas contas ou exigir isenção integral antes da instalação")
     args = parser.parse_args()
+    modo = vars(args).pop("consumo")
+    if modo:
+        import json
+        try:
+            relatorio = diagnosticar_consumo(args.raiz)
+        except (OSError, ValueError) as erro:
+            parser.exit(2, f"Diagnóstico incompleto. {erro}\n")
+        print(json.dumps(relatorio, sort_keys=True))
+        if modo == "zero" and not relatorio["consumo_zero_comprovado"]:
+            parser.exit(2, "CONSUMO_ZERO_NAO_COMPROVADO. Ativação bloqueada.\n")
+        if modo == "diagnostico" and args.aplicar:
+            parser.exit(2, "Diagnóstico somente de leitura.\n")
+        if not args.aplicar:
+            sys.exit(0)
     try:
         novos = instalar(**vars(args), relatar=True)
     except (ValueError, OSError) as erro:

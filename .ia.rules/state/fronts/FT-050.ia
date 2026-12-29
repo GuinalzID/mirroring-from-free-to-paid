@@ -1,4 +1,5 @@
-FT-050|tipo=implementacao_codigo|criado_em=2026-12-29T13:05:48.945839-03:00|status=pendente|nome=#23 · Adoção de PR verificado|objetivo=Simular a adoção e avançar apenas o diário com prova de integridade e concorrência|depende=FT-048|detalhe=.ia.rules/state/fronts/FT-050.ia|origem=REQ-023
-1/1 Simular a adoção e avançar apenas o diário com prova de integridade e concorrência | pendente
+FT-050|tipo=implementacao_codigo|criado_em=2026-12-29T13:05:48.945839-03:00|status=em andamento|nome=#23 · Adoção de PR verificado|objetivo=Simular a adoção e avançar apenas o diário com prova de integridade e concorrência|depende=FT-048|detalhe=.ia.rules/state/fronts/FT-050.ia|origem=REQ-023
+1/1 Simular a adoção e avançar apenas o diário com prova de integridade e concorrência | em andamento
 REQ-023 | .ia.rules/state/requests/REQ-023/adendos.txt | .ia.rules/state/requests/REQ-023/issue-23.json | .ia.rules/state/fronts/FT-048.ia
 Plano · validar o contrato no RCF, implementar no componente oficial, testar recusas e repetições, documentar e conferir a distribuição. Não escrever nos pares consumidores.
+Simulação real somente de leitura aprovada, sem avanço do diário. Gravação isolada, concorrência, repetição e ZIPs anteriores em test_adocao.py. Conferência determinística das bases 0.0.11 e 0.0.14 pelo localworker de350163-2590-4fc1-820e-13e0d2d322ae, Q8S 10 revisão 1. Git indisponível na raiz do worker. Tags e hashes conferidos na biblioteca. Aguardar CI e confirmação da release.

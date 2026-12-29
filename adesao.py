@@ -30,9 +30,14 @@ def _modelos(caminho, hooks, fonte):
         arquivo = i.leitura(hooks/Path(nome).name)
         a.exigir(arquivo and len(arquivo)<=128000 and not a.motor.SEGREDO.search(arquivo),"HOOK")
         arquivos[nome]=arquivo.replace(b"\r\n",b"\n")
+    fluxo = (fonte/"workflows/atualizar.yml").read_text(encoding="utf-8")
+    return renderizar(c,arquivos,fluxo)
+
+
+def renderizar(c,arquivos,fluxo):
+    """Produzir o mesmo inventário de instalação e de conferência de adoção."""
     par = str(c["origem"]["id"])+"-"+str(c["destino"]["id"])
     hashes = {k:a.digest(b) for k,b in arquivos.items()}
-    fluxo = (fonte/"workflows/atualizar.yml").read_text(encoding="utf-8")
     minuto = str(int(a.digest(par.encode())[:8],16)%60)
     fluxo = fluxo.replace("@PAR@",par).replace("@MINUTO@",minuto)
     fluxo = fluxo.replace("@FONTE@", "github.token" if c["fonte"]==a.OFICIAL else "secrets.ATUALIZAR_FONTE")

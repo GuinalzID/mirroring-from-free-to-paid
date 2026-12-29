@@ -159,3 +159,21 @@ As duas versões passaram nessas verificações. A reversão também passou e co
 A estimativa arredonda cada job para minutos inteiros e supõe cobrança integral a US$ 0,006 por minuto. O endpoint de tempo faturável retornou zero para as execuções consultadas. O resumo diário por repositório inclui outras atividades e pode sofrer ajustes. A amostra de uma entrega e uma repetição por versão não isola a variação dos runners, o tráfego total, a franquia consumida ou a fatura final. As contagens de chamadas e corpos da matriz local acima se aplicam apenas àquela medição.
 
 O fechamento da [#21](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/21) depende da matriz com listas disjuntas e de todas as evidências de aceite.
+
+## Política de consumo nulo
+
+A avaliação local de `instalar.py RAIZ --consumo diagnostico` considera as duas contas privadas. `--consumo zero` exige cobertura comprovada de todas as etapas. Antes de instalar, use a opção em **cada** chamada. A verificação não persiste uma preferência e não intercepta comandos externos ou workflows já habilitados. Não habilite o gatilho do consumidor se houver bloqueio. Para uma instalação existente, suspenda previamente o disparo no consumidor.
+
+| Classe JSON | Interpretação | Decisão estrita |
+| --- | --- | --- |
+| `isenta` | Computação do runner padrão coberta pela isenção de Pages | Cobre apenas essa etapa |
+| `franquia` | Uso possível de compute privado, armazenamento de artefatos ou cache | Bloquear |
+| `incerta` | Não há garantia para a etapa, o hook ou o serviço externo | Bloquear |
+
+O relatório lista `etapas`, `bloqueios` e `consumo_zero_comprovado`. O código 0 no modo diagnóstico indica que a análise terminou. No modo zero, o código 2 impede a instalação, inclusive com `--aplicar`. Configuração inválida também impede prosseguir. As contas são inferidas dos nomes configurados, sem consultar planos, saldos, faturas ou o conteúdo dos hooks. Etapas condicionais representam exposição possível, sem afirmar que foram executadas.
+
+- **Origem** — o preparo no runner privado, a comparação e o envio podem consumir computação. O ZIP opcional pode consumir armazenamento antes da comparação. `aguardar: false` retira a espera após o despacho.
+- **Destino** — o histórico da réplica e a API têm limites próprios. Com publicação, o build do projeto, os testes, o artefato e a confirmação HTTPS precisam de cobertura individual. Só a saída pública deve ir ao Pages.
+- **Ambas as contas** — cache, serviços chamados pelos hooks e eventual supervisor precisam ser considerados. A consulta leve ainda pode ocupar runner. O diagnóstico não executa essas etapas.
+
+A [documentação de cobrança do GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) distingue computação de Pages, artefatos e cache. A isenção de uma etapa não cobre o fluxo inteiro. Para reduzir consumo, escolha réplica sem publicação quando suficiente, supervisor sob demanda e despacho assíncrono quando houver verificação no destino. Para **zero obrigatório**, mantenha o fluxo inativo. Uma nova rota só será classificada como integralmente isenta após demonstrar primeira entrega, repetição, alteração e retomada nas duas contas.
