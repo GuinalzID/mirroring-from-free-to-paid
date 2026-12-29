@@ -17,9 +17,9 @@ URL = "https://publicados.github.io/Equipe_Aplicacao/"
 FILES = {"index.html": b"antigo", "p/capa:b/index.html": b"historico", "CNAME": b"www.site.example\n"}
 
 
-def pacote(files=FILES, link=False, *, extra=b"", incluir_dir=False):
+def pacote(files=FILES, link=False, *, extra=b"", incluir_dir=False, formato=tarfile.PAX_FORMAT):
     tar = io.BytesIO()
-    with tarfile.open(fileobj=tar, mode="w") as tf:
+    with tarfile.open(fileobj=tar, mode="w", format=formato) as tf:
         if incluir_dir:
             for nome in (".","./p","./p/capa:b"):
                 entry = tarfile.TarInfo(nome)
@@ -285,3 +285,13 @@ class Transicao(unittest.TestCase):
             self.assertEqual(sum(m.isdir() and m.mtime == 1700000000 for m in tf), 3)
         self.assertRaisesRegex(ValueError, "TAR_FINAL", t.tar_validado, pacote(extra=b"x"*512))
         self.assertRaisesRegex(ValueError, "TAR_FINAL", t.tar_validado, pacote(extra=esperado))
+
+    def test_gnu_caminho_longo_oculto_e_historico(self):
+        caminho = "p/capa:b/"+"a"*122+"/index.html"
+        self.assertGreater(len(caminho.encode()), 140)
+        itens = FILES | {caminho:b"longo", ".manifesto-publico.json":b"{}"}
+        zipado = pacote(itens, incluir_dir=True, formato=tarfile.GNU_FORMAT)
+        fs, tar = t.tar_validado(zipado)
+        self.assertEqual(itens, fs)
+        self.assertEqual(tar, zipfile.ZipFile(io.BytesIO(zipado)).read("artifact.tar"))
+        self.assertEqual(tar[257:265], b"ustar  "+bytes(1))

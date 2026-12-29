@@ -1,0 +1,1 @@
+REQ-014 · issue #11 aberta durante o desenvolvimento, FT-019 e FT-020 · SHA256 6558699e67adb58e3257111fa921d32455532e4c3b960424010c40ccef030d07
