@@ -1,0 +1,13 @@
+Release v0.0.8
+
+- 74f1c02 chore: prepara release v0.0.8
+- b6ca4e5 Registra homologação consolidada de atualização, entrega e reversão
+- 471f0ef Rastreia FT-028 e FT-030 até as provas automatizadas
+- f46bee0 Verifica representação HTTPS e coordena atualizações optativas por par (#12, #13)
+- 98098e8 Normatiza integridade da representação HTTPS e ciclo de atualização do par
+- 1bf9b87 Planeja negociação HTTP e coordenação optativa de versões nas FT-027 a FT-030
+- abda5d4 Vincula o contrato das FT-022, FT-024 e FT-026 aos testes e implementação
+- 4676f69 Implementa prazo por projeto, publicação seletiva e atualização verificável (#7, #9, #10)
+- fbbf9ed Normatiza espera, inventário público e atualização recuperável (#7, #9, #10)
+- b250faf Registra REQ-015 e frentes consolidadas de espera, publicação e atualização
+- c519a81 docs: comprova a transição de 425 arquivos pelo Pages e o bloqueio de reuso
