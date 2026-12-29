@@ -1,0 +1,3 @@
+FT-032|tipo=implementacao_codigo|criado_em=2026-12-29T01:23:16.951492-03:00|status=em andamento|nome=Integridade declarada pelo consumidor|objetivo=Implementar e testar atualização atômica de referências de integridade com componentes oficiais|depende=FT-031|detalhe=.ia.rules/state/fronts/FT-032.ia|origem=REQ-017
+1/1 Implementar e testar atualização atômica de referências de integridade com componentes oficiais | em andamento
+REQ-017 | issue #14 | aceite em .ia.rules/state/requests/REQ-017/issue-14.json

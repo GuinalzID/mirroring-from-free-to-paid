@@ -1,0 +1,1 @@
+Coordene com os dois chats a implementação e a homologação real da atualização automática da biblioteca nos respectivos pares, garantindo a preservação das configurações, hooks e dados, sem interrupção dos sites.

@@ -1,0 +1,1 @@
+Corrigir o bloqueio de integridade na adesão dos pares. Em metadados JSON autorizados, substituir somente as referências verificadas junto aos componentes. Validar a base legada, o inventário, a simulação, o teste dos bytes candidatos, a retomada e a reversão. Distribuir v0.0.9 e coordenar com os executores sem alterar domínio, visibilidade ou credenciais dos consumidores.
