@@ -400,6 +400,34 @@
       "sentenceSha256": "97ed0f30fc6c74524b6346833fda7e1a670bd964445804fe8ccef64e485e8a25",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "atualizar.py",
+        "test_integridade.py"
+      ],
+      "commit": "",
+      "ft": "FT-032",
+      "id": "0772367e6cdebde5a6d31010",
+      "line": 99,
+      "rcf": "RCF.md",
+      "sentenceSha256": "caac0a6e386ea67fe1feaceff41ce0f74de8662e142c1b402363cdbab7a074d8",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "atualizar.py",
+        "test_integridade.py"
+      ],
+      "commit": "",
+      "ft": "FT-032",
+      "id": "c400ccd251058d76847ccead",
+      "line": 101,
+      "rcf": "RCF.md",
+      "sentenceSha256": "f22d33c84b1176d52c4db16324fcbefd67f810dfcae23e87074bdd76c1b109df",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }
