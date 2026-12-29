@@ -154,6 +154,62 @@ def protecao_linear(api,lado,ref):
            and api.api(lado,"/rules/branches/"+ref)==[], "PROTECAO_INCOMPATIVEL")
 
 
+
+def contrato_linear(c,lado):
+    copia = dict(c)
+    for k in LADOS:
+        copia[k]={n:v for n,v in c[k].items() if n!="atestado_linear"}
+    return {"esquema":1, "lado":lado, "repo":c[lado]["repo"], "id":c[lado]["id"],
+            "branch":c[lado]["branch"], "politica":digest(serializar(copia)),
+            "regra":"linear-administradores-sem-forca-sem-exclusao-v1"}
+
+
+def validar_atestado(c,lado):
+    p=c[lado]
+    registro=p["atestado_linear"]
+    exigir(p.get("protecao_linear") is True and not proposta(c)
+           and isinstance(registro,dict) and type(registro.get("verificado_em")) is int
+           and 0 <= time.time()-registro["verificado_em"] <= 366*86400
+           and re.fullmatch("[0-9a-f]{40}",registro.get("revisao","")),"ATESTADO_INVALIDO")
+    esperado=contrato_linear(c,lado) | {k:registro[k] for k in ("verificado_em","revisao")}
+    exigir(serializar(registro)==serializar(esperado | {"sha256":digest(serializar(esperado))}),
+           "ATESTADO_DIVERGENTE")
+
+
+def conferir_servidor(api,lado,b):
+    p=api.c[lado]
+    ref=p["branch"]
+    protecao=b["protection"]
+    checks=protecao["required_status_checks"]
+    exigir(b["name"]==ref and b["protected"] is True and protecao["enabled"] is True
+           and checks["enforcement_level"]=="off" and checks["contexts"]==[] and checks["checks"]==[]
+           and api.api(lado,"/rules/branches/"+ref)==[], "PROTECAO_INCOMPATIVEL")
+    owner,repo=p["repo"].split("/")
+    consulta="""query($owner:String!, $repo:String!, $ref:String!) {
+      repository(owner:$owner,name:$repo) {databaseId isPrivate viewerPermission
+        ref(qualifiedName:$ref) {target {oid}}}
+    }"""
+    variaveis=dict(owner=owner,repo=repo,ref="refs/heads/"+ref)
+    r=api.api(lado,"graphql",dict(query=consulta,variables=variaveis))["data"]["repository"]
+    exigir(r["databaseId"]==p["id"] and r["isPrivate"] is True
+           and r["viewerPermission"] in ("WRITE","MAINTAIN","ADMIN")
+           and r["ref"]["target"]["oid"]==b["commit"]["sha"], "ACESSO_OU_REVISAO")
+
+
+def atestar(c,lado):
+    exigir(lado in lados(c) and not proposta(c) and c[lado].get("protecao_linear") is True,"PROTECAO")
+    api=Github(c,True)
+    for k in lados(c):
+        api.identidade(k)
+    ref=c[lado]["branch"]
+    b=api.api(lado,"/branches/"+ref)
+    conferir_servidor(api,lado,b)
+    protecao_linear(api,lado,ref)
+    exigir(api.api(lado,"/branches/"+ref)["commit"]["sha"]==b["commit"]["sha"],"PONTA_ALTERADA")
+    valor=contrato_linear(c,lado) | dict(revisao=b["commit"]["sha"],verificado_em=int(time.time()))
+    return valor | {"sha256":digest(serializar(valor))}
+
+
 def validar(c):
     obrigatorias = {"esquema","ativo","pausa","modo","aprovacao","fonte","origem","destino","intervalo",
                     "canal","instalada","hooks","espera","entrega","incompativel"}
@@ -182,7 +238,7 @@ def validar(c):
         p = c[lado]
         exigir((set(p)=={"repo","id"} if lado=="fonte" else
                 {"repo","id","branch","componentes"} <= p.keys() <=
-                {"repo","id","branch","componentes","integridade","protecao_linear"})
+                {"repo","id","branch","componentes","integridade","protecao_linear","atestado_linear"})
                and re.fullmatch(r"[\w-]+/[\w.-]+", p["repo"], re.ASCII)
                and type(p["id"]) is int and p["id"] > 0, "IDENTIDADE")
         if lado in LADOS:
@@ -191,6 +247,8 @@ def validar(c):
                    and set(p["componentes"]) <= instalar.ATUAIS.keys(), "SELECAO")
             if "integridade" in p:
                 validar_mapa(p)
+            if "atestado_linear" in p:
+                validar_atestado(c,lado)
             if "protecao_linear" in p:
                 exigir(p["protecao_linear"] is True and not proposta(c),"PROTECAO")
     exigir(len({c[k]["id"] for k in (*LADOS,"fonte")}) == 3, "PAR")
@@ -245,8 +303,9 @@ class Github:
     def api(self, lado, path, corpo=None, binario=False):
         env = ambiente()
         token = os.environ.get("ATUALIZAR_"+lado.upper())
+        leitura = corpo is None or (path=="graphql" and corpo["query"].lstrip().startswith("query("))
         if self.diagnostico:
-            exigir(corpo is None or (path=="graphql" and corpo["query"].startswith("query(")), "DIAGNOSTICO")
+            exigir(leitura,"DIAGNOSTICO")
             env.update({k:v for k,v in os.environ.items() if k in
                         ("HOME","USERPROFILE","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","GH_CONFIG_DIR")})
         else:
@@ -262,8 +321,25 @@ class Github:
             cmd.extend(["-H","Accept: application/octet-stream"])
         res = subprocess.run(cmd, input=serializar(corpo) if corpo is not None else b"",
                              env=env, capture_output=True, timeout=60)
-        exigir(not res.returncode, "API_"+lado.upper()+"_"+("ESCRITA" if corpo else "LEITURA"))
-        return res.stdout if binario else ler(res.stdout)
+        resposta = None
+        if not binario and res.stdout:
+            try:
+                resposta = ler(res.stdout)
+            except ValueError:
+                pass
+        erros = resposta.get("errors") if path=="graphql" and isinstance(resposta,dict) else None
+        if res.returncode or erros or (not binario and resposta is None):
+            codigo = "API_"+lado.upper()+("_LEITURA" if leitura else "_ESCRITA")
+            if path=="graphql":
+                codigo += "_GRAPHQL"
+            if isinstance(erros,list) and any(isinstance(e,dict) and e.get("type")=="FORBIDDEN" for e in erros):
+                codigo += "_FORBIDDEN"
+            else:
+                http = re.search(rb"HTTP (401|403|404|409|422|429|5[0-9]{2})",res.stderr)
+                if http:
+                    codigo += "_HTTP_"+http[1].decode("ascii")
+            raise Bloqueio(codigo)
+        return res.stdout if binario else resposta
 
     def identidade(self, lado):
         info, p = self.api(lado,""), self.c[lado]
@@ -321,7 +397,11 @@ class Github:
         exigir(b["name"]==self.c[lado]["branch"],"BRANCH")
         if self.c[lado].get("protecao_linear"):
             exigir(b["protected"] is True,"PROTECAO_AUSENTE")
-            protecao_linear(self,lado,b["name"])
+            if "atestado_linear" in self.c[lado]:
+                validar_atestado(self.c,lado)
+                conferir_servidor(self,lado,b)
+            else:
+                protecao_linear(self,lado,b["name"])
         else:
             exigir(proposta(self.c) or b["protected"] is False,"BRANCH_PROTEGIDA_USE_PR")
         return b["commit"]["sha"]
@@ -771,12 +851,20 @@ def main():
     p.add_argument("--retomar",action="store_true")
     p.add_argument("--diagnostico-gh",action="store_true",help="simular com a sessão local do gh")
     p.add_argument("--estado-github",action="store_true",help="checkpoints em branch exclusiva no Actions privado")
+    p.add_argument("--atestar",choices=LADOS,help="conferir proteção clássica pelo operador local")
     p.add_argument("--iniciar",action="store_true")
     args = p.parse_args()
     exigir(not (args.vigiar and (args.estado_github or args.diagnostico_gh)),"MODO_INCOMPATIVEL")
     exigir(not args.diagnostico_gh or os.environ.get("GITHUB_ACTIONS")!="true","DIAGNOSTICO_LOCAL")
     while True:
         c = ler(args.politica.read_bytes())
+        if args.atestar:
+            exigir(args.diagnostico_gh and not (args.aplicar or args.retomar or args.iniciar or args.estado_github),
+                   "ATESTADO_LOCAL")
+            c[args.atestar].pop("atestado_linear",None)
+            validar(c)
+            print(json.dumps(atestar(c,args.atestar),sort_keys=True))
+            return 0
         if args.iniciar:
             validar(c)
             exigir(c["ativo"] and not c["pausa"] and args.estado_github and not

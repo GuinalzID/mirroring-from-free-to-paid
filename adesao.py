@@ -38,10 +38,15 @@ def montar(caminho, hooks, fonte):
     return {PASTA+n:b for n,b in arquivos.items()} | {FLUXO:fluxo.encode()}
 
 
-def instalar(raiz,politica,hooks,anterior,aplicar,relatar):
+def instalar(raiz,politica,hooks,anterior,aplicar,relatar,politica_anterior=None):
     a.exigir(politica is not None,"POLITICA_AUSENTE")
     atual = montar(politica,hooks,Path(__file__).resolve().parent)
-    antigos = montar(politica,hooks,anterior) if anterior else {}
+    antigos = montar(politica_anterior or politica,hooks,anterior) if anterior else {}
+    if antigos:
+        for lado in ("origem","destino","fonte"):
+            base = a.ler(antigos[PASTA+"politica.json"])[lado]
+            nova = a.ler(atual[PASTA+"politica.json"])[lado]
+            a.exigir(all(nova.get(k)==base.get(k) for k in ("id","repo","branch")),"PAR_DIVERGENTE")
     plano = {}
     for n,b in atual.items():
         antes = i.leitura(i.componente(raiz,n))

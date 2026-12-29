@@ -50,7 +50,7 @@ Se a origem pública ainda serve o domínio, **mantenha-a no ar**. O [guia de tr
 
 ## Instalação
 
-Este guia acompanha a [v0.0.9](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.9). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.9.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. A [prova de transpilação](docs/07-transpilacao.md) preservou 819 arquivos e a configuração compartilhada no par privado e publicou apenas o resultado renderizado. Os gatilhos de teste estão desativados. Para instalações anteriores, consulte o [guia da v0.0.7](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.7).
+Este guia acompanha a [v0.0.10](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.10). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.10.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. A [prova de transpilação](docs/07-transpilacao.md) preservou 819 arquivos e a configuração compartilhada no par privado e publicou apenas o resultado renderizado. Os gatilhos de teste estão desativados. Para instalações anteriores, consulte o [guia da v0.0.7](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.7).
 
 1. Prepare dois repositórios privados independentes, com GitHub Actions e escrita restrita. Para Pages, use o nome `Origem_Produto` no destino de `Origem/Produto`. Em **Settings → Pages**, selecione **GitHub Actions** e proteja o ambiente `github-pages`.
 2. Crie no destino uma branch exclusiva de distribuição com um commit raiz vazio ou somente `.nojekyll` vazio. Não a derive da principal. Para preparar um exemplo em um **clone limpo** do destino, execute os comandos abaixo. Se a branch já existir, pare e confira o histórico.
@@ -80,7 +80,7 @@ Para `projeto` ou `artefatos`, omita `--pages` e prepare a branch escolhida. Sem
 
 Para acompanhar releases pelo próprio GitHub, use [o agente instalável no Actions](docs/10-agente-actions.md). A consulta periódica dispensa servidor e evita baixar ZIPs já verificados. A atualização de componentes pode incluir as referências de integridade do consumidor no mesmo commit. Para uma atualização pontual, use o procedimento abaixo.
 
-Confira o ZIP da [v0.0.9](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.9) e extraia fora dos clones. Pause os envios e parta de clones limpos com diretório `.git` local. A atualização é opcional e funciona sem rede. O catálogo do instalador identifica os componentes oficiais da v0.0.3 à v0.0.7 por nome e SHA-256.
+Confira o ZIP da [v0.0.10](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.10) e extraia fora dos clones. Pause os envios e parta de clones limpos com diretório `.git` local. A atualização é opcional e funciona sem rede. O catálogo do instalador identifica os componentes oficiais da v0.0.3 à v0.0.7 por nome e SHA-256.
 
 ```sh
 # Destino Pages. Para um hook de projeto, omita --pages.

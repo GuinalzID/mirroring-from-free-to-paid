@@ -147,7 +147,7 @@ def aplicar_plano(raiz, plano, atualizar):
 
 def instalar(raiz, *, envio=False, pages=False, transicao=False, aplicar=False,
              atualizar=False, reutilizavel=False, relatar=False,
-             supervisor=False, politica=None, hooks=None, supervisor_anterior=None):
+             supervisor=False, politica=None, hooks=None, supervisor_anterior=None,politica_anterior=None):
     raiz = raiz.absolute()
     if ".." in raiz.parts or not raiz.is_dir() or not (raiz / ".git").exists():
         raise ValueError("Informe a raiz de um repositório Git existente.")
@@ -159,8 +159,10 @@ def instalar(raiz, *, envio=False, pages=False, transicao=False, aplicar=False,
             raise ValueError("Instale o supervisor separadamente dos controles do espelho.")
         sys.path.insert(0,str(Path(__file__).resolve().parent))
         import adesao
-        return adesao.instalar(raiz,politica,hooks,supervisor_anterior,aplicar,relatar)
-    if politica or hooks or supervisor_anterior:
+        if politica_anterior and not supervisor_anterior:
+            raise ValueError("A política anterior exige o pacote anterior verificado.")
+        return adesao.instalar(raiz,politica,hooks,supervisor_anterior,aplicar,relatar,politica_anterior)
+    if politica or hooks or supervisor_anterior or politica_anterior:
         raise ValueError("Use --supervisor para configurar o agente.")
     modelos = Path(__file__).resolve().parent / "workflows"
     conferir(modelos)
@@ -217,6 +219,7 @@ if __name__ == "__main__":
     parser.add_argument("--politica", type=Path, help="política declarativa do supervisor")
     parser.add_argument("--hooks", type=Path, help="pasta de extensões confiáveis do consumidor")
     parser.add_argument("--supervisor-anterior", type=Path, help="pasta da release anterior verificada")
+    parser.add_argument("--politica-anterior", type=Path, help="política aprovada da adesão anterior")
     args = parser.parse_args()
     try:
         novos = instalar(**vars(args), relatar=True)
