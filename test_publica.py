@@ -25,7 +25,7 @@ class Publica(unittest.TestCase):
         self.r = dict(tag_name="v0.0.11",draft=False,prerelease=False)
 
     def test_leitura_anonima(self):
-        with patch.dict(os.environ,{"ATUALIZAR_DESTINO":"restrito"},clear=True), \
+        with patch.object(os,"environ",{"ATUALIZAR_DESTINO":"restrito"}), \
              patch.object(a,"urlopen") as url, patch.object(a.subprocess,"run") as gh:
             url.return_value.__enter__.return_value.read.return_value = b"{}"
             self.assertEqual(a.Github(self.c).api("fonte","/releases/latest"),{})
@@ -85,7 +85,7 @@ class Publica(unittest.TestCase):
             a.validar(self.c|{"fonte":a.OFICIAL|{"id":42}})
         with self.assertRaisesRegex(a.Bloqueio,"SOMENTE_LEITURA"):
             api.api("fonte","/git/refs",{})
-        with patch.dict(os.environ,{},clear=True),self.assertRaisesRegex(a.Bloqueio,"CREDENCIAL_FONTE"):
+        with patch.object(os,"environ",{}),self.assertRaisesRegex(a.Bloqueio,"CREDENCIAL_FONTE"):
             a.Github(CONFIG).releases()
 
     def test_licenca_e_consumidores_anteriores(self):

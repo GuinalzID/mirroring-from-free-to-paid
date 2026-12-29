@@ -32,7 +32,7 @@ class Diagnostico(TestCase):
             diario.arvore.return_value.update(a.blobs({"extra":b"x"}))
         diario.api.side_effect = [refs,dict(object=ALVO),dict(object=dict(sha="b"*40) if troca else ALVO)] if refs!=[] else [[],RAMO if troca else []]
         snapshot = deepcopy((self.api.efeitos,self.api.refs,self.e))
-        with patch.dict(os.environ,{} if local else AMBIENTE,clear=True), \
+        with patch.object(os,"environ",{} if local else AMBIENTE), \
              patch.object(a,"Github",side_effect=[diario,self.api]) as construir, \
              patch.object(a.Diario,"salvar",side_effect=AssertionError), \
              patch.object(a,"executar_hook",side_effect=AssertionError):
