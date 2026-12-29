@@ -631,13 +631,13 @@
         "workflows/mirror-reusable.yml",
         "workflows/mirror.py"
       ],
-      "commit": "",
+      "commit": "a2ce36d0caf979e75d076ddc4e4af9bbcf3e88d9",
       "ft": "FT-046",
       "id": "f7ffbe0da588c6b0ad53789c",
       "line": 129,
       "rcf": "RCF.md",
       "sentenceSha256": "ed40db9117c74965089ae3f749208e8d33b0df8741eaffd404666d63a4952403",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -649,13 +649,13 @@
         "workflows/mirror-reusable.yml",
         "workflows/mirror.py"
       ],
-      "commit": "",
+      "commit": "a2ce36d0caf979e75d076ddc4e4af9bbcf3e88d9",
       "ft": "FT-046",
       "id": "02bc24a75a0182d604c7b933",
       "line": 131,
       "rcf": "RCF.md",
       "sentenceSha256": "cd60a9a4dedadc0bbf3bb02f95fa170778862e01ba83f1dccced746ae678936a",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     }
   ]

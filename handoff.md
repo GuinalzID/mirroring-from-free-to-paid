@@ -3,4 +3,5 @@
 
 Resumo operacional gerado de `.ia.rules/continue.ia`.
 
-Nenhuma FT em andamento.
+- **FT-045** — Eficiência do espelhamento. Priorizar operações nativas com segregação e evidências de custo por modalidade.
+- **FT-046** — Eficiência do espelhamento. Reduzir transferências, escritas e esperas e validar a retomada e o custo.
