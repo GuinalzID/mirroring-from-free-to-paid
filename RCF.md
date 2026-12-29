@@ -139,3 +139,9 @@ Pela [REQ-024](.ia.rules/state/requests/REQ-024/registro.txt), o perfil projeto 
 Conforme a [REQ-025](.ia.rules/state/requests/REQ-025/registro.txt), o operador de projeto DEVE poder persistir localmente a pendência e o recibo da REQ-024 por par, revisão, execução e tentativa aprovada. Exigir retomada explícita, idempotência, preservação do histórico, prova vigente pelo motor e recusa de concorrência ou substituição. Dispensar credencial reversa, espera ativa e branch adicional. Permitir projetar repetições percentuais por conta, arredondar tentativas para cima e distinguir reserva da franquia integral. [6092701]
 
 Conforme a [REQ-027](.ia.rules/state/requests/REQ-027/registro.txt), o diário local DEVE admitir retomada automática somente mediante autorização explícita no registro da entrega. Cada disparo independente da publicação consulta no máximo uma pendência vigente com as provas das REQ-024 e REQ-025. Preservar registros manuais. Sem trabalho autorizado, encerrar sem rede. Fila, erro ou disputa não geram recibo. Proibir espera pela execução, novo despacho, divulgação ou credencial reversa. [712f65a]
+
+## Identidade visual da Guinalz
+
+O símbolo e as assinaturas de Guinalz e GuinalzID DEVEM vir da Vértice A em [GuinalzID/marca](https://github.com/GuinalzID/marca/tree/main/oficial). O projeto DEVE fixar a revisão em `marca.json`, conservar a geometria e as cores do manual e usar os arquivos locais sem exigir acesso do visitante ao repositório privado. Estudos e propostas ficam fora do consumo oficial.
+
+Identificar a documentação do projeto sem atribuir a marca aos produtos espelhados. A documentação DEVE oferecer a assinatura GuinalzID para fundos claros e escuros e acesso ao símbolo. [Decisão FT-058](.ia.rules/state/requests/FT-058/registro.txt) · Aplicação FT-059.
