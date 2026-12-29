@@ -1,0 +1,8 @@
+Release v0.0.16
+
+- 88f408f chore: prepara release v0.0.16
+- ebdc675 Sincroniza o RCF com a prova de publicação de projeto (REQ-024)
+- a413d31 perf: compara projeto antes do ZIP e confirma publicação por tentativa e HTTPS (FT-052)
+- b58a304 Define consulta, prova e custos de projeto (FT-051)
+- 31bef9a Registra consulta e confirmação assíncrona de projeto (REQ-024)
+- 28a727c Registra validação da v0.0.15 e encerra as frentes das issues #22 e #23
