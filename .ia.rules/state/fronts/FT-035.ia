@@ -1,0 +1,3 @@
+FT-035|tipo=implementacao_normativa|criado_em=2026-12-29T01:51:24.129955-03:00|status=em andamento|nome=Autorização na principal privada|objetivo=Delimitar autorização de avanço e diagnóstico de operações GitHub|depende=FT-032|detalhe=.ia.rules/state/fronts/FT-035.ia|origem=REQ-017
+1/1 Delimitar autorização de avanço e diagnóstico de operações GitHub | em andamento
+REQ-017 | bloqueio do diagnóstico de leitura no Actions do consumidor 52451814020 com resposta API_DESTINO_ESCRITA incorreta
