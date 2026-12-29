@@ -234,7 +234,7 @@ Salve em `.github/guinalzid/mirroring-from-free-to-paid/destino.json`. Substitua
 ### Limites do motor
 
 <!-- limites:inicio -->
-<!-- produto: c18707c32a99de91a08af3a152bb5c0aaffdbb075a4f07ed8dd569eb6d97ecb3 -->
+<!-- produto: 22e207d9bb6af6ee07d387e02d96e2b2a328804f2ea93719c39f2b7ec5cba8d2 -->
 
 | Política | Perfis | Arquivos | Por arquivo | Total |
 | --- | --- | ---: | ---: | ---: |
@@ -249,6 +249,8 @@ O motor compara o inventário antes do transporte. A API recebe apenas as altera
 ### Representação verificada
 
 O Pages e a transição usam HTTPS sem redirecionamentos com `Accept: */*`, `Accept-Encoding: identity` e `Cache-Control: no-cache`. A prova compara bytes exatos nessa representação. Confira separadamente o comportamento de navegadores, CDN e links absolutos.
+
+Nas provas públicas de Pages e de projetos, o motor usa `User-Agent: guinalzid-mirror/1`, o mesmo identificador da API GitHub, sem enviar tokens ou cookies. O cabeçalho identifica o cliente e não comprova autorização. Um bloqueio HTTP 403 interrompe a prova. Confira os registros do proxy e preserve a exigência de HTTP 200, do marcador e do índice corretos. A opção `aguardar: false` vale para o envio. O [supervisor de atualização](docs/09-atualizacao.md) conserva a comprovação síncrona definida pela política de manutenção.
 
 ### Segredos e permissões
 

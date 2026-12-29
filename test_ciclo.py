@@ -217,3 +217,45 @@ class TestCiclo(unittest.TestCase):
             return dict(sha=tree,truncated=False,tree=[dict(path=JSON,mode="100644",type="blob",sha=a.motor.objeto(bruto))])
         with patch.object(self.api,"api",api,create=True),patch.object(self.api,"arquivo",return_value=bruto):
             self.assertEqual(a.prova(self.c,self.api,cfg,bruto,self.api.refs),dict(replica=rep,arvore=tree))
+
+    def test_projeto_assincrono_preserva_supervisor(self):
+        """Origem avançada com base íntegra. A manutenção continua aguardando o hook do destino."""
+        self.c["entrega"] = "publicacao"
+        cfg = dict(origem="O/P", origem_id=1, destino="D/O_P", destino_id=2,
+                   perfil="projeto", publicar=True, politica="volume", aguardar=False)
+        bruto = a.serializar(cfg)
+        rep, tree, pai = "e"*40, "f"*40, "c"*40
+        self.api.versoes = ["0.0.7"]
+        with patch.object(self.api, "arquivo", return_value=bruto):
+            self.ciclo()
+        antiga = self.api.refs["origem"]
+        atual = self.api.refs["origem"] = "d"*40
+        self.api.arvores[atual] = self.api.arvores[antiga] | a.blobs({"conteudo.txt": b"novo"})
+        self.api.versoes.append("0.0.8")
+
+        def leitura(lado, caminho):
+            self.assertEqual(lado, "destino")
+            if caminho.startswith("/git/ref/"):
+                return {"object": {"sha": rep}}
+            if caminho.startswith("/git/commits/"):
+                return dict(sha=rep, tree=dict(sha=tree), parents=[dict(sha=pai)],
+                            message=a.motor.mensagem(cfg, self.api.refs["origem"], tree, pai))
+            if caminho.startswith("/git/trees/"):
+                return dict(sha=tree, truncated=False, tree=[dict(path=JSON, mode="100644",
+                            type="blob", sha=a.motor.objeto(bruto))])
+            self.assertTrue(caminho.startswith("/actions/workflows/"))
+            return dict(workflow_runs=[dict(display_title="publish-"+rep,
+                                            head_sha=self.api.refs["destino"], id=42)])
+
+        with patch.object(self.api, "api", leitura, create=True), patch.object(self.api, "arquivo", return_value=bruto), \
+                patch.object(a.motor, "acompanhar", side_effect=[TimeoutError, None]) as acompanhar:
+            self.assertEqual(self.ciclo(simular=True)["plano"]["origem"]["base"], atual)
+            with patch.dict(self.api.arvores[atual], a.blobs({M: b"adiantado"})):
+                self.assertRaisesRegex(a.Bloqueio, "DIVERGENTE_mirror.py", self.ciclo)
+            self.assertEqual(self.api.ops, [])
+            self.assertRaises(TimeoutError, self.ciclo)
+            self.assertIn("pendente", self.e)
+            self.assertEqual(self.ciclo()["recibo"]["run"], 42)
+            self.assertEqual(self.api.ops, ["destino", "origem"])
+            self.assertEqual(acompanhar.call_count, 2)
+            self.assertTrue(acompanhar.call_args.kwargs["projeto"])

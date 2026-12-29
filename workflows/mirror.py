@@ -22,6 +22,9 @@ from pathlib import Path
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 
+AGENTE = "guinalzid-mirror/1"
+
+
 def exigir(condicao):
     if not condicao:
         raise ValueError("Publicação não autorizada ou dados divergentes")
@@ -42,7 +45,7 @@ def canal(repo, token):
         req = Request("https://api.github.com/repos/" + repo + caminho,
                       None if corpo is None else json.dumps(corpo, ensure_ascii=False, separators=(",", ":")).encode(),
                       {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
-                       "Content-Type": "application/json", "User-Agent": "guinalzid-mirror/1"},
+                       "Content-Type": "application/json", "User-Agent": AGENTE},
                       method=metodo)
         with abrir.open(req, timeout=20) as resp:
             if resp.status == 204:
@@ -704,7 +707,7 @@ def verificar_http(url, revisao, indice, adicionais=None, prazo=None, *, por_oid
         if prazo is not None and time.monotonic() >= prazo:
             return False
         req = Request(url.rstrip("/") + "/" + nome + "?rev=" + revisao, headers={
-            "Cache-Control": "no-cache", "Accept": "*/*", "Accept-Encoding": "identity"})
+            "User-Agent": AGENTE, "Cache-Control": "no-cache", "Accept": "*/*", "Accept-Encoding": "identity"})
         with abrir.open(req, timeout=10) as resposta:
             if (por_oid or por_sha256) and nome != "mirror-version.txt":
                 dados = resposta.read(16_000_001)
