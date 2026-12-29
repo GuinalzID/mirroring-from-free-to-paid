@@ -501,6 +501,20 @@
       "sentenceSha256": "663eb22f3b48405631c6b22f451669ce1ab7a1eaba3814f320db1ffd72b8aefd",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "atualizar.py",
+        "test_autorizacao.py"
+      ],
+      "commit": "",
+      "ft": "FT-036",
+      "id": "97a89bf2eaa78f3b6460a389",
+      "line": 113,
+      "rcf": "RCF.md",
+      "sentenceSha256": "dd36cb0cf0475d23650f48377b7c6677f666cad124e52c756011dcbb1f3a201a",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }
