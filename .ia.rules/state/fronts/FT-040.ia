@@ -1,3 +1,5 @@
-FT-040|tipo=implementacao_codigo|criado_em=2026-12-29T02:22:28.999228-03:00|status=em andamento|nome=Diagnóstico do supervisor|objetivo=Simular com a mesma base remota sem gravar no par ou diário|depende=FT-039|detalhe=.ia.rules/state/fronts/FT-040.ia|origem=REQ-019
-1/1 Simular com a mesma base remota sem gravar no par ou diário | em andamento
+FT-040|tipo=implementacao_codigo|criado_em=2026-12-29T02:22:28.999228-03:00|status=concluido|nome=Diagnóstico do supervisor|objetivo=Simular com a mesma base remota sem gravar no par ou diário|depende=FT-039|detalhe=.ia.rules/state/fronts/FT-040.ia|origem=REQ-019
+1/1 Simular com a mesma base remota sem gravar no par ou diário | concluído
 REQ-019 | issue #19 | .ia.rules/state/requests/REQ-019/registro.txt
+v0.0.12 · CI 52457079854 · release 52457318883 · 127 testes Python e 3 testes de hooks. Simulação sem escrita com dois diários reais. Novo runner do consumidor confirmou a base 0.0.11, candidata 0.0.12, zero alterações e nenhuma pendência. Revisão do diário inalterada. Controles de acesso, erros, concorrência e retomada verificados.
+github:GuinalzID/mirroring-from-free-to-paid#19 · release=0.0.12 · issue_state=corrigida · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/19#issuecomment-8175671312
