@@ -442,6 +442,20 @@
       "sentenceSha256": "8a1f8e2ecb2dd3489bfd2df34f7f47e4273523a3ac1eac8075567c2f1b5cc267",
       "state": "pending",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "atualizar.py",
+        "test_integridade.py"
+      ],
+      "commit": "",
+      "ft": "FT-032",
+      "id": "a821180a44e8432d64a7fc9e",
+      "line": 105,
+      "rcf": "RCF.md",
+      "sentenceSha256": "84018453ce6269923662dc27a38f8efba631a7f9b0538af08c01c7ca4a000902",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }
