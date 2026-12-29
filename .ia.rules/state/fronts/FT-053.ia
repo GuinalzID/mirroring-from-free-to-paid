@@ -1,0 +1,4 @@
+FT-053|tipo=implementacao_normativa|criado_em=2026-12-29T17:20:33.272762-03:00|status=em andamento|nome=Retomada e franquia por conta|objetivo=Definir o registro durável e o orçamento de projeto|depende=FT-051|detalhe=.ia.rules/state/fronts/FT-053.ia|origem=REQ-025
+1/1 Definir o registro durável e o orçamento de projeto | em andamento
+REQ-025 | .ia.rules/state/requests/REQ-025/registro.txt | RCF.md
+Preservar o contrato v0.0.16 com confirmação exata. Distinguir vigência e histórico.

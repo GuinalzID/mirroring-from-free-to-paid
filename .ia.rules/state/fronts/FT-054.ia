@@ -1,0 +1,4 @@
+FT-054|tipo=implementacao_codigo|criado_em=2026-12-29T17:20:33.272762-03:00|status=em andamento|nome=Retomada local de projeto|objetivo=Registrar pendência e prova, projetar novas tentativas e documentar branches|depende=FT-053|detalhe=.ia.rules/state/fronts/FT-054.ia|origem=REQ-025
+1/1 Registrar pendência e prova, projetar novas tentativas e documentar branches | em andamento
+REQ-025 | .ia.rules/state/requests/REQ-025/registro.txt | RCF.md
+Usar a consulta da v0.0.16, sem escrita entre contas. Testar repetição, falhas, tentativa superada e margens para 403 tentativas mais 300 minutos. Documentar papéis, retenção e recuperação. Validar CI e preservar a distribuição.
