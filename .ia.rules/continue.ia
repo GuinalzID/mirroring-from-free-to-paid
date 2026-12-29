@@ -3,3 +3,7 @@ FT-031|tipo=implementacao_normativa|criado_em=2026-12-29T01:23:16.951492-03:00|s
 1/1 Normatizar atualização atômica de referências de integridade com componentes oficiais | em andamento
 FT-032|tipo=implementacao_codigo|criado_em=2026-12-29T01:23:16.951492-03:00|status=em andamento|nome=Integridade declarada pelo consumidor|objetivo=Implementar e testar atualização atômica de referências de integridade com componentes oficiais|depende=FT-031|detalhe=.ia.rules/state/fronts/FT-032.ia|origem=REQ-017
 1/1 Implementar e testar atualização atômica de referências de integridade com componentes oficiais | em andamento
+FT-033|tipo=implementacao_codigo|criado_em=2026-12-29T01:45:57.545094-03:00|status=em andamento|nome=Custo da consulta de release|objetivo=Homologar a consulta com metadados reais sem baixar ZIP ou gravar estado em repetição|depende=FT-032|detalhe=.ia.rules/state/fronts/FT-033.ia|origem=REQ-017
+1/1 Homologar a consulta com metadados reais sem baixar ZIP ou gravar estado em repetição | em andamento
+FT-034|tipo=implementacao_codigo|criado_em=2026-12-29T01:45:57.545892-03:00|status=em andamento|nome=Adesão oficial em Actions|objetivo=Validar a instalação e a execução no anfitrião de cada consumidor, com continuidade e proteção de dados|depende=FT-033|detalhe=.ia.rules/state/fronts/FT-034.ia|origem=REQ-017
+1/1 Validar a instalação e a execução no anfitrião de cada consumidor, com continuidade e proteção de dados | em andamento

@@ -1,0 +1,3 @@
+FT-033|tipo=implementacao_codigo|criado_em=2026-12-29T01:45:57.545094-03:00|status=em andamento|nome=Custo da consulta de release|objetivo=Homologar a consulta com metadados reais sem baixar ZIP ou gravar estado em repetição|depende=FT-032|detalhe=.ia.rules/state/fronts/FT-033.ia|origem=REQ-017
+1/1 Homologar a consulta com metadados reais sem baixar ZIP ou gravar estado em repetição | em andamento
+REQ-017 | homologação específica da issue #16 após a implementação consolidada na FT-032
