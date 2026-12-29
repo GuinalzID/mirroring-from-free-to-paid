@@ -713,13 +713,13 @@
         "tools/capacidade.py",
         "tools/retomar_projeto.py"
       ],
-      "commit": "",
+      "commit": "9bb60d8542c145fbb74e8cb1bac9669c66092701",
       "ft": "FT-054",
       "id": "a62633bd73b488c5062b2bc0",
       "line": 139,
       "rcf": "RCF.md",
       "sentenceSha256": "d7fc19ca9aa7a651932e4a94d13704843b75e1562bee35860ac5f5ac5b872f84",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     }
   ]
