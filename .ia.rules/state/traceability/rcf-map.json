@@ -786,6 +786,25 @@
       "sentenceSha256": "db10bd379a248c110962b56e4cf04544ea750ba0deff8b50ecdc4cb26b66797b",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "README.md",
+        "atualizar.py",
+        "docs/09-atualizacao.md",
+        "instalar.py",
+        "test_negociacao.py",
+        "test_supervisor_projeto.py",
+        "workflows/mirror.py"
+      ],
+      "commit": "",
+      "ft": "FT-064",
+      "id": "9325ed8f91eba098cfb0cf5c",
+      "line": 155,
+      "rcf": "RCF.md",
+      "sentenceSha256": "859c677015a9142921b627f4a3a3680585a66da1910fe258e16f4db06fe4e680",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }
