@@ -1,0 +1,9 @@
+Release v0.0.18
+
+- 5492a72 chore: prepara release v0.0.18
+- 3792c7d Vincula a identificação das provas ao motor e aos ensaios (REQ-029)
+- 30978dd fix: identifica o motor nas provas HTTPS sem enviar credenciais (FT-064)
+- b49e71f Restringe o patch ao cliente de prova e preserva o contrato do supervisor (FT-063)
+- 7c786e2 Exige identificação do motor e prova assíncrona no supervisor (FT-063)
+- b61435d Registra a revisão das provas HTTPS e da atualização coordenada (REQ-029)
+- 709c291 Registra a verificação dos anexos v0.0.17 e o descarte em homologação (FT-062)
