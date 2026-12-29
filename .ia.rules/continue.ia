@@ -1,5 +1,1 @@
 # GuinalzID · mirroring-from-free-to-paid | https://github.com/GuinalzID/mirroring-from-free-to-paid | RCF.md | MPL-2.0
-FT-043|tipo=implementacao_normativa|criado_em=2026-12-29T10:42:52.444127-03:00|status=em andamento|nome=Documentação do produto|objetivo=Exigir README sincronizado com o produto e com as evidências de operação|depende=FT-042|detalhe=.ia.rules/state/fronts/FT-043.ia|origem=REQ-021
-1/1 Exigir README sincronizado com o produto e com as evidências de operação | em andamento
-FT-044|tipo=implementacao_codigo|criado_em=2026-12-29T10:42:52.444127-03:00|status=em andamento|nome=Documentação do produto|objetivo=Atualizar guia, fluxos e custos, gerar limites e verificar a documentação na CI|depende=FT-043|detalhe=.ia.rules/state/fronts/FT-044.ia|origem=REQ-021
-1/1 Atualizar guia, fluxos e custos, gerar limites e verificar a documentação na CI | em andamento

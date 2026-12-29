@@ -1,3 +1,4 @@
-FT-044|tipo=implementacao_codigo|criado_em=2026-12-29T10:42:52.444127-03:00|status=em andamento|nome=Documentação do produto|objetivo=Atualizar guia, fluxos e custos, gerar limites e verificar a documentação na CI|depende=FT-043|detalhe=.ia.rules/state/fronts/FT-044.ia|origem=REQ-021
-1/1 Atualizar guia, fluxos e custos, gerar limites e verificar a documentação na CI | em andamento
+FT-044|tipo=implementacao_codigo|criado_em=2026-12-29T10:42:52.444127-03:00|status=concluido|nome=Documentação do produto|objetivo=Atualizar guia, fluxos e custos, gerar limites e verificar a documentação na CI|depende=FT-043|detalhe=.ia.rules/state/fronts/FT-044.ia|origem=REQ-021
+1/1 Atualizar guia, fluxos e custos, gerar limites e verificar a documentação na CI | concluído
 REQ-021 | .ia.rules/state/requests/REQ-021/registro.txt
+CI 52535370429 · 137 testes Python e 3 de hooks no Linux. O HTML remoto reconheceu 10 tabelas e 2 diagramas. Conferidos os fragmentos locais e 18 URLs externas, incluindo os cinco badges. Mermaid 11.17.2 renderizou os fluxos. Exemplo de instalação e primeiro envio executado em pasta temporária. Testes negativos para assinatura sem revisão visível, remoção, renomeação e link inválido. Operação e pacote dos consumidores preservados.
