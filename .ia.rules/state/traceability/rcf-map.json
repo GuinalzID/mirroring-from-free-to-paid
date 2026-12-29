@@ -585,13 +585,13 @@
         "test_agenda.py",
         "workflows/atualizar.yml"
       ],
-      "commit": "",
+      "commit": "3fea4c69913bf74dc316daf839cce3b0f8b237cc",
       "ft": "FT-042",
       "id": "114aae15c9045bacd495b29a",
       "line": 123,
       "rcf": "RCF.md",
       "sentenceSha256": "80741809d46bf7f441425324faa9329a6e0905a87af0b716a0f4ed81882f7dcf",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     }
   ]
