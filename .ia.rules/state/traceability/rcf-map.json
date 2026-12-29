@@ -664,13 +664,13 @@
         "instalar.py",
         "test_consumo.py"
       ],
-      "commit": "",
+      "commit": "89d106279a2c08cdced5410f042e70a896f71b63",
       "ft": "FT-049",
       "id": "0f781f265a45e6d52599c9a6",
       "line": 133,
       "rcf": "RCF.md",
       "sentenceSha256": "59b9772eadeddbc586cb24ac8c48d044d87f3bad0bc030c30a380857af3a25e3",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -679,13 +679,13 @@
         "atualizar.py",
         "test_adocao.py"
       ],
-      "commit": "",
+      "commit": "89d106279a2c08cdced5410f042e70a896f71b63",
       "ft": "FT-050",
       "id": "332a055de36a7bdf9c40cdfb",
       "line": 135,
       "rcf": "RCF.md",
       "sentenceSha256": "37643379fa3f4c0f580c9b7d98b443f8356936b5cf7e70823ff91c3532d35fa7",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     }
   ]
