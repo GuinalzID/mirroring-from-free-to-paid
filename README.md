@@ -234,7 +234,7 @@ Salve em `.github/guinalzid/mirroring-from-free-to-paid/destino.json`. Substitua
 ### Limites do motor
 
 <!-- limites:inicio -->
-<!-- produto: 48939f188edfe5e9f52fd5c0745bef9dde010988680a3926b69955e49916e01b -->
+<!-- produto: c18707c32a99de91a08af3a152bb5c0aaffdbb075a4f07ed8dd569eb6d97ecb3 -->
 
 | Política | Perfis | Arquivos | Por arquivo | Total |
 | --- | --- | ---: | ---: | ---: |
@@ -377,7 +377,7 @@ node --test test-hooks.cjs
 npm run publish -- --check
 ```
 
-O preparo da release reserva até três minutos para a suíte Python no Windows e 90 segundos no Linux. A [CI](.github/workflows/ci.yml) valida pushes em `main` e `dev`, pull requests e chamadas reutilizáveis. A [prova de volume](.github/workflows/homologacao.yml) usa um artefato real do Actions e Git isolado quando o motor ou os arquivos do ensaio mudam em `main`. Depois do ensaio, inclusive em caso de falha, um job isolado sem checkout usa `actions: write` para apagar o volume sintético pelo ID. Confere repositório, execução, tentativa produtora, revisão, nome e SHA-256. Não conserva cópias anteriores. Se a limpeza falhar, o volume expira em um dia. Para repetir a prova após o descarte, execute novamente **todos** os jobs da homologação. Esse job adicional pertence somente à biblioteca e preserva os anexos das releases e os artefatos dos consumidores.
+O preparo da release reserva até três minutos para a suíte Python no Windows e 90 segundos no Linux. A [CI](.github/workflows/ci.yml) valida pushes em `main` e `dev`, pull requests e chamadas reutilizáveis. A [prova de volume](.github/workflows/homologacao.yml) usa um artefato real do Actions e Git isolado quando o motor ou os arquivos do ensaio mudam em `main`. O ensaio aceita apenas a biblioteca pública oficial por nome, ID e revisão. Os pares de espelhamento continuam privados. Depois do ensaio, inclusive em caso de falha, um job isolado sem checkout usa `actions: write` para apagar o volume sintético pelo ID. Confere repositório, execução, tentativa produtora, revisão, nome e SHA-256. Não conserva cópias anteriores. Se a limpeza falhar, o volume expira em um dia. Para repetir a prova após o descarte, execute novamente **todos** os jobs da homologação. Esse job adicional pertence somente à biblioteca e preserva os anexos das releases e os artefatos dos consumidores.
 
 A [release](.github/workflows/release.yml) depende do gatilho `release` em `dev`. Esses fluxos não publicam o site do consumidor.
 

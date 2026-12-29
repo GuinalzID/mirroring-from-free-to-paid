@@ -9,6 +9,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from consulta import OFICIAL
 from workflows import mirror
 from test_promocao import amostra_volume
 
@@ -79,9 +80,12 @@ def validar_execucao():
     env = os.environ
     config = dict(origem=env["GITHUB_REPOSITORY"], origem_id=int(env["GITHUB_REPOSITORY_ID"]), politica="volume")
     mirror.exigir(env["GITHUB_EVENT_NAME"] == "push" and env["GITHUB_REF"] == "refs/heads/main")
+    mirror.exigir(config["origem"] == OFICIAL["repo"] and config["origem_id"] == OFICIAL["id"])
     origem = mirror.canal(config["origem"], env.pop("ORIGIN_TOKEN"))
     repo = mirror.ler(origem, "")
-    mirror.exigir(repo["id"] == config["origem_id"] and repo["private"] and repo["default_branch"] == "main")
+    mirror.exigir(repo["id"] == config["origem_id"] and repo["full_name"] == config["origem"]
+                  and repo["private"] is False and repo["visibility"] == "public"
+                  and not repo["fork"] and not repo["archived"] and repo["default_branch"] == "main")
     mirror.exigir(mirror.ler(origem, "/git/ref/heads/main")["object"]["sha"] == env["GITHUB_SHA"])
     pacote = mirror.entrada_build(origem, env, config)
     print("Artefato", env["MIRROR_ARTIFACT"], "SHA-256", env["MIRROR_DIGEST"])

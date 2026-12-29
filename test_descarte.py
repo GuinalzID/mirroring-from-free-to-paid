@@ -9,6 +9,8 @@ from textwrap import dedent
 import unittest
 from unittest.mock import patch
 
+import homologacao as ensaio
+
 
 class Descarte(unittest.TestCase):
     def setUp(self):
@@ -57,3 +59,36 @@ class Descarte(unittest.TestCase):
         self.ler.side_effect = subprocess.TimeoutExpired("gh", 30)
         self.assertRaises(subprocess.TimeoutExpired, self.executar)
         self.apagar.assert_not_called()
+
+
+class Identidade(unittest.TestCase):
+    def setUp(self):
+        oficial = ensaio.OFICIAL
+        self.env = dict(GITHUB_REPOSITORY=oficial["repo"], GITHUB_REPOSITORY_ID=str(oficial["id"]),
+                        GITHUB_EVENT_NAME="push", GITHUB_REF="refs/heads/main", GITHUB_SHA="a"*40,
+                        ORIGIN_TOKEN="leitura", MIRROR_ARTIFACT="42", MIRROR_DIGEST="b"*64)
+        self.repo = dict(id=oficial["id"], full_name=oficial["repo"], private=False, visibility="public",
+                         fork=False, archived=False, default_branch="main")
+        dados = {"": self.repo, "/git/ref/heads/main": {"object": {"sha": self.env["GITHUB_SHA"]}}}
+        self.canal = self.enterContext(patch.object(ensaio.mirror, "canal", return_value=dados.__getitem__))
+        self.entrada = self.enterContext(patch.object(ensaio.mirror, "entrada_build"))
+        self.lote = self.enterContext(patch.object(ensaio, "conferir_lote"))
+
+    def test_somente_fonte_oficial(self):
+        with patch.dict(os.environ, self.env, clear=True), patch("builtins.print"):
+            ensaio.validar_execucao()
+            self.assertNotIn("ORIGIN_TOKEN", os.environ)
+        self.lote.assert_called_once_with(self.entrada.return_value, self.env["GITHUB_SHA"])
+
+    def test_recusa_identidade_alheia(self):
+        for k, v in dict(GITHUB_REPOSITORY="O/R", GITHUB_REPOSITORY_ID="99", GITHUB_EVENT_NAME="pull_request",
+                         GITHUB_REF="refs/heads/dev").items():
+            with self.subTest(k=k), patch.dict(os.environ, self.env | {k: v}, clear=True):
+                self.assertRaises(ValueError, ensaio.validar_execucao)
+        self.canal.assert_not_called()
+        for k, v in dict(id=99, full_name="O/R", private=True, visibility="internal", fork=True,
+                         archived=True, default_branch="dev").items():
+            with self.subTest(k=k), patch.dict(os.environ, self.env, clear=True), patch.dict(self.repo, {k:v}):
+                self.assertRaises(ValueError, ensaio.validar_execucao)
+        self.entrada.assert_not_called()
+        self.lote.assert_not_called()
