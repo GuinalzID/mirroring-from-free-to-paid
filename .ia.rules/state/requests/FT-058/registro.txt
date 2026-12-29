@@ -1,0 +1,4 @@
+FT-058 | FT-059 | 2026-12-29T18:20:48.8682979-03:00 | Pedido direto do usuário | GuinalzID/mirroring-from-free-to-paid | RCF.md
+request.md SHA256 03a75d91a8c50374e811e9c7330487da5cbc5c4c6480cffa28b274265de08c9b
+adendo-01.md SHA256 b521478895a7df83a93bd07fe55c778a5dd059b9d55aae45848f5b17abebcbcd
+Sem recusa registrada. A origem, os manuais, o histórico e a proposta do gestor pertencem a GuinalzID/marca. Nesta raiz, usar a Vértice A oficial, com revisão fixada e leitura local. Identificar a documentação do projeto sem atribuir a marca aos produtos espelhados. Verificar integridade, referências e regressões sem publicar as revisões privadas do projeto.
