@@ -3,6 +3,7 @@
 """Medição opcional em laboratórios privados descartáveis. Nunca usa o par de produção."""
 import argparse
 import json
+import os
 import re
 import secrets
 import subprocess
@@ -12,13 +13,57 @@ import types
 from workflows import mirror
 
 
+def ambiente(lado):
+    """Apenas a credencial da ponta consultada chega ao processo da CLI."""
+    nomes = {"origem": "ORIGIN_TOKEN", "destino": "MIRROR_TOKEN"}
+    env = os.environ.copy()
+    chave = env.get(nomes[lado])
+    for nome in (*nomes.values(), "GH_DEBUG", "GH_HOST"):
+        env.pop(nome, None)
+    if chave:
+        env.pop("GITHUB_TOKEN", None)
+        env["GH_TOKEN"] = chave
+    env["GH_PROMPT_DISABLED"] = "1"
+    return env
+
+
+def consultar(cfg, lado, path, *args):
+    cmd = ["gh", "api", "--hostname", "github.com", "repos/" + cfg[lado] + path, *args]
+    return json.loads(subprocess.check_output(cmd, env=ambiente(lado), timeout=60))
+
+
+def intersecao(cfg, exigir_disjuntos):
+    """Sem listar pessoas nos logs. Falha de acesso ou inventário vazio não são prova."""
+    grupos = []
+    for lado in ("origem", "destino"):
+        repo = consultar(cfg, lado, "")
+        mirror.exigir(repo["full_name"] == cfg[lado] and repo["id"] == cfg[lado+"_id"]
+                      and repo["private"] is True and not repo["fork"] and not repo["archived"])
+        paginas = consultar(cfg, lado, "/collaborators?affiliation=all&per_page=100",
+                            "--paginate", "--slurp")
+        mirror.exigir(isinstance(paginas, list) and paginas)
+        ids = set()
+        for pagina in paginas:
+            mirror.exigir(isinstance(pagina, list) and pagina)
+            for pessoa in pagina:
+                ident = pessoa["id"]
+                mirror.exigir(type(ident) is int and ident > 0 and ident not in ids)
+                ids.add(ident)
+        grupos.append(ids)
+    comuns = len(grupos[0] & grupos[1])
+    print("Colaboradores efetivos", len(grupos[0]), len(grupos[1]), "em comum", comuns)
+    if exigir_disjuntos and comuns:
+        raise ValueError("Colaborador comum encontrado. Ensaio disjunto recusado.")
+    return grupos
+
+
 def medir(modulo, cfg, sha, versao):
     medidas = [0] * 6
     ramo = cfg["branch_destino"]
 
     def canal(lado, i):
         def api(path, body=None, method=None):
-            cmd = ["gh", "api", "repos/" + cfg[lado] + path]
+            cmd = ["gh", "api", "--hostname", "github.com", "repos/" + cfg[lado] + path]
             data = None
             if body is not None:
                 if i == 0 or path not in ("/git/blobs", "/git/trees", "/git/commits",
@@ -31,7 +76,7 @@ def medir(modulo, cfg, sha, versao):
                 cmd += ["--method", method or "POST", "--input", "-"]
                 data = (json.dumps(body) if versao == "13" else
                         json.dumps(body, ensure_ascii=False, separators=(",", ":"))).encode()
-            resposta = subprocess.check_output(cmd, input=data, timeout=45)
+            resposta = subprocess.check_output(cmd, input=data, timeout=45, env=ambiente(lado))
             medidas[i] += 1
             medidas[i+1] += len(data or b"")
             medidas[i+2] += len(resposta)
@@ -111,21 +156,31 @@ def main():
     for lado in ("origem", "destino"):
         parser.add_argument("--"+lado, required=True)
         parser.add_argument("--"+lado+"-id", type=int, required=True)
-    parser.add_argument("--criar-branches-de-teste", action="store_true", required=True)
+    acao = parser.add_mutually_exclusive_group(required=True)
+    acao.add_argument("--criar-branches-de-teste", action="store_true")
+    acao.add_argument("--verificar-acessos", action="store_true")
+    parser.add_argument("--exigir-sem-colaborador-comum", action="store_true")
     opts = vars(parser.parse_args())
     opts.pop("criar_branches_de_teste")
+    leitura = opts.pop("verificar_acessos")
+    disjuntos = opts.pop("exigir_sem_colaborador_comum")
     mirror.identidades(opts)
+    if leitura or disjuntos:
+        grupos = intersecao(opts, disjuntos)
+        if leitura:
+            return
     antigo = types.ModuleType("anterior")
     codigo = subprocess.check_output(["git", "show", "v0.0.13:workflows/mirror.py"])
     mirror.exigir(mirror.objeto(codigo) == "8524ac1ed47395d48b203979b1cc15f4e3efedbf")
     exec(compile(codigo, "v0.0.13", "exec"), antigo.__dict__)
-    sha = subprocess.check_output(["gh", "api", "repos/"+opts["origem"]+"/git/ref/heads/main",
-                                   "--jq", ".object.sha"]).decode().strip()
+    sha = consultar(opts, "origem", "/git/ref/heads/main")["object"]["sha"]
     mirror.exigir(re.fullmatch("[0-9a-f]{40}", sha))
     for versao, modulo in [("13", antigo), ("14", mirror)]:
         cfg = dict(opts, perfil="projeto", publicar=False, branch_destino="ensaio21-"+secrets.token_hex(5),
                    remocoes=["b.txt", "extra.txt"])
         medir(modulo, cfg, sha, versao)
+        if disjuntos:
+            mirror.exigir(intersecao(opts, True) == grupos)
 
 
 if __name__ == "__main__":

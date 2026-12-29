@@ -78,6 +78,8 @@ Se houver divergência de identidade, remoção sem autorização ou edição ex
 
 No [ensaio privado Free → Team](docs/11-eficiencia.md#medição-reproduzível), repetir cinco arquivos idênticos reduziu as chamadas ao destino de 15 para 8 e o corpo das requisições de 5.212 para 0 bytes. Foram chamadas locais à API. Isso não mede minutos ou preços de um workflow completo.
 
+Na [prova com Pages](docs/11-eficiencia.md#prova-hospedada-com-transporte-local), o destino levou 26 segundos de jobs nas duas versões. Para distinguir o isolamento de tokens da ausência de usuários em comum, [confira os colaboradores efetivos](docs/11-eficiencia.md#verificação-de-colaboradores) antes de medir.
+
 Cada proprietário responde pelo consumo dos jobs em seus repositórios. O plano do destino não amplia a franquia da origem. Um envio pode ocupar minutos **nos dois lados ao mesmo tempo**. Na origem, conte o build opcional e o tempo do emissor aguardando o destino. No destino, some validação, compilação e implantação. Na manutenção, conte o job no anfitrião escolhido. [Cobrança do Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
 
 | Recurso | Referência para planejar | Impacto prático |

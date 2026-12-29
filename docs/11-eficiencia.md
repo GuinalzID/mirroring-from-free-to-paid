@@ -92,4 +92,46 @@ python -B -m unittest test_delta test_preservacao test_promocao
 python -B -m tools.ensaio_delta --origem "$ORIGEM" --origem-id "$ID_ORIGEM" --destino "$DESTINO" --destino-id "$ID_DESTINO" --criar-branches-de-teste
 ```
 
-A saída mostra versão, caso, chamadas e bytes enviados/recebidos na origem, depois no destino, duração e indicador de avanço. O preparo e as provas de falha e disputa ficam fora da tabela. Nas duas séries, interromper antes do PATCH manteve o pai, retomar avançou uma vez e o GitHub recusou o segundo avanço concorrente com HTTP 422. A ponta vencedora permaneceu intacta. A matriz de fechamento da [#21](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/21) ainda exige um par sem colaborador comum, execução hospedada com permissões mínimas e medição de consumo por proprietário. O teste local não substitui essas evidências.
+A saída mostra versão, caso, chamadas e bytes enviados/recebidos na origem, depois no destino, duração e indicador de avanço. O preparo e as provas de falha e disputa ficam fora da tabela. Nas duas séries, interromper antes do PATCH manteve o pai, retomar avançou uma vez e o GitHub recusou o segundo avanço concorrente com HTTP 422. A ponta vencedora permaneceu intacta.
+
+### Verificação de colaboradores
+
+Antes da medição, consulte os [colaboradores efetivos](https://docs.github.com/en/rest/collaborators/collaborators#list-repository-collaborators) de cada repositório, inclusive acesso por equipe, política da organização e proprietários. Uma comparação apenas de membros ou de colaboradores diretos pode omitir acessos. O comando abaixo lê todas as páginas, compara IDs numéricos e imprime apenas contagens. Exige a CLI `gh` com suporte a `--paginate --slurp`.
+
+```sh
+python -B -m tools.ensaio_delta --origem "$ORIGEM" --origem-id "$ID_ORIGEM" --destino "$DESTINO" --destino-id "$ID_DESTINO" --verificar-acessos --exigir-sem-colaborador-comum
+```
+
+Para apenas contar, omita `--exigir-sem-colaborador-comum`. Em um laboratório com titulares distintos, injete `ORIGIN_TOKEN` e `MIRROR_TOKEN` pelo ambiente protegido do operador, um por repositório. Sem a variável da ponta, a CLI usa a autenticação habitual. Nunca passe o valor como argumento. Para a matriz disjunta, substitua `--verificar-acessos` por `--criar-branches-de-teste` e mantenha a exigência. A ferramenta recusa acesso incompleto, lista vazia, IDs inválidos ou repetidos e interseção positiva. Reconfere os conjuntos após cada série. A prova vale para os instantes medidos. Não remova proprietários ou desative proteções para produzir o resultado.
+
+### Prova hospedada com transporte local
+
+Em 29/12/2026, com um colaborador comum, cada job de isolamento recebeu somente `contents: read`. O GET do próprio privado retornou 200 e o GET do outro retornou 404 nas duas direções. Isso comprova o limite dos [tokens nativos](https://docs.github.com/en/actions/concepts/security/github_token) naquele momento. A comparação das listas continuou indicando um colaborador comum.
+
+Para repetir, preserve primeiro a revisão anterior e compare índice e marcador por HTTPS. Prepare em Actions uma entrada sintética com índice e arquivo de prova, com manifesto. Confira a procedência e o digest do ZIP via `validar_build`. Nesta rodada o operador local chamou `publicar` e `disparar` com a sessão da CLI. Os jobs oficiais de Pages rodaram no destino. Compare por versão a primeira gravação e a repetição, incluindo JSON e marcador vazio na réplica.
+
+| Medida | v0.0.13 | v0.0.14 |
+| --- | ---: | ---: |
+| Origem por passagem, leituras e bytes recebidos | 4 / 14.224 | 4 / 14.224 |
+| Destino inicial, chamadas e bytes enviados / recebidos | 16 e 2.835 / 23.674 | 12 e 2.114 / 22.986 |
+| Destino na repetição, chamadas e bytes enviados / recebidos | 14 e 2.461 / 23.753 | 8 e 0 / 20.059 |
+| Transporte local inicial / repetição, segundos | 19,31 / 15,64 | 14,86 / 9,74 |
+| Conteúdo lógico da réplica, bytes | 1.363 | 1.384 |
+| Job de preparo no Free, segundos / ZIP em bytes | 6 / 1.242 | 6 / 1.242 |
+| Jobs de conferência e publicação no Team, segundos | 12 + 14 | 10 + 16 |
+| Artefato de Pages, bytes | 1.090 | 1.090 |
+
+A diferença de tamanho das réplicas corresponde à configuração assíncrona. A medição de transporte inclui apenas as chamadas de `publicar`. Não soma os checkouts, o download do ZIP, os despachos nem as sondagens externas. Houve uma execução por condição, insuficiente para estimar variabilidade. A repetição não criou novo commit em nenhuma versão. O tempo somado dos dois jobs de destino foi igual.
+
+Na v0.0.14, despachar a revisão correta com a branch incompatível provocou falha na conferência e pulou a implantação. A versão anterior continuou acessível. Uma tentativa comum retornou `PUBLICACAO_FALHOU`. A retomada explícita usou a mesma revisão e conferiu HTTPS no destino. O operador verificou três respostas públicas e três caminhos privados com 404. A nova consulta devolveu a mesma execução. Ao final, implantar novamente a revisão original restaurou os bytes do índice e do marcador. As duas árvores de controle voltaram aos IDs iniciais por novos commits, sem força.
+
+| Total desta rodada, incluindo isolamento e restauração | Free | Team |
+| --- | ---: | ---: |
+| Execuções / jobs iniciados | 3 / 3 | 5 / 8 |
+| Tempo somado dos jobs | 16 s | 85 s |
+| Artefatos criados | 2.484 bytes | 3.217 bytes |
+| Estimativa com um minuto por job curto a US$ 0,006 | US$ 0,018 | US$ 0,048 |
+
+A falha induzida usou 9 s e a restauração, 21 s. O [endpoint por execução](https://docs.github.com/en/rest/actions/workflow-runs#get-workflow-run-usage) indicou zero milissegundos faturáveis mesmo com jobs ativos. O [resumo diário](https://docs.github.com/en/rest/billing/usage#get-billing-usage-summary-for-an-organization) filtrado por laboratório mostrou valor líquido zero para computação na consulta, com outras cargas do dia e defasagem de contabilização. Esses dados não isolam o preço final da rodada. O esforço adicional incluiu dois testes manuais de acesso, validação do ZIP, alternância dos controles e restauração das árvores. Esta modalidade não instalou credencial externa no runner.
+
+O fechamento da [#21](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/21) depende da matriz com listas disjuntas e de todas as evidências de aceite.
