@@ -17,9 +17,16 @@ URL = "https://publicados.github.io/Equipe_Aplicacao/"
 FILES = {"index.html": b"antigo", "p/capa:b/index.html": b"historico", "CNAME": b"www.site.example\n"}
 
 
-def pacote(files=FILES, link=False):
+def pacote(files=FILES, link=False, *, extra=b"", incluir_dir=False):
     tar = io.BytesIO()
     with tarfile.open(fileobj=tar, mode="w") as tf:
+        if incluir_dir:
+            for nome in (".","./p","./p/capa:b"):
+                entry = tarfile.TarInfo(nome)
+                entry.type = tarfile.DIRTYPE
+                entry.mode = 0o755
+                entry.mtime = 1700000000
+                tf.addfile(entry)
         for n, b in files.items():
             i = tarfile.TarInfo("./"+n)
             i.size = len(b)
@@ -29,7 +36,7 @@ def pacote(files=FILES, link=False):
             tf.addfile(i, io.BytesIO(b))
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("artifact.tar", tar.getvalue())
+        z.writestr("artifact.tar", tar.getvalue()+extra)
     return buf.getvalue()
 
 
@@ -150,9 +157,9 @@ class Transicao(unittest.TestCase):
         for n in ("../a", "a/.git/config", "a/.github/x", "Index.html", "index.html/sub",
                   "destino.json", ".env.local", "p%2Fa", "p\\x", "/absoluto", "mirror.json"):
             with self.subTest(n=n):
-                self.assertRaises(ValueError, t.arquivo, pacote(FILES | {n:b"x"}))
-        self.assertRaises(ValueError, t.arquivo, pacote(link=True))
-        self.assertRaises(ValueError, t.arquivo, pacote({"a":b"x"}))
+                self.assertRaises(ValueError, t.tar_validado, pacote(FILES | {n:b"x"}))
+        self.assertRaises(ValueError, t.tar_validado, pacote(link=True))
+        self.assertRaises(ValueError, t.tar_validado, pacote({"a":b"x"}))
 
     def test_recuperacao_sem_republicar(self):
         p, sha = self.capturar()
@@ -168,16 +175,18 @@ class Transicao(unittest.TestCase):
         t.contingencia(info, "https://terceiro/", ["CNAME"])
         self.assertFalse(self.ops)
 
-    def test_tar_reconstruido_exato(self):
+    def test_tar_original_exato(self):
         p, sha = self.capturar()
         tar = self.dir/"artifact.tar"
-        with patch.object(t, "controle", return_value=(json.loads(p), FILES)), \
+        original = t.tar_validado(self.zip)[1]
+        with patch.object(t, "controle", return_value=(json.loads(p), FILES, original)), \
              patch.dict(t.os.environ, REVISAO=REV, GITHUB_RUN_ID="7", GITHUB_SHA=REV):
             self.refs.append(dict(name=t.RAMO, commit=dict(sha=REV)))
             t.preparar(tar)
             self.assertRaises(FileExistsError, t.preparar, tar)
             self.ds.append(dict(id=3,sha=REV,ref="main"))
             self.assertRaises(ValueError, t.preparar)
+        self.assertEqual(tar.read_bytes(), original)
         with tarfile.open(tar) as ar:
             self.assertEqual({i.name[2:]:ar.extractfile(i).read() for i in ar}, FILES)
 
@@ -264,3 +273,15 @@ class Transicao(unittest.TestCase):
         t.capturar(SRC, DST, 9, self.dir, cache=self.zip)
         self.assertEqual((self.dir/t.ZIP).read_bytes(), self.zip)
         self.assertFalse(self.ops)
+
+    def test_diretorios_datas_e_bytes_originais(self):
+        z = pacote(incluir_dir=True)
+        with zipfile.ZipFile(io.BytesIO(z)) as ar:
+            esperado = ar.read("artifact.tar")
+        itens, original = t.tar_validado(z)
+        self.assertEqual(original, esperado)
+        self.assertEqual(itens, FILES)
+        with tarfile.open(fileobj=io.BytesIO(original)) as tf:
+            self.assertEqual(sum(m.isdir() and m.mtime == 1700000000 for m in tf), 3)
+        self.assertRaisesRegex(ValueError, "TAR_FINAL", t.tar_validado, pacote(extra=b"x"*512))
+        self.assertRaisesRegex(ValueError, "TAR_FINAL", t.tar_validado, pacote(extra=esperado))

@@ -5,11 +5,17 @@ Use a pré-publicação da [issue #5](https://github.com/GuinalzID/mirroring-fro
 > [!CAUTION]
 > Uma prévia funcionando não garante continuidade no domínio real. [Domínios verificados restringem o uso por outras organizações](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages) e [mudanças de DNS podem demorar](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site). Sem uma rota independente já testada que mantenha o endereço público atendendo durante a transferência, **pare antes do corte**. Não desative a origem para testar o destino.
 
+## Preservação do TAR na v0.0.7
+
+Se a implantação anterior falhou durante a sincronização, verifique o histórico e a URL temporária. A v0.0.7 conserva o arquivo artifact.tar completo dentro do ZIP aprovado. O controle confere a estrutura, os arquivos e a terminação sem extrair ou executar o pacote. Também recusa dados anexados, nomes duplicados e permissões especiais. A escrita final é exclusiva e verificada pelo hash do TAR original.
+
+Para migrar da v0.0.5 ou v0.0.6, revise e atualize apenas o transicao.py da biblioteca na main do destino e use o comando local da v0.0.7. O motor permanente, o YAML e os dados da reserva permanecem compatíveis. Havendo reserva, reconcilie com o mesmo SHA e a mesma aprovação. Se nenhuma implantação completou e o destino continua vazio, use um novo despacho manual na main atualizada. Uma reexecução do workflow antigo usaria o controle antigo.
+
 ## Atualizar a transição da v0.0.5
 
-A [issue #8](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/8) corrigiu o HTTP 422 em ZIPs grandes. Na v0.0.6, instale Git e GitHub CLI. O operador usa Git HTTPS com a credencial do gh para o destino. O workflow usa o token de leitura do próprio runner. O envio cria um commit raiz em Git temporário, sem checkout ou força. A confirmação lê a ponta e recupera os blobs por Git em vez de depender de respostas grandes da API REST.
+A [issue #8](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/8) corrigiu o HTTP 422 em ZIPs grandes. Desde a v0.0.6, instale Git e GitHub CLI. O operador usa Git HTTPS com a credencial do gh para o destino. O workflow usa o token de leitura do próprio runner. O envio cria um commit raiz em Git temporário, sem checkout ou força. A confirmação lê a ponta e recupera os blobs por Git em vez de depender de respostas grandes da API REST.
 
-Se a instalação anterior existe, compare `workflows/transicao.py` da release verificada com o arquivo instalado no destino. Revise e integre somente a atualização desse arquivo da biblioteca em `.github/guinalzid/mirroring-from-free-to-paid/transicao.py` na main do destino antes de reservar. O instalador recusa substituir versões diferentes. O YAML e o motor permanente não mudaram. Use também o comando local da v0.0.6. Mantenha o ZIP original e o plano aprovado se a implantação continua vigente. Se a v0.0.5 falhou sem criar a referência, revalide e use reservar. Se a referência já existe, nunca a substitua.
+Se a instalação anterior existe, compare `workflows/transicao.py` da release verificada com o arquivo instalado no destino. Revise e integre somente a atualização desse arquivo da biblioteca em `.github/guinalzid/mirroring-from-free-to-paid/transicao.py` na main do destino antes de reservar. O instalador recusa substituir versões diferentes. O YAML e o motor permanente não mudaram. Use também o comando local da release atual. Mantenha o ZIP original e o plano aprovado se a implantação continua vigente. Se a v0.0.5 falhou sem criar a referência, revalide e use reservar. Se a referência já existe, nunca a substitua.
 
 Quando a resposta se perde, a ferramenta consulta o servidor sem repetir o push. Para retomar uma confirmação interrompida, execute a consulta abaixo com o SHA impresso antes do envio. Exija sucesso antes de despachar o workflow.
 
@@ -60,7 +66,7 @@ python -I workflows/transicao.py reservar /backup/versao SHA256_APROVADO
 gh workflow run guinalzid-mirroring-from-free-to-paid-transicao.yml --repo Publicados/Equipe_Aplicacao --ref main -f revisao=SHA_DA_RESERVA -f aprovacao=SHA256_APROVADO
 ```
 
-A reserva cria apenas uma referência nova, `mirror-bootstrap`, com um commit raiz contendo os dois arquivos. Nunca envia o histórico da origem. Não a use como branch de Pages ou de espelhamento. O workflow lê o commit exato, confere o controle de main e a identidade privada, reconstitui um TAR com arquivos regulares e revalida as condições antes de entregar ao Pages. Só o job de implantação recebe permissão de publicação. O último job compara o índice das duas URLs por HTTPS. Confira também rotas críticas, arquivos e navegação.
+A reserva cria apenas uma referência nova, `mirror-bootstrap`, com um commit raiz contendo os dois arquivos. Nunca envia o histórico da origem. Não a use como branch de Pages ou de espelhamento. O workflow lê o commit exato, confere o controle de main e a identidade privada, conserva o TAR original validado e revalida as condições antes de entregar ao Pages. Só o job de implantação recebe permissão de publicação. O último job compara o índice das duas URLs por HTTPS. Confira também rotas críticas, arquivos e navegação.
 
 ```sh
 python -I workflows/transicao.py verificar /backup/versao SHA256_APROVADO --rota assets/app.js --rota artigos/exemplo/index.html

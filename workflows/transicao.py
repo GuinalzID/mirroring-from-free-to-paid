@@ -68,8 +68,8 @@ def obter(url, tamanho):
         return resposta.read(tamanho + 1)
 
 
-def arquivo(dados):
-    """Sem extractall, sem links. Reconstruir um TAR regular a partir dos bytes aprovados."""
+def tar_validado(dados):
+    """Validar o TAR original sem extração, conversão ou execução."""
     exigir(0 < len(dados) <= LIMITE and dados[-22:-18] == b"PK\x05\x06"
            and int.from_bytes(dados[-10:-6], "little") <= 4096, "ZIP")
     with zipfile.ZipFile(io.BytesIO(dados)) as z:
@@ -79,10 +79,15 @@ def arquivo(dados):
                and stat.S_IFMT(item.external_attr >> 16) in (0, stat.S_IFREG)
                and item.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED), "ZIP_TIPO")
         conteudo = z.read(item)
-    arquivos, vistos = {}, {}
+    arquivos, vistos, entradas = {}, {}, set()
     with tarfile.open(fileobj=io.BytesIO(conteudo), mode="r:") as tar:
         for i, membro in enumerate(tar):
             nome = membro.name.removeprefix("./")
+            exigir(nome not in entradas and not membro.name.startswith("/")
+                   and not membro.mode & 0o7000 and (not membro.isdir() or membro.size == 0)
+                   and set(membro.pax_headers) <= {"path","mtime","atime","ctime","uid","gid","uname","gname"},
+                   "TAR_METADADOS")
+            entradas.add(nome)
             exigir(i < 12000 and not membro.linkname and not membro.sparse
                    and (membro.isdir() or membro.type in (tarfile.REGTYPE, tarfile.AREGTYPE)), "TAR_TIPO")
             if membro.isdir() and nome in ("", "."):
@@ -108,8 +113,10 @@ def arquivo(dados):
             exigir(len(valor) == membro.size and not re.search(
                 rb"-----BEGIN [A-Z ]*PRIVATE KEY-----|github_pat_\w{30,}|gh[pousr]_\w{30,}", valor), "CONTEUDO")
             arquivos[nome] = valor
+        exigir(len(conteudo) % 512 == 0 and len(conteudo)-tar.offset >= 1024
+               and not any(memoryview(conteudo)[tar.offset:]), "TAR_FINAL")
     exigir(arquivos.get("index.html") and sum(map(len, arquivos.values())) <= 256_000_000, "INDICE")
-    return arquivos
+    return arquivos, conteudo
 
 
 def inventario(arquivos):
@@ -228,11 +235,11 @@ def validar(plano, dados, aprovado):
            and p["destino"].split("/")[1] == p["origem"].replace("/", "_")
            and re.fullmatch(SHA, p["sha"]) and re.fullmatch(r"https://[A-Za-z0-9.-]+/", p["url"])
            and len(dados) == p["bytes"] and hash256(dados) == p["digest"], "DIVERGENCIA")
-    arquivos = arquivo(dados)
+    arquivos, original = tar_validado(dados)
     exigir(inventario(arquivos) == p["arquivos"], "INVENTARIO")
     if "CNAME" in arquivos:
         exigir(arquivos["CNAME"].strip().decode("ascii") == p["url"][8:-1], "CNAME")
-    return p, arquivos
+    return p, arquivos, original
 
 
 def capturar(r, alvo, aid, pasta, *, cache=None):
@@ -241,7 +248,7 @@ def capturar(r, alvo, aid, pasta, *, cache=None):
     info.update(destino(alvo))
     dados = cache if cache is not None else gh(r, f"/actions/artifacts/{aid}/zip", binario=True)
     exigir(len(dados) == info["bytes"] and hash256(dados) == info["digest"], "DIGEST")
-    info.update(versao=1, arquivos=inventario(arquivo(dados)))
+    info.update(versao=1, arquivos=inventario(tar_validado(dados)[0]))
     plano = serializar(info)
     exigir(len(plano) <= 4_000_000, "PLANO")
     aprovado = hash256(plano)
@@ -328,7 +335,7 @@ def confirmar_reserva(r, rev, tree, aprovado):
 
 def reservar(pasta, aprovado):
     plano, dados = (pasta/PLANO).read_bytes(), (pasta/ZIP).read_bytes()
-    p, _ = validar(plano, dados, aprovado)
+    p, _, _ = validar(plano, dados, aprovado)
     r = p["destino"]
 
     def conferir():
@@ -357,9 +364,9 @@ def carregar(r, rev, aprovado):
                x["type"] == "blob" and x["mode"] == "100644" and
                0 < x["size"] <= (LIMITE if x["path"] == ZIP else 4_000_000) for x in tree["tree"]), "ARVORE")
     plano, dados = ler_git("https://github.com/"+r+".git", rev)
-    p, fs = validar(plano, dados, aprovado)
+    p, fs, original = validar(plano, dados, aprovado)
     exigir(p["destino"] == r, "PAR")
-    return p, fs
+    return p, fs, original
 
 
 def controle():
@@ -369,25 +376,23 @@ def controle():
            and env["GITHUB_WORKFLOW_REF"] == f"{r}/.github/workflows/{FLUXO}@refs/heads/main"
            and gh(r, "/git/ref/heads/main")["object"]["sha"] == env["GITHUB_SHA"], "CONTROLE")
     rev, aprovado = env["REVISAO"], env["APROVACAO"]
-    p, fs = carregar(r, rev, aprovado)
+    p, fs, original = carregar(r, rev, aprovado)
     exigir(str(p["destino_id"]) == env["GITHUB_REPOSITORY_ID"], "DESTINO")
-    return p, fs
+    return p, fs, original
 
 
 def preparar(saida=None):
-    p, fs = controle()
+    p, fs, original = controle()
     env = os.environ
     meta = destino(p["destino"], reserva=env["REVISAO"], atual=env["GITHUB_RUN_ID"])
     exigir(meta.items() <= p.items(), "DESTINO")
     prova(p["url"], p["arquivos"], ["", "index.html"])
     exigir(gh(p["destino"], "/git/ref/heads/main")["object"]["sha"] == env["GITHUB_SHA"], "PONTA")
     if saida is not None:
-        with tarfile.open(saida, mode="x:") as tar:
-            for n, b in sorted(fs.items()):
-                item = tarfile.TarInfo("./"+n)
-                item.size = len(b)
-                item.mode = 0o644
-                tar.addfile(item, io.BytesIO(b))
+        # Preservar a representação que já funcionou no provedor, inclusive diretórios e datas.
+        with Path(saida).open("xb") as tar:
+            tar.write(original)
+        exigir(hash256(Path(saida).read_bytes()) == hash256(original), "TAR_DIVERGENTE")
     print("Conferidos", len(fs), "arquivos da implantação", p["implantacao"])
 
 
@@ -448,7 +453,7 @@ def main():
     elif args.acao == "reconciliar":
         exigir(re.fullmatch(SHA, args.revisao), "REVISAO")
         rid, _ = repo(args.destino, True)
-        p, _ = carregar(args.destino, args.revisao, args.aprovacao)
+        p, _, _ = carregar(args.destino, args.revisao, args.aprovacao)
         exigir(rid == p["destino_id"] and gh(args.destino, "/git/ref/heads/"+RAMO)["object"]["sha"]
                == args.revisao, "RESERVA_DIVERGENTE")
         exigir(origem(p["origem"], p["artefato"]).items() <= p.items(), "ORIGEM_ALTERADA")
@@ -457,7 +462,7 @@ def main():
     elif args.acao == "reservar":
         reservar(args.pasta, args.aprovacao)
     elif args.acao == "verificar":
-        p, _ = validar((args.pasta/PLANO).read_bytes(), (args.pasta/ZIP).read_bytes(), args.aprovacao)
+        p, _, _ = validar((args.pasta/PLANO).read_bytes(), (args.pasta/ZIP).read_bytes(), args.aprovacao)
         exigir(origem(p["origem"], p["artefato"]).items() <= p.items(), "ORIGEM_ALTERADA")
         rid, pages = repo(p["destino"], True)
         exigir(rid == p["destino_id"] and pages["html_url"] == p["previa"] and not pages["cname"], "DESTINO")

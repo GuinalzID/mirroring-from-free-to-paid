@@ -31,7 +31,7 @@ Espelhe fontes ou artefatos entre **dois repositórios privados** de organizaç�
 
 ## Migrar um site ativo
 
-Use a v0.0.6 ou posterior para reservas grandes. A v0.0.5 pode receber HTTP 422 na escrita por API. A [correção por Git HTTPS](docs/08-transicao.md#atualizar-a-transição-da-v005) preserva a aprovação original.
+Use a v0.0.7 ou posterior. Ela preserva os bytes do TAR original e valida as entradas antes da implantação. A v0.0.5 pode receber HTTP 422 na escrita por API. A [correção por Git HTTPS](docs/08-transicao.md#atualizar-a-transição-da-v005) preserva a aprovação original.
 
 Se a origem pública ainda serve o domínio, **mantenha-a no ar**. O [guia de transição](docs/08-transicao.md) explica como instalar `--transicao` apenas no destino privado, preservar a última implantação aprovada e comparar a prévia por HTTPS. A biblioteca não altera DNS, domínio ou visibilidade. O corte depende de contingência independente validada.
 
@@ -49,7 +49,7 @@ Se a origem pública ainda serve o domínio, **mantenha-a no ar**. O [guia de tr
 
 ## Instalação
 
-Este guia acompanha a [v0.0.6](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.6). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.6.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. A [prova de transpilação](docs/07-transpilacao.md) preservou 819 arquivos e a configuração compartilhada no par privado e publicou apenas o resultado renderizado. Os gatilhos de teste estão desativados. Para instalações anteriores, consulte o [guia da v0.0.5](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.5).
+Este guia acompanha a [v0.0.7](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.7). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.7.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. A [prova de transpilação](docs/07-transpilacao.md) preservou 819 arquivos e a configuração compartilhada no par privado e publicou apenas o resultado renderizado. Os gatilhos de teste estão desativados. Para instalações anteriores, consulte o [guia da v0.0.6](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.6).
 
 1. Prepare dois repositórios privados independentes, com GitHub Actions e escrita restrita. Para Pages, use o nome `Origem_Produto` no destino de `Origem/Produto`. Em **Settings → Pages**, selecione **GitHub Actions** e proteja o ambiente `github-pages`.
 2. Crie no destino uma branch exclusiva de distribuição com um commit raiz vazio ou somente `.nojekyll` vazio. Não a derive da principal. Para preparar um exemplo em um **clone limpo** do destino, execute os comandos abaixo. Se a branch já existir, pare e confira o histórico.
