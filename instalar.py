@@ -13,7 +13,7 @@ PRODUTO = "guinalzid-mirroring-from-free-to-paid"
 BASE = ".github/guinalzid/mirroring-from-free-to-paid"
 MODELOS = ("mirror.py", "mirror-reusable.yml", "push.yml", "publish.yml")
 
-# SHA-256 por componente dos ZIPs oficiais v0.0.3 a v0.0.15.
+# SHA-256 por componente dos ZIPs oficiais v0.0.3 a v0.0.16.
 ANTERIORES = {
     "mirror-reusable.yml": {
         "a35d93fe416da46a8a0dc9dffef25a1ef71fa36109c0d4b97ad7d1140a168fd5",
@@ -21,6 +21,7 @@ ANTERIORES = {
         "410530d08d482ecbdaca77b5386308d56c8a5b6364878dbccee7a12dba08711d",
     },
     "mirror.py": {
+        "62c66ef56f9d62446bb6f5405ba0710026a64b18a3a9f486b8b3a1491abd07e4",
         "494c9e6f918094f24c1097122aba1f154f8cf2f8c3725cd9060d3eb3c8c28272",
         "62a4881b6a70566da259e65da3d0409f17ec72f52f60adfbad470f413c588907",
         "600ab2166212a50f85df96517c8d603d14e8b5e96a66fa6571cb3d9678477eb1",
@@ -47,7 +48,7 @@ ANTERIORES = {
 }
 ATUAIS = {
     "mirror-reusable.yml": "ff3fe1de4726df0319dec27fbbf7807814fcff230bef66a434108a529a6b692e",
-    "mirror.py": "62c66ef56f9d62446bb6f5405ba0710026a64b18a3a9f486b8b3a1491abd07e4",
+    "mirror.py": "b81f996a380ce4388320d832a30527455c68aa44fd397ea61e0f25582cd6520b",
     "publish.yml": "83daf54bc1ec2c435ab1aebe7c38fc88139999c080c439dc2687c7b20f98fb74",
     "push.yml": "1fb8eadf6a6ae478c7854c871804ad71b48235fa1b9e437c313da03569b88f60",
     "transicao.py": "09b759deb3f55d931296c9e4e0439a92efd199d8915b649dd7583712c7de2436",

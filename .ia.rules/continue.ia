@@ -1,5 +1,3 @@
 # GuinalzID · mirroring-from-free-to-paid | https://github.com/GuinalzID/mirroring-from-free-to-paid | RCF.md | MPL-2.0
 FT-046|tipo=implementacao_codigo|criado_em=2026-12-29T11:06:59.773299-03:00|status=em andamento|nome=Eficiência do espelhamento|objetivo=Reduzir transferências, escritas e esperas e validar a retomada e o custo|depende=FT-045|detalhe=.ia.rules/state/fronts/FT-046.ia|origem=REQ-022
 1/1 Reduzir transferências, escritas e esperas e validar a retomada e o custo | em andamento
-FT-055|tipo=implementacao_codigo|criado_em=2026-12-29T17:46:42.434056-03:00|status=em andamento|nome=Qualificação recuperada da FT-002|objetivo=Recuperar somente cobertura e proteções ausentes no contrato vigente|depende=FT-054|detalhe=.ia.rules/state/fronts/FT-055.ia|origem=REQ-026
-1/1 Recuperar a qualificação offline da FT-002 | em andamento

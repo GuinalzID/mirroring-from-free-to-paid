@@ -225,7 +225,7 @@ Salve em `.github/guinalzid/mirroring-from-free-to-paid/destino.json`. Substitua
 ### Limites do motor
 
 <!-- limites:inicio -->
-<!-- produto: 4f29848d20801f30b9731a07c791748bca81782c58b8fc229d8e5c14e08103eb -->
+<!-- produto: 9628aff2db9f9bac83bff38970a6509049abe1be74a0e7ef86886f80930ec38d -->
 
 | Política | Perfis | Arquivos | Por arquivo | Total |
 | --- | --- | ---: | ---: | ---: |
@@ -342,6 +342,8 @@ A política instalada fica em `.github/guinalzid/mirroring-from-free-to-paid/sup
 Se o controle de pré-migração recebeu por PR uma versão oficial enquanto o agente estava suspenso, preserve o diário. Use a [adoção verificada](docs/10-agente-actions.md#adoção-verificada-de-pr-manual) no computador do operador. Informe `--diario-de destino --adotar-pr NUMERO --revisao SHA_DO_MERGE --versao VERSAO` com a política instalada. Confira a simulação e só depois repita com `--aplicar --aprovar-adocao HASH`. O único commit possível é no diário. O comando não reativa agenda, publica site ou lê a origem pública. Divergências continuam bloqueadas no diagnóstico comum.
 
 ## Proteção e recuperação
+
+O motor recusa repositórios com identidade ambígua e respostas da API com chaves JSON repetidas. A leitura aceita até 3.000.000 bytes por resposta ou 12.000.000 na consulta de árvores Git. No perfil Pages, um `index.html` vazio ou com apenas espaços em branco interrompe a entrega antes do envio. Confira a saída do build e o manifesto. Esse requisito de conteúdo não se aplica aos perfis de fontes e artefatos.
 
 | Situação | Ação segura |
 | --- | --- |

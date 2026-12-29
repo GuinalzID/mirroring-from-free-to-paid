@@ -35,7 +35,7 @@ class SemRedirecionamento(HTTPRedirectHandler):
 
 def canal(repo, token):
     """Uma sessão lógica por repositório. Nunca transmitir credenciais pela URL."""
-    exigir(token and re.fullmatch(r"[\w.-]+/[\w.-]+", repo, re.ASCII))
+    exigir(token and re.fullmatch(r"[\w-]+/[\w-][\w.-]*", repo, re.ASCII))
     abrir = build_opener(SemRedirecionamento())
 
     def api(caminho, corpo=None, metodo=None):
@@ -45,7 +45,12 @@ def canal(repo, token):
                        "Content-Type": "application/json", "User-Agent": "guinalzid-mirror/1"},
                       method=metodo)
         with abrir.open(req, timeout=20) as resp:
-            return {} if resp.status == 204 else json.loads(resp.read(12_000_000 if caminho.startswith("/git/trees/") else 3_000_000))
+            if resp.status == 204:
+                return {}
+            limite = 12_000_000 if caminho.startswith("/git/trees/") else 3_000_000
+            bruto = resp.read(limite + 1)
+            exigir(len(bruto) <= limite)
+            return json.loads(bruto, object_pairs_hook=unicos)
     return api
 
 
@@ -243,6 +248,8 @@ def pacote(raiz, perfil="pages", politica="padrao", zip_build=None, *, politica_
         total += len(dados)
         checar(hashlib.sha256(dados).hexdigest() == digest, "INTEGRIDADE")
         conferir_item(nome, dados, regras)
+        if perfil == "pages" and nome == "index.html":
+            checar(dados.strip(), "INDICE_VAZIO")
         saida[nome] = dados
     return saida
 
