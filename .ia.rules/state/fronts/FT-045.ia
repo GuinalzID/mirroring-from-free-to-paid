@@ -1,3 +1,4 @@
-FT-045|tipo=implementacao_normativa|criado_em=2026-12-29T11:06:59.773299-03:00|status=em andamento|nome=Eficiência do espelhamento|objetivo=Priorizar operações nativas com segregação e evidências de custo por modalidade|depende=FT-044|detalhe=.ia.rules/state/fronts/FT-045.ia|origem=REQ-022
-1/1 Priorizar operações nativas com segregação e evidências de custo por modalidade | em andamento
+FT-045|tipo=implementacao_normativa|criado_em=2026-12-29T11:06:59.773299-03:00|status=concluido|nome=Eficiência do espelhamento|objetivo=Priorizar operações nativas com segregação e evidências de custo por modalidade|depende=FT-044|detalhe=.ia.rules/state/fronts/FT-045.ia|origem=REQ-022
+1/1 Priorizar operações nativas com segregação e evidências de custo por modalidade | concluído
 REQ-022 | .ia.rules/state/requests/REQ-022/registro.txt
+RCF.md linhas 129 e 131 · REQ-022 · issue #21 · norma 29f7ee3 e implementação a2ce36d vinculadas em e2eca83. Matriz em docs/11-eficiencia.md.
