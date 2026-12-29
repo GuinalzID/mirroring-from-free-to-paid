@@ -1,0 +1,2 @@
+Analise as duas alterações anteriores ainda inéditas na dev e, estando tudo correto, prossiga com a publicação da nova versão da biblioteca, preservando o trabalho realizado.
+Garanta que **artefatos**   históricos sejam eliminados para evitar potencial estou de consumo e cobrança e, se o tamanho do artefato for pequeno, que no máximo exista a versão anterior se for considerado de tamanho adequado para não gerar prob

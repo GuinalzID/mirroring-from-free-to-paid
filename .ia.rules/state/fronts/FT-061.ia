@@ -1,0 +1,4 @@
+FT-061|tipo=implementacao_codigo|criado_em=2026-12-29T18:39:17.149616-03:00|status=em andamento|nome=Limpeza de homologação|objetivo=Eliminar o volume próprio depois do ensaio|depende=FT-060|detalhe=.ia.rules/state/fronts/FT-061.ia|origem=REQ-028
+1/1 Eliminar o volume próprio depois do ensaio | em andamento
+REQ-028 | .ia.rules/state/requests/REQ-028/registro.txt | RCF.md
+Isolar o privilégio, validar identidade, ausência, divergência e expiração. Conferir guia e testes.

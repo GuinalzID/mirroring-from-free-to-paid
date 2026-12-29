@@ -1,0 +1,4 @@
+REQ-028 | 2026-12-29T18:39:17.149616-03:00 | Pedido direto | FT-060, FT-061 e FT-062 | RCF.md
+pedido.txt SHA256 5a54c2b349bf74eefe342786c351f32c767852fbdaa464d40769e2ea96f33c3e
+Pedido recebido até “prob”. Revisar FT-055, preservar FT-056 a FT-059 e publicar o próximo patch. Base local 8f11c6e. Remoto em 1d513dd, última versão v0.0.16. Sem índice de recusas. Corrigir vínculo incompleto de FT-059 antes da release.
+Somente os artefatos temporários do Actions da biblioteca. O volume sintético é reproduzível, dispensando cópia anterior. Preservar anexos, tags, provas, outros repositórios e FT-046.

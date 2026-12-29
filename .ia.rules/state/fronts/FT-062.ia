@@ -1,0 +1,4 @@
+FT-062|tipo=implementacao_codigo|criado_em=2026-12-29T18:39:17.149616-03:00|status=em andamento|nome=Distribuição v0.0.17|objetivo=Revisar e publicar a biblioteca preservando o trabalho|depende=FT-061|detalhe=.ia.rules/state/fronts/FT-062.ia|origem=REQ-028
+1/1 Revisar e publicar a biblioteca preservando o trabalho | em andamento
+REQ-028 | .ia.rules/state/requests/REQ-028/registro.txt | RCF.md
+Validar FT-055 a FT-061, homologar na principal e usar o orquestrador oficial. Verificar tag, anexos, branches e artefatos.
