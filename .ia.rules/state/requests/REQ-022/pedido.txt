@@ -1,0 +1,1 @@
+Utilizando localworker, normatize e implemente as issues abertas.

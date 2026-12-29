@@ -621,6 +621,42 @@
       "sentenceSha256": "42724ff91cafd6d63ea4b1d8af24f22a12344983db1fcd1e7b15fc9e4f5d707f",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "README.md",
+        "docs/11-eficiencia.md",
+        "instalar.py",
+        "test_delta.py",
+        "workflows/mirror-reusable.yml",
+        "workflows/mirror.py"
+      ],
+      "commit": "",
+      "ft": "FT-046",
+      "id": "f7ffbe0da588c6b0ad53789c",
+      "line": 129,
+      "rcf": "RCF.md",
+      "sentenceSha256": "ed40db9117c74965089ae3f749208e8d33b0df8741eaffd404666d63a4952403",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "README.md",
+        "docs/11-eficiencia.md",
+        "instalar.py",
+        "test_delta.py",
+        "workflows/mirror-reusable.yml",
+        "workflows/mirror.py"
+      ],
+      "commit": "",
+      "ft": "FT-046",
+      "id": "02bc24a75a0182d604c7b933",
+      "line": 131,
+      "rcf": "RCF.md",
+      "sentenceSha256": "cd60a9a4dedadc0bbf3bb02f95fa170778862e01ba83f1dccced746ae678936a",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }

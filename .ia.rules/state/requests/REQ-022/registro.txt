@@ -1,0 +1,4 @@
+REQ-022 | 2026-12-29T11:06:59.773299-03:00 | Codex | RCF.md | FT-045 e FT-046
+pedido.txt SHA256 d69be45de5c072915513567e31ebf3f100d4354d2b557e0886195a279fb286ed
+issue-21.json SHA256 815ab508d8b1a0b024edd402f6a4d3dfa5085ba30e87b622aa77991388cc1282
+Plano: comparar modalidades e acesso efetivo, reaproveitar árvore e objetos, separar envio da conclusão, testar falhas, documentar escolhas e medir no laboratório privado. Delimitar lacunas de evidência antes do encerramento.
