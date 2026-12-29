@@ -1,0 +1,4 @@
+FT-055|tipo=implementacao_codigo|criado_em=2026-12-29T17:46:42.434056-03:00|status=em andamento|nome=Qualificação recuperada da FT-002|objetivo=Recuperar somente cobertura e proteções ausentes no contrato vigente|depende=FT-054|detalhe=.ia.rules/state/fronts/FT-055.ia|origem=REQ-026
+1/1 Recuperar a qualificação offline da FT-002 | em andamento
+REQ-026 | .ia.rules/state/requests/REQ-026/registro.txt | RCF.md linhas 3, 9, 13, 17, 29, 31, 35, 57, 59 e 125
+Comparar os ensaios antigos com a suíte vigente. Provar limites exatos, identidade, integridade, correlação de execução, retomada e verificação da distribuição. Restringir o delta do motor a recusas reproduzidas da qualificação preservada. Preservar a configuração, a compatibilidade do instalador e a FT-046 independente. Nenhuma ação remota.

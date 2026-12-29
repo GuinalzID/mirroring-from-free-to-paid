@@ -1,0 +1,1 @@
+Confira se ficou cobertura útil ainda ausente, especialmente test_qualificacao.py, e transfira somente o que faltar para a raiz interna conforme as regras dela. Não aplique o stash inteiro, não o apague, não recrie clones, não publique nem modifique serviços por este aviso. Informe o resultado.

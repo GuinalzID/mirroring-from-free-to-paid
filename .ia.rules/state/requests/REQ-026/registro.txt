@@ -1,0 +1,4 @@
+REQ-026 | 2026-12-29T17:46:42.434056-03:00 | Coordenação da consolidação local | FT-055 | RCF.md
+pedido.txt SHA256 13afda039ce31dbc079b9eb56450a8362151ee5e0349e84c07cdfdcb6ad45723
+Somente a raiz interna de GuinalzID/mirroring-from-free-to-paid em 1d513dd. Acervo exclusivamente para leitura. Base preservada c7136d7f43a85f199db65658023a08e9012a0d38, stash 604772e395cb117e57606c5b7e87d0b83f653e9d, test_qualificacao.py no terceiro pai, blob 505cb98e62bd0b6843fbdbb1d9ae7972173898f9.
+Recuperar seletivamente a qualificação do transporte, entrada e distribuição, sem reabrir a implantação da FT-002. Aproveitar controles presentes e reproduzir as lacunas com dados sintéticos. Não reintroduzir o contrato antigo de distribuição. Conferir a suíte local e a preservação das referências.
