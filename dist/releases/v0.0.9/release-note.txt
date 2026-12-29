@@ -1,0 +1,13 @@
+Release v0.0.9
+
+- 8db2d21 chore: prepara release v0.0.9
+- 0313edd Vincula a REQ-017 às provas automatizadas da FT-032
+- 38f70c4 Entrega agente de Actions, integridade atômica, pré-migração e consulta sem ZIP (#14, #15, #16, #17)
+- 2e49df8 Define a adesão instalável do consumidor no GitHub Actions (#17)
+- 81fed42 Exige consulta leve e recibo verificável antes de transferir o supervisor (#16)
+- 5021cad Vincula a transição do blog ao agente descentralizado do consumidor (#15)
+- e2399d2 Define persistência durável em Actions sem servidor externo
+- 443b967 Restringe diagnóstico e autorização de avanço linear na principal
+- 46ed5d2 Define referências atômicas e manutenção restrita durante a transição
+- 9e2caf9 Planeja a coordenação dos pares e a atualização das referências de integridade (#14)
+- ac38735 Registra evidências da v0.0.8 e conclui FT-021 a FT-030
