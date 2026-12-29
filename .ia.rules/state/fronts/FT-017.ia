@@ -1,3 +1,3 @@
-FT-017|tipo=implementacao_normativa|criado_em=2026-12-28T23:54:31.068552-03:00|status=em andamento|nome=Reserva Git de grande volume|objetivo=Garantir criação exclusiva e reconciliação da referência|depende=FT-016|detalhe=.ia.rules/state/fronts/FT-017.ia|origem=REQ-013
-1/1 Garantir criação exclusiva e reconciliação da referência | em andamento
+FT-017|tipo=implementacao_normativa|criado_em=2026-12-28T23:54:31.068552-03:00|status=concluido|nome=Reserva Git de grande volume|objetivo=Garantir criação exclusiva e reconciliação da referência|depende=FT-016|detalhe=.ia.rules/state/fronts/FT-017.ia|origem=REQ-013
+1/1 Garantir criação exclusiva e reconciliação da referência | concluído
 REQ-013 · issue #8 · impedimento real de #5. Preservar o motor, o plano aprovado, o controle compatível e os sites. Validar ZIP de 49 MB e próximo a 90 MB, conflito, integridade e resposta perdida.
