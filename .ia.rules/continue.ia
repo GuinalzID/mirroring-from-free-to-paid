@@ -1,9 +1,5 @@
 # GuinalzID · mirroring-from-free-to-paid | https://github.com/GuinalzID/mirroring-from-free-to-paid | RCF.md | MPL-2.0
 FT-046|tipo=implementacao_codigo|criado_em=2026-12-29T11:06:59.773299-03:00|status=em andamento|nome=Eficiência do espelhamento|objetivo=Reduzir transferências, escritas e esperas e validar a retomada e o custo|depende=FT-045|detalhe=.ia.rules/state/fronts/FT-046.ia|origem=REQ-022
 1/1 Reduzir transferências, escritas e esperas e validar a retomada e o custo | em andamento
-FT-060|tipo=implementacao_normativa|criado_em=2026-12-29T18:39:17.149616-03:00|status=em andamento|nome=Retenção de ensaios|objetivo=Regular descarte do volume temporário e conferir o RCF|depende=FT-059|detalhe=.ia.rules/state/fronts/FT-060.ia|origem=REQ-028
-1/1 Regular descarte do volume temporário e conferir o RCF | em andamento
-FT-061|tipo=implementacao_codigo|criado_em=2026-12-29T18:39:17.149616-03:00|status=em andamento|nome=Limpeza de homologação|objetivo=Eliminar o volume próprio depois do ensaio|depende=FT-060|detalhe=.ia.rules/state/fronts/FT-061.ia|origem=REQ-028
-1/1 Eliminar o volume próprio depois do ensaio | em andamento
 FT-062|tipo=implementacao_codigo|criado_em=2026-12-29T18:39:17.149616-03:00|status=em andamento|nome=Distribuição v0.0.17|objetivo=Revisar e publicar a biblioteca preservando o trabalho|depende=FT-061|detalhe=.ia.rules/state/fronts/FT-062.ia|origem=REQ-028
 1/1 Revisar e publicar a biblioteca preservando o trabalho | em andamento

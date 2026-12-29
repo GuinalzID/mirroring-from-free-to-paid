@@ -2,3 +2,5 @@ FT-062|tipo=implementacao_codigo|criado_em=2026-12-29T18:39:17.149616-03:00|stat
 1/1 Revisar e publicar a biblioteca preservando o trabalho | em andamento
 REQ-028 | .ia.rules/state/requests/REQ-028/registro.txt | RCF.md
 Validar FT-055 a FT-061, homologar na principal e usar o orquestrador oficial. Verificar tag, anexos, branches e artefatos.
+Revisão de f9886e6 e 0c1207c. Cadastro e recuperação de ensaios, respostas ambíguas e acima da cota recusadas, índice em branco rejeitado no perfil pages e hashes de migração conferidos. A aplicação da marca preserva os três SVG locais. Mantida a grafia literal e o hash da solicitação original da FT-058.
+Suíte local com 204 aprovações Python, duas dispensas Windows, cinco hooks e preflight offline. Montagens repetidas de 198977 bytes, SHA-256 e64ed2aeceb0603e623882d4a23bec73e7d50c98f4b3dae5d2756f517a12a6a5. Acréscimo de 341 bytes frente ao ZIP anterior. Somente instalar.py e workflows/mirror.py mudaram entre os componentes. Migração isolada da v0.0.16 fez uma cópia em .git e trocou o motor. Repetição idêntica. As ferramentas do operador ficam no código-fonte versionado.

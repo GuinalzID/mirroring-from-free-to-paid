@@ -1,4 +1,5 @@
-FT-060|tipo=implementacao_normativa|criado_em=2026-12-29T18:39:17.149616-03:00|status=em andamento|nome=Retenção de ensaios|objetivo=Regular descarte do volume temporário e conferir o RCF|depende=FT-059|detalhe=.ia.rules/state/fronts/FT-060.ia|origem=REQ-028
-1/1 Regular descarte do volume temporário e conferir o RCF | em andamento
+FT-060|tipo=implementacao_normativa|criado_em=2026-12-29T18:39:17.149616-03:00|status=concluido|nome=Retenção de ensaios|objetivo=Regular descarte do volume temporário e conferir o RCF|depende=FT-059|detalhe=.ia.rules/state/fronts/FT-060.ia|origem=REQ-028
+1/1 Regular descarte do volume temporário e conferir o RCF | concluído
 REQ-028 | .ia.rules/state/requests/REQ-028/registro.txt | RCF.md
 Reconciliar as duas linhas da FT-059. Definir retenção e autoridade.
+Vinculadas as linhas 145 e 147 ao commit preservado 8f11c6e em d2cc17e. Descarte do ensaio na linha 151 em 289ee09. FT-061 implementa.

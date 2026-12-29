@@ -1,4 +1,5 @@
-FT-061|tipo=implementacao_codigo|criado_em=2026-12-29T18:39:17.149616-03:00|status=em andamento|nome=Limpeza de homologação|objetivo=Eliminar o volume próprio depois do ensaio|depende=FT-060|detalhe=.ia.rules/state/fronts/FT-061.ia|origem=REQ-028
-1/1 Eliminar o volume próprio depois do ensaio | em andamento
+FT-061|tipo=implementacao_codigo|criado_em=2026-12-29T18:39:17.149616-03:00|status=concluido|nome=Limpeza de homologação|objetivo=Eliminar o volume próprio depois do ensaio|depende=FT-060|detalhe=.ia.rules/state/fronts/FT-061.ia|origem=REQ-028
+1/1 Eliminar o volume próprio depois do ensaio | concluído
 REQ-028 | .ia.rules/state/requests/REQ-028/registro.txt | RCF.md
 Isolar o privilégio, validar identidade, ausência, divergência e expiração. Conferir guia e testes.
+Eliminados quatro volumes de 135922 bytes dos ensaios 52410416136, 52408470089, 52407348835 e 52402252870, todos concluídos com êxito. Consulta posterior retornou zero. A nova limpeza dispensa checkout e exige os metadados e o hash do volume. Um job adicional por homologação da biblioteca, sem custo de runner nos consumidores. Contingência de um dia. Testes locais com API simulada. Referência https://docs.github.com/en/rest/actions/artifacts#delete-an-artifact

@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
+      tentativa: ${{ github.run_attempt }}
       artefato: ${{ steps.zip.outputs.artifact-id }}
       digest: ${{ steps.zip.outputs.artifact-digest }}
     steps:
@@ -48,3 +49,38 @@ jobs:
           MIRROR_ARTIFACT: ${{ needs.gerar.outputs.artefato }}
           MIRROR_DIGEST: ${{ needs.gerar.outputs.digest }}
         run: python3 -B homologacao.py validar
+  descartar:
+    needs: [gerar, verificar]
+    if: ${{ always() && needs.gerar.outputs.artefato != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Descartar somente o volume deste ensaio
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VOLUME: ${{ needs.gerar.outputs.artefato }}
+          TENTATIVA: ${{ needs.gerar.outputs.tentativa }}
+          DIGEST: ${{ needs.gerar.outputs.digest }}
+        run: |
+          import json, os, re, subprocess
+
+          env = os.environ
+          volume, tentativa = env["VOLUME"], env["TENTATIVA"]
+          digest = env["DIGEST"].removeprefix("sha256:")
+          if not (all(re.fullmatch("[1-9][0-9]*", v) for v in (volume, tentativa))
+                  and re.fullmatch("[0-9a-f]{64}", digest)):
+              raise SystemExit("Identidade do volume inválida")
+          rota = f"repos/{env['GITHUB_REPOSITORY']}/actions/artifacts/{volume}"
+          item = json.loads(subprocess.check_output(["gh", "api", rota], timeout=30))
+          run = item["workflow_run"]
+          if not (str(item["id"]) == volume and item["digest"] == "sha256:" + digest
+                  and item["name"] == f"volume-{env['GITHUB_RUN_ID']}-{tentativa}"
+                  and str(run["id"]) == env["GITHUB_RUN_ID"]
+                  and str(run["repository_id"]) == env["GITHUB_REPOSITORY_ID"]
+                  and run["head_sha"] == env["GITHUB_SHA"] and run["head_branch"] == "main"):
+              raise SystemExit("Volume alheio ao ensaio")
+          subprocess.run(["gh", "api", "--method", "DELETE", rota], check=True, timeout=30)
+          print("Volume descartado", volume)
