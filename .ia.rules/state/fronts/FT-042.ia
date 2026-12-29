@@ -1,0 +1,3 @@
+FT-042|tipo=implementacao_codigo|criado_em=2026-12-29T09:27:32.168740-03:00|status=em andamento|nome=Atualização sob demanda|objetivo=Gerar e migrar o supervisor sem agenda implícita nem alteração do diário|depende=FT-041|detalhe=.ia.rules/state/fronts/FT-042.ia|origem=REQ-020
+1/1 Gerar e migrar o supervisor sem agenda implícita nem alteração do diário | em andamento
+REQ-020 | issue #20 | .ia.rules/state/requests/REQ-020/registro.txt
