@@ -1,0 +1,7 @@
+Release v0.0.13
+
+- 9f5f2e4 chore: prepara release v0.0.13
+- 0463f8f Registra provas da adesão explícita à agenda na FT-042
+- 3fea4c6 Instala atualização sob demanda e migra a agenda por escolha explícita (#20)
+- ca3da8e Normatiza atualização sob demanda e escolha explícita da agenda (#20)
+- afc6fb9 Registra homologação e encerra FT-039 e FT-040 na v0.0.12
