@@ -145,3 +145,7 @@ Conforme a [REQ-027](.ia.rules/state/requests/REQ-027/registro.txt), o diário l
 O símbolo e as assinaturas de Guinalz e GuinalzID DEVEM vir da Vértice A em [GuinalzID/marca](https://github.com/GuinalzID/marca/tree/main/oficial). O projeto DEVE fixar a revisão em `marca.json`, conservar a geometria e as cores do manual e usar os arquivos locais sem exigir acesso do visitante ao repositório privado. Estudos e propostas ficam fora do consumo oficial. [4861bb0]
 
 Identificar a documentação do projeto sem atribuir a marca aos produtos espelhados. A documentação DEVE oferecer a assinatura GuinalzID para fundos claros e escuros e acesso ao símbolo. [Decisão FT-058](.ia.rules/state/requests/FT-058/registro.txt) · Aplicação FT-059. [4861bb0]
+
+## Descarte de ensaios
+
+Conforme a [REQ-028](.ia.rules/state/requests/REQ-028/registro.txt), a homologação da biblioteca DEVE descartar o volume sintético do Actions após o ensaio, sem manter versão anterior. Isolar a permissão de exclusão do código ensaiado, conferir repositório, execução, tentativa, revisão, nome e identificador do volume e limitar a retenção de contingência a um dia. Preservar os anexos de release, o histórico Git e os artefatos dos consumidores. [PENDENTE-CODIGO]

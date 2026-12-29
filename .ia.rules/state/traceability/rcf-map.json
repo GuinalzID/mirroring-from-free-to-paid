@@ -771,6 +771,21 @@
       "sentenceSha256": "2cc5981eccb7e3fc7b64a86f88f857bb9931d1469da4690e3e05bdefa24c334a",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        ".github/workflows/homologacao.yml",
+        "README.md",
+        "test_descarte.py"
+      ],
+      "commit": "",
+      "ft": "FT-061",
+      "id": "d1871cdd3ebeec948d90e78e",
+      "line": 151,
+      "rcf": "RCF.md",
+      "sentenceSha256": "db10bd379a248c110962b56e4cf04544ea750ba0deff8b50ecdc4cb26b66797b",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }
