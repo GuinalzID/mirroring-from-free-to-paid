@@ -1,0 +1,3 @@
+FT-013|tipo=implementacao_normativa|criado_em=2026-12-28T23:02:37.246369-03:00|status=em andamento|nome=Projetos maiores|objetivo=Definir limites optativos e isolamento da entrega|depende=FT-012|detalhe=.ia.rules/state/fronts/FT-013.ia|origem=REQ-011
+1/1 Registrar contrato e aceite | pendente
+REQ-011 · issue #6 · autorização para FTs subsequentes. Preservar os perfis existentes e o par privado. Produção, domínios e migração das origens pertencem aos chats consumidores. Ensaiar fontes de main, limites, privacidade, idempotência e retorno no par privado de testes.

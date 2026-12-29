@@ -1,0 +1,5 @@
+FT-014|tipo=implementacao_codigo|criado_em=2026-12-28T23:02:37.246369-03:00|status=em andamento|nome=Transpilação no destino|objetivo=Transportar fontes e configuração, validar build e isolamento no Pages|depende=FT-013|detalhe=.ia.rules/state/fronts/FT-014.ia|origem=REQ-011
+1/3 Implementar e testar a política | pendente
+2/3 Validar o espelho, a compilação e a saída | pendente
+3/3 Distribuir e registrar evidências | pendente
+REQ-011 · issue #6 · autorização para FTs subsequentes. Preservar os perfis existentes e o par privado. Produção, domínios e migração das origens pertencem aos chats consumidores. Ensaiar fontes de main, limites, privacidade, idempotência e retorno no par privado de testes.
