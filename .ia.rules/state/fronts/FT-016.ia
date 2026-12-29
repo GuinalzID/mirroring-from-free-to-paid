@@ -1,5 +1,8 @@
-FT-016|tipo=implementacao_codigo|criado_em=2026-12-28T23:35:17.106003-03:00|status=em andamento|nome=Transição única|objetivo=Antecipar a prova do site sem afetar o par privado|depende=FT-015|detalhe=.ia.rules/state/fronts/FT-016.ia|origem=REQ-012
+FT-016|tipo=implementacao_codigo|criado_em=2026-12-28T23:35:17.106003-03:00|status=concluido|nome=Transição única|objetivo=Antecipar a prova do site sem afetar o par privado|depende=FT-015|detalhe=.ia.rules/state/fronts/FT-016.ia|origem=REQ-012
 1/3 Implementar captura e fluxo de uso único | concluído
 2/3 Ensaiar recusa, HTTPS e recuperação | concluído
-3/3 Publicar v0.0.5 e avisar os consumidores | em andamento
+3/3 Publicar v0.0.5 e avisar os consumidores | concluído
 REQ-012 · issue #5 · prioridade crítica. Manter a origem online. Vincular implantação ativa, arquivo, aprovação, par e índice. Recusar ocupação, repetição e divergência. Validar isolamento, integridade, retomada e saída segura sem troca automática de domínio.
+Entrega · v0.0.5 · workflow 52436086814. CI Linux 52435678612 com 68 testes Python, três testes Node e actionlint. A segunda instalação não alterou o motor anterior. Chats do blog e do Livra receberam release, hashes e instruções específicas e retomaram as respectivas provas.
+Prova da biblioteca · captura reproduzida em jeancarloem-com/www, implantação 8910419103, 425 itens e 56.528.177 bytes idênticos após reconstrução local. SHA-256 do plano d7ae8408b894e72e2733c56fdbc2cb969565a2442e6fcd328a3cd1212521c03a. Conferência anônima de sete rotas. Publicados/livra-me_livra.me recusado com DOMINIO_OCUPADO. O Livra passou por indisponibilidade durante a migração externa anterior à distribuição da v0.0.5 e voltou ao ar. Nenhum domínio foi alterado pela biblioteca. Homologação de produção dos consumidores separada desta entrega.
+github:GuinalzID/mirroring-from-free-to-paid#5 · release=0.0.5 · issue_state=corrigida · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/5#issuecomment-8172249504
