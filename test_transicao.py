@@ -36,7 +36,7 @@ def pacote(files=FILES, link=False):
 class Transicao(unittest.TestCase):
     def setUp(self):
         self.zip = pacote()
-        self.art = dict(id=9, name="github-pages", digest="sha256:"+t.hash256(self.zip),
+        self.art = dict(id=9, expired=False, name="github-pages", digest="sha256:"+t.hash256(self.zip),
                         size_in_bytes=len(self.zip), workflow_run=dict(id=7, repository_id=1,
                         head_repository_id=1, head_branch="main", head_sha=REV))
         self.run = dict(id=7, repository=dict(id=1), conclusion="success", head_branch="main",
@@ -63,20 +63,6 @@ class Transicao(unittest.TestCase):
         raise HTTPError(url, 404, "ausente", {}, None)
 
     def api(self, r, path, *, binario=False, corpo=None):
-        if corpo is not None:
-            self.assertEqual(r, DST)
-            self.ops.append(path)
-            if path == "/git/blobs":
-                import base64, hashlib
-                b = base64.b64decode(corpo["content"])
-                return dict(sha=hashlib.sha1(f"blob {len(b)}\0".encode()+b, usedforsecurity=False).hexdigest())
-            if path == "/git/trees":
-                return dict(sha=REV)
-            if path == "/git/commits":
-                return dict(sha=REV, tree=dict(sha=REV), parents=[])
-            if path == "/git/refs":
-                self.refs.append(dict(name=t.RAMO, commit=dict(sha=REV)))
-                return dict(object=dict(sha=REV))
         if path == "/":
             return dict(id=1 if r == SRC else 2, full_name=r, private=r == DST, fork=False,
                         archived=False, default_branch="main", has_pages=True)
@@ -118,10 +104,14 @@ class Transicao(unittest.TestCase):
         self.assertRaises(FileExistsError, self.capturar)
         self.assertRaises(ValueError, t.reservar, self.dir, "0"*64)
         self.assertEqual(self.ops, [])
-        t.reservar(self.dir, sha)
-        self.assertEqual(self.ops, ["/git/blobs"]*2+["/git/trees", "/git/commits", "/git/refs"])
-        self.assertRaises(ValueError, t.reservar, self.dir, sha)
-        self.assertEqual(self.ops.count("/git/refs"), 1)
+        def criar(*args):
+            self.refs.append(dict(name=t.RAMO, commit=dict(sha=REV)))
+            return REV, REV
+        with patch.object(t, "enviar_git", side_effect=criar) as envio, patch.object(t, "confirmar_reserva") as ver:
+            t.reservar(self.dir, sha)
+            self.assertRaises(ValueError, t.reservar, self.dir, sha)
+            envio.assert_called_once()
+            ver.assert_called_once_with(DST, REV, REV, sha)
 
     def test_recusa_origem_artefato_e_inventario(self):
         for obj, key, val in [(self.art, "name", "privado"), (self.art, "digest", "sha256:"+"a"*64),
@@ -205,7 +195,8 @@ class Transicao(unittest.TestCase):
         env = dict(GITHUB_REPOSITORY=DST, GITHUB_REPOSITORY_ID="2", GITHUB_EVENT_NAME="workflow_dispatch",
                    GITHUB_REF="refs/heads/main", GITHUB_SHA=REV, APROVACAO=aprovado, REVISAO=REV,
                    GITHUB_WORKFLOW_REF=DST+"/.github/workflows/"+t.FLUXO+"@refs/heads/main")
-        with patch.object(t, "gh", side_effect=remoto), patch.dict(t.os.environ, env):
+        with patch.object(t, "gh", side_effect=remoto), patch.dict(t.os.environ, env), \
+             patch.object(t, "ler_git", return_value=(plano, self.zip)):
             self.assertEqual(t.controle()[1], FILES)
             for key, value in (("GITHUB_REPOSITORY_ID", "1"), ("GITHUB_REF", "refs/heads/dev"),
                                ("GITHUB_EVENT_NAME", "push"), ("GITHUB_SHA", "e"*40),
@@ -213,16 +204,63 @@ class Transicao(unittest.TestCase):
                 with patch.dict(t.os.environ, {key:value}):
                     self.assertRaises(ValueError, t.controle)
 
-    def test_resposta_perdida_preserva_reserva(self):
+    @patch.dict(t.os.environ, GIT_CONFIG_COUNT="0")
+    def test_git_exclusivo_e_resposta_perdida(self):
+        import subprocess
         plano, aprovado = self.capturar()
-        def falhar(r, path, **kw):
-            resp = self.api(r, path, **kw)
-            if path == "/git/refs":
-                raise TimeoutError
-            return resp
-        with patch.object(t, "gh", side_effect=falhar):
-            self.assertRaises(TimeoutError, t.reservar, self.dir, aprovado)
-        self.assertRaises(ValueError, t.reservar, self.dir, aprovado)
-        self.assertEqual(self.ops.count("/git/refs"), 1)
-        self.assertEqual((self.dir/t.PLANO).read_bytes(), plano)
+        local = Path(self.temp.name)/"repositorio"
+        subprocess.run(["git","init","-q","--bare",str(local)],check=True)
+        normal = subprocess.run
+        chamadas = []
+        def perder_resposta(cmd, **kw):
+            result = normal(cmd, **kw)
+            if "push" in cmd:
+                chamadas.append(cmd)
+                raise subprocess.TimeoutExpired(cmd, 300)
+            return result
+        with patch.object(t.subprocess, "run", side_effect=perder_resposta):
+            rev, tree = t.enviar_git(local.as_uri(), plano, self.zip, aprovado, lambda: None)
+            self.assertRaisesRegex(ValueError, "RESERVA_OCUPADA", t.enviar_git,
+                                   local.as_uri(), plano, self.zip, aprovado, lambda: None)
+        self.assertEqual(len(chamadas),1)
+        self.assertEqual(t.ler_git(local.as_uri(), rev), (plano, self.zip))
+        self.assertRaisesRegex(ValueError, "RESERVA_DIVERGENTE", t.ler_git, local.as_uri(), "f"*40)
+        def git(*args):
+            return subprocess.check_output(["git",*args],cwd=local)
+        self.assertEqual(git("rev-list","--parents","-1", t.RAMO).strip(), rev.encode())
+        self.assertEqual(git("rev-parse",rev+"^{tree}").strip(),tree.encode())
+        self.assertEqual(git("show",rev+":"+t.PLANO), plano)
+        self.assertEqual(git("show",rev+":"+t.ZIP), self.zip)
+
+    @patch.dict(t.os.environ, GIT_CONFIG_COUNT="0")
+    def test_corrida_entre_leitura_e_envio(self):
+        import subprocess
+        plano, aprovado = self.capturar()
+        local = Path(self.temp.name)/"concorrente"
+        subprocess.run(["git","init","-q","-b","main",str(local)],check=True)
+        normal = subprocess.run
+        def competir(cmd, **kw):
+            if "push" in cmd:
+                normal(["git","-c","user.name=CI","-c","user.email=ci@example.org",
+                        "commit","--allow-empty","-qm","concorrente"],cwd=local,check=True)
+                normal(["git","branch",t.RAMO],cwd=local,check=True)
+            return normal(cmd, **kw)
+        with patch.object(t.subprocess, "run", side_effect=competir):
+            self.assertRaisesRegex(ValueError, "RESERVA_DIVERGENTE", t.enviar_git,
+                                   local.as_uri(), plano, self.zip, aprovado, lambda:None)
+        self.assertEqual(subprocess.check_output(["git","log","-1","--format=%s",t.RAMO],
+                                                 cwd=local).strip(), b"concorrente")
+
+    def test_falha_leitura_bloqueia_aceite(self):
+        _, aprovado = self.capturar()
+        with patch.object(t, "gh", side_effect=[dict(object=dict(sha=REV)),dict(tree=dict(sha=REV))]), \
+             patch.object(t, "carregar", side_effect=TimeoutError):
+            self.assertRaises(TimeoutError, t.confirmar_reserva, DST, REV, REV, aprovado)
+
+    def test_expiracao_sem_recriar_artefato(self):
+        self.art["expired"] = True
+        self.assertRaisesRegex(ValueError, "ARTEFATO_EXPIRADO", self.capturar)
+        self.assertFalse(self.dir.exists())
+        t.capturar(SRC, DST, 9, self.dir, cache=self.zip)
         self.assertEqual((self.dir/t.ZIP).read_bytes(), self.zip)
+        self.assertFalse(self.ops)

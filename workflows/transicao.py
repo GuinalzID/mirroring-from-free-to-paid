@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 import unicodedata
 from urllib.error import HTTPError
@@ -41,16 +42,17 @@ def serializar(obj):
     return (json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
 
 
-def gh(repo, path, *, binario=False, corpo=None):
+def gh(repo, path, *, binario=False):
     exigir(re.fullmatch(NOME, repo) and path.startswith("/"), "REPOSITORIO")
     cmd = ["gh", "api", "--hostname", "github.com", "repos/" + repo + path.rstrip("/")]
     if binario:
         cmd += ["-H", "Accept: application/vnd.github.raw+json"]
-    if corpo is not None:
-        exigir(path in ("/git/blobs", "/git/trees", "/git/commits", "/git/refs"), "ESCRITA")
-        cmd += ["--input", "-"]
-    dados = subprocess.run(cmd, input=json.dumps(corpo).encode() if corpo else None,
-                           check=True, capture_output=True, timeout=240).stdout
+    try:
+        dados = subprocess.run(cmd, check=True, capture_output=True, timeout=240).stdout
+    except subprocess.CalledProcessError as erro:
+        status = re.search(rb"HTTP (\d{3})", erro.stderr)
+        codigo = status[1].decode() if status else "ERRO"
+        raise ValueError("API_"+codigo) from None
     return dados if binario else json.loads(dados)
 
 
@@ -138,13 +140,14 @@ def estado(r, d):
     return gh(r, "/deployments/" + str(d["id"]) + "/statuses?per_page=1")[0]
 
 
-def origem(r, aid):
+def origem(r, aid, *, baixar=False):
     rid, pages = repo(r, False)
     host = pages["cname"]
     exigir(host and re.fullmatch(r"[A-Za-z0-9.-]+", host) and "." in host, "DOMINIO")
     d = implantacoes(r)[0]
     status = estado(r, d)
     a = gh(r, f"/actions/artifacts/{aid}")
+    exigir(not baixar or a["expired"] is False, "ARTEFATO_EXPIRADO")
     run = a["workflow_run"]
     rid_run = run["id"]
     execucao = gh(r, f"/actions/runs/{rid_run}")
@@ -234,7 +237,7 @@ def validar(plano, dados, aprovado):
 
 def capturar(r, alvo, aid, pasta, *, cache=None):
     exigir(re.fullmatch(NOME, alvo) and alvo.split("/")[-1] == r.replace("/", "_"), "PAR")
-    info = origem(r, aid)
+    info = origem(r, aid, baixar=cache is None)
     info.update(destino(alvo))
     dados = cache if cache is not None else gh(r, f"/actions/artifacts/{aid}/zip", binario=True)
     exigir(len(dados) == info["bytes"] and hash256(dados) == info["digest"], "DIGEST")
@@ -252,8 +255,78 @@ def capturar(r, alvo, aid, pasta, *, cache=None):
     print("Conferir inventário e aprovar SHA-256", aprovado)
 
 
+def git_isolado(pasta):
+    env = {k:v for k,v in os.environ.items() if k in {
+        "SYSTEMROOT", "SystemRoot", "PATH", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
+        "TEMP", "TMP", "WINDIR", "GH_CONFIG_DIR", "GH_TOKEN", "GITHUB_TOKEN", "XDG_CONFIG_HOME"}}
+    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0",
+               GIT_AUTHOR_NAME="Pages", GIT_AUTHOR_EMAIL="pages@users.noreply.github.com",
+               GIT_COMMITTER_NAME="Pages", GIT_COMMITTER_EMAIL="pages@users.noreply.github.com")
+
+    def git(*args, entrada=None, bruto=False):
+        cmd = ["git", "-c", "http.followRedirects=false", "-c", "credential.helper=",
+               "-c", "credential.helper=!gh auth git-credential", *args]
+        b = subprocess.run(cmd, input=entrada, cwd=pasta, env=env, check=True,
+                           capture_output=True, timeout=300).stdout
+        return b if bruto else b.decode().strip()
+
+    git("init", "--bare", "-q")
+    return git
+
+
+def ler_git(url, rev):
+    with tempfile.TemporaryDirectory() as pasta:
+        git = git_isolado(pasta)
+        git("fetch", "--no-tags", "--depth=1", url, "refs/heads/"+RAMO)
+        exigir(git("rev-parse", "FETCH_HEAD") == rev, "RESERVA_DIVERGENTE")
+        return tuple(git("cat-file", "blob", rev+":"+nome, bruto=True) for nome in (PLANO, ZIP))
+
+
+def enviar_git(url, plano, dados, aprovado, conferir):
+    """Uma raiz sem ancestral não pode avançar uma referência existente."""
+    exigir(hash256(plano) == aprovado and 0 < len(dados) <= LIMITE, "ARQUIVOS")
+    ref = "refs/heads/"+RAMO
+    with tempfile.TemporaryDirectory() as pasta:
+        git = git_isolado(pasta)
+        linhas = []
+        for nome, conteudo in ((PLANO, plano), (ZIP, dados)):
+            blob = git("hash-object", "-w", "--stdin", entrada=conteudo)
+            h = hashlib.sha1(f"blob {len(conteudo)}\0".encode(), usedforsecurity=False)
+            h.update(conteudo)
+            exigir(blob == h.hexdigest(), "BLOB")
+            linhas.append(f"100644 {blob}\t{nome}\n")
+        git("update-index", "--index-info", entrada="".join(linhas).encode())
+        tree = git("write-tree")
+        rev = git("commit-tree", tree, "-m", "Pages bootstrap "+aprovado)
+        exigir(git("rev-list", "--parents", "-1", rev) == rev and
+               git("rev-parse", rev+"^{tree}") == tree, "COMMIT")
+        conferir()
+        exigir(not git("ls-remote", "--refs", url, ref), "RESERVA_OCUPADA")
+        print("Revisão esperada", rev, flush=True)
+        try:
+            resposta = git("push", "--porcelain", url, rev+":"+ref)
+            exigir(any(l.startswith("*\t") for l in resposta.splitlines()), "RESERVA_OCUPADA")
+        except (OSError, subprocess.SubprocessError):
+            print("Resposta de envio inconclusiva. Reconciliando somente por leitura.", flush=True)
+        try:
+            ponta = git("ls-remote", "--refs", url, ref)
+        except (OSError, subprocess.SubprocessError):
+            raise ValueError("RESERVA_INCONCLUSIVA") from None
+        exigir(ponta, "RESERVA_AUSENTE")
+        exigir(ponta == rev+"\t"+ref, "RESERVA_DIVERGENTE")
+        return rev, tree
+
+
+def confirmar_reserva(r, rev, tree, aprovado):
+    def ponta():
+        exigir(gh(r, "/git/ref/heads/"+RAMO)["object"]["sha"] == rev, "RESERVA_DIVERGENTE")
+    ponta()
+    exigir(gh(r, "/git/commits/"+rev)["tree"]["sha"] == tree, "ARVORE_REMOTA")
+    carregar(r, rev, aprovado)
+    ponta()
+
+
 def reservar(pasta, aprovado):
-    import base64
     plano, dados = (pasta/PLANO).read_bytes(), (pasta/ZIP).read_bytes()
     p, _ = validar(plano, dados, aprovado)
     r = p["destino"]
@@ -267,21 +340,9 @@ def reservar(pasta, aprovado):
     # A instalação precisa existir na principal antes de criar a reserva.
     for path in (BASE+"/transicao.py", ".github/workflows/"+FLUXO):
         exigir(gh(r, "/contents/"+path+"?ref=main")["type"] == "file", "CONTROLE_AUSENTE")
-    arvore = []
-    for nome, b in ((PLANO, plano), (ZIP, dados)):
-        resp = gh(r, "/git/blobs", corpo=dict(content=base64.b64encode(b).decode(), encoding="base64"))
-        blob = hashlib.sha1(f"blob {len(b)}\0".encode()+b, usedforsecurity=False).hexdigest()
-        exigir(resp["sha"] == blob, "BLOB")
-        arvore.append(dict(path=nome, mode="100644", type="blob", sha=blob))
-    tree = gh(r, "/git/trees", corpo={"tree":arvore})["sha"]
-    commit = gh(r, "/git/commits", corpo=dict(message="Pages bootstrap "+aprovado, tree=tree, parents=[]))
-    exigir(commit["tree"]["sha"] == tree and not commit["parents"] and re.fullmatch(SHA, commit["sha"]), "COMMIT")
-    conferir()
-    # Só criar. Perda da resposta exige ler a ref, nunca repetir a escrita.
-    print("Revisão a conferir em caso de perda da resposta", commit["sha"], flush=True)
-    ref = gh(r, "/git/refs", corpo={"ref":"refs/heads/"+RAMO, "sha":commit["sha"]})
-    exigir(ref["object"]["sha"] == commit["sha"], "RESERVA")
-    print("Reserva criada", commit["sha"])
+    rev, tree = enviar_git("https://github.com/"+r+".git", plano, dados, aprovado, conferir)
+    confirmar_reserva(r, rev, tree, aprovado)
+    print("Reserva criada e verificada", rev)
     print("Conferir o workflow na main protegida e acionar manualmente", FLUXO)
 
 
@@ -295,11 +356,8 @@ def carregar(r, rev, aprovado):
            {x["path"] for x in tree["tree"]} == {ZIP, PLANO} and all(
                x["type"] == "blob" and x["mode"] == "100644" and
                0 < x["size"] <= (LIMITE if x["path"] == ZIP else 4_000_000) for x in tree["tree"]), "ARVORE")
-    def ler(nome):
-        return gh(r, "/contents/"+nome+"?ref="+rev, binario=True)
-    plano = ler(PLANO)
-    exigir(hash256(plano) == aprovado, "APROVACAO")
-    p, fs = validar(plano, ler(ZIP), aprovado)
+    plano, dados = ler_git("https://github.com/"+r+".git", rev)
+    p, fs = validar(plano, dados, aprovado)
     exigir(p["destino"] == r, "PAR")
     return p, fs
 
@@ -375,6 +433,10 @@ def main():
         parser = sub.add_parser(comando)
         parser.add_argument("pasta", type=Path)
         parser.add_argument("aprovacao")
+    rec = sub.add_parser("reconciliar", help="conferir uma reserva já enviada, sem escrita")
+    rec.add_argument("destino")
+    rec.add_argument("revisao")
+    rec.add_argument("aprovacao")
     parser.add_argument("--rota", action="append", default=[])
     parser.add_argument("--contingencia", help="URL HTTPS independente para provar retorno sem troca de domínio")
     sub.add_parser("preparar")
@@ -383,6 +445,15 @@ def main():
     args = cli.parse_args()
     if args.acao == "capturar":
         capturar(args.origem, args.destino, args.artefato, args.pasta, cache=args.zip.read_bytes() if args.zip else None)
+    elif args.acao == "reconciliar":
+        exigir(re.fullmatch(SHA, args.revisao), "REVISAO")
+        rid, _ = repo(args.destino, True)
+        p, _ = carregar(args.destino, args.revisao, args.aprovacao)
+        exigir(rid == p["destino_id"] and gh(args.destino, "/git/ref/heads/"+RAMO)["object"]["sha"]
+               == args.revisao, "RESERVA_DIVERGENTE")
+        exigir(origem(p["origem"], p["artefato"]).items() <= p.items(), "ORIGEM_ALTERADA")
+        prova(p["url"], p["arquivos"], ["", "index.html"])
+        print("Reserva remota verificada", args.revisao)
     elif args.acao == "reservar":
         reservar(args.pasta, args.aprovacao)
     elif args.acao == "verificar":
@@ -406,5 +477,5 @@ if __name__ == "__main__":
         main()
     except (OSError, LookupError, ValueError, TypeError, subprocess.SubprocessError,
             tarfile.TarError, zipfile.BadZipFile) as e:
-        codigo = str(e) if type(e) is ValueError and re.fullmatch("[A-Z_]+", str(e)) else type(e).__name__
+        codigo = str(e) if type(e) is ValueError and re.fullmatch("[A-Z0-9_]+", str(e)) else type(e).__name__
         sys.exit("Transição interrompida (" + codigo + "). Preserve a origem e confira as duas pontas.")
