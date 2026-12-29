@@ -29,7 +29,7 @@ O [ensaio em repositório privado](https://github.com/Publicados/GuinalzID_mirro
 
 - Confirme a origem pública em GitHub Pages por Actions, domínio próprio com HTTPS e uma implantação bem-sucedida de `main`. Registre o ID de implantação, a execução e o SHA servido. Uma ponta mais recente de main pode ainda não ter sido publicada.
 - Guarde cópias verificadas dos repositórios, arquivos de publicação, registros DNS, configuração de Pages, permissões e proteção do domínio. Inventarie dependências como CDN, subdomínios, tarefas agendadas e APIs. Pause promoções concorrentes durante a janela, mantendo a leitura dos sites.
-- Prepare um destino privado independente `Organizacao/Equipe_Aplicacao` para `Equipe/Aplicacao`, com Pages público em modo GitHub Actions, sem domínio associado. Proteja main, limite escritores e exija revisão para o ambiente github-pages. A principal só deve conter controles em .github e, opcionalmente, README.md, LICENSE ou .gitignore. As branches opcionais gh-pages e mirror-project devem ser raízes vazias ou conter apenas .nojekyll vazio. Uma implantação automática da semente gh-pages é admitida mediante conferência do histórico, origem dinâmica e HTTP 404. Uma implantação real anterior bloqueia a transição.
+- Prepare um destino privado independente `Organizacao/Equipe_Aplicacao` para `Equipe/Aplicacao`, com Pages público em modo GitHub Actions, sem domínio associado. Proteja main, limite escritores e exija revisão para o ambiente github-pages. A principal só deve conter controles em .github e, opcionalmente, README.md, LICENSE ou .gitignore. As branches opcionais gh-pages e mirror-project devem ser raízes vazias ou conter apenas .nojekyll vazio. Uma implantação automática da semente gh-pages é admitida mediante conferência do histórico, origem dinâmica e HTTP 404. Uma implantação real anterior bloqueia a primeira reserva. Veja abaixo a exceção para renovar a própria prévia.
 - Use GitHub CLI autenticada no computador do operador, Python 3.12+ e o ZIP verificado da release. São necessárias leituras de metadados, Actions, conteúdo, implantações e Pages dos dois lados. A reserva exige Contents escrita apenas no destino. A instalação do workflow ocorre pelo processo de revisão do destino. Não grave credenciais nem a biblioteca na origem pública.
 
 ## 2. Instalar só no destino
@@ -74,6 +74,25 @@ python -I workflows/transicao.py verificar /backup/versao SHA256_APROVADO --rota
 ```
 
 As rotas são nomes reais do inventário, sem barra inicial. A conferência compara tamanho e hash, sem seguir redirecionamentos. Uma prévia em subpasta pode responder 200 mesmo que links absolutos apontem para a raiz errada. Valide também em navegador numa rota que reproduza o domínio final.
+
+### Renovar a prévia antes do corte
+
+Use esta opção **uma única vez** se a origem publicou outra revisão enquanto a primeira prévia ainda atende na URL temporária. Mantenha a origem pública e o destino privado sem domínio próprio. Pause promoções concorrentes. Preserve a primeira pasta, a branch `mirror-bootstrap`, a implantação e a execução originais. Proteja também `mirror-bootstrap-next` contra substituição e exclusão. As duas reservas permanecem no Git do destino, independentemente da expiração dos artefatos do Actions.
+
+1. Simule `python -I instalar.py /clone/destino --atualizar --transicao`. Revise, aplique com `--aplicar` e integre os componentes oficiais na `main` protegida antes de capturar. Use a mesma versão local. Não mantenha branches de trabalho no destino durante a transição.
+2. Confira o SHA da primeira reserva e o SHA-256 do primeiro `aprovacao.json` nos registros aprovados. Identifique o ID da **implantação da prévia no destino** pelo histórico de Pages. O primeiro argumento numérico de captura é o ID do **novo artefato da origem**. Use outra pasta.
+3. Confira todos os arquivos e aprove separadamente o novo SHA-256. O plano de versão 2 inclui os três valores de `--anterior` e a revisão atual de `main` no destino. Uma mudança do controle invalida a aprovação.
+
+```sh
+python -I workflows/transicao.py capturar Equipe/Aplicacao Publicados/Equipe_Aplicacao 789013 /backup/nova --anterior SHA_PRIMEIRA SHA256_PRIMEIRO 456789
+python -I workflows/transicao.py reservar /backup/nova SHA256_NOVO
+```
+
+A ferramenta confere o par, os dois arquivos da primeira raiz, a implantação bem-sucedida do workflow de transição e a execução ligada ao SHA da primeira reserva. Exige outra implantação, revisão, artefato, digest e índice na origem. Antes do envio e novamente no workflow, compara a raiz e `index.html` em HTTPS com os inventários respectivos. Não transforma respostas da CDN. Outro conteúdo, outra ocupação ou histórico incompleto interrompe o procedimento.
+
+O envio cria `mirror-bootstrap-next` como raiz independente, sem força. Se a resposta se perder, use `reconciliar` com o SHA novo impresso e a nova aprovação. Não repita o envio. No despacho da etapa 4, use **somente o novo SHA e a nova aprovação** nos campos existentes. O workflow identifica a branch pelo commit aprovado. Não reexecute a implantação antiga.
+
+Após o sucesso, use `verificar` com a pasta nova, o novo hash e as rotas críticas. A verificação exige a implantação da sucessora e o sucesso do despacho correspondente, além das provas HTTPS. Se a prévia já mudou e a verificação falhou, preserve as duas raízes, confira o histórico e interrompa o corte. Não existe terceira reserva nem retorno automático. A prova de contingência e o ensaio de retorno continuam obrigatórios.
 
 ## 5. Continuidade, corte e retorno
 

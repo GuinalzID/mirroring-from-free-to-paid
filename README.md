@@ -118,7 +118,7 @@ Hoje nenhuma rota privada completa tem isenção comprovada. Saldo disponível p
 
 ## Migrar um site ativo
 
-Se a origem pública ainda atende o domínio, mantenha-a no ar. A [transição opcional](docs/08-transicao.md) usa `--transicao` apenas no destino privado. O operador confere a última saída pública aprovada e a reserva `mirror-bootstrap`. Informe o SHA da reserva em `revisao` e o SHA-256 do inventário em `aprovacao`. Compare a prévia por HTTPS, inclusive links absolutos. A biblioteca não muda DNS, domínio ou visibilidade. Só faça o corte com contingência independente validada.
+Se a origem pública ainda atende o domínio, mantenha-a no ar. A [transição opcional](docs/08-transicao.md) usa `--transicao` apenas no destino privado. O operador confere a última saída pública aprovada e a reserva `mirror-bootstrap`. Informe o SHA da reserva em `revisao` e o SHA-256 do inventário em `aprovacao`. Compare a prévia por HTTPS, inclusive links absolutos. Se a origem avançou antes do corte, há [uma renovação opcional da prévia](docs/08-transicao.md#renovar-a-prévia-antes-do-corte) com nova aprovação. A biblioteca não muda DNS, domínio ou visibilidade. Só faça o corte com contingência independente validada.
 
 ## Gatilhos
 
@@ -129,7 +129,7 @@ Se a origem pública ainda atende o domínio, mantenha-a no ar. A [transição o
 | `workflow_dispatch` | [Destino](workflows/publish.yml) | Após a réplica, a origem envia `branch` e `revisao` ao workflow da principal do destino, se `publicar` estiver ativo. O motor revalida o perfil e as pontas antes da entrega. |
 | `workflow_dispatch` de manutenção | [Supervisor no consumidor](docs/10-agente-actions.md) | Sob demanda por padrão. Escolha `diagnostico`, `iniciar`, `reconciliar` ou `retomar`. |
 | `schedule` de manutenção | [Adesão opcional](docs/10-agente-actions.md#agenda-do-supervisor) | Somente com `--agenda horaria`. A consulta leve confere se há uma atualização elegível. |
-| `workflow_dispatch` de transição | [Destino privado](workflows/transicao.yml) | Pré-publicação única da saída pública aprovada. Exige reserva por SHA e hash do inventário. Recusa destino ocupado. |
+| `workflow_dispatch` de transição | [Destino privado](workflows/transicao.yml) | Prévia por reserva e hash do inventário. Uma única sucessora exige vínculo com a prévia ativa. Recusa outras ocupações. |
 | Reexecução | Actions da origem | Repete as verificações da revisão vigente e procura a execução correspondente no destino antes de solicitar outra. |
 
 `dev`, branches auxiliares, tags, PR sem integração, agenda, exclusão, push forçado e acionamento manual na origem não autorizam o envio. A entrega da biblioteca tem [gatilhos próprios](#testes).
@@ -234,7 +234,7 @@ Salve em `.github/guinalzid/mirroring-from-free-to-paid/destino.json`. Substitua
 ### Limites do motor
 
 <!-- limites:inicio -->
-<!-- produto: 22e207d9bb6af6ee07d387e02d96e2b2a328804f2ea93719c39f2b7ec5cba8d2 -->
+<!-- produto: 8fc47d3e34803979ef6197977a988657405095871cc5a7a037d03abc5b88c97b -->
 
 | Política | Perfis | Arquivos | Por arquivo | Total |
 | --- | --- | ---: | ---: | ---: |

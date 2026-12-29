@@ -1,4 +1,8 @@
-FT-066|tipo=implementacao_codigo|criado_em=2026-12-29T19:39:34.892273-03:00|status=em andamento|nome=Renovação de prévia|objetivo=Provar a predecessora e reservar uma nova raiz independente|depende=FT-065|detalhe=.ia.rules/state/fronts/FT-066.ia|origem=REQ-030
-1/1 Provar a predecessora e reservar uma nova raiz independente | em andamento
+FT-066|tipo=implementacao_codigo|criado_em=2026-12-29T19:39:34.892273-03:00|status=concluido|nome=Renovação de prévia|objetivo=Provar a predecessora e reservar uma nova raiz independente|depende=FT-065|detalhe=.ia.rules/state/fronts/FT-066.ia|origem=REQ-030
+1/1 Provar a predecessora e reservar uma nova raiz independente | concluído
 REQ-030 | .ia.rules/state/requests/REQ-030/registro.txt | RCF.md
 Validar controle, execução anterior, índices, autorização, recusa de reuso e regressões. Somente biblioteca local.
+Após a revisão, houve autorização para a release v0.0.19 condicionada à suíte completa e à preservação do motor e dos consumidores.
+Plano v2 com vínculo ao controle, à primeira raiz, à sua aprovação e implantação. Git real temporário comprovou raízes sem pais, sem reuso e com os bytes anteriores preservados. Provas negativas de controle alterado, execução alheia, origem repetida, índice divergente, adulteração e terceira reserva. Simulação em leitura com a prévia e a origem públicas conferiu o caminho de captura. Nenhum despacho nos pares.
+214 testes Python locais, 212 aprovados e duas dispensas no Windows. Cinco hooks e preflight offline aprovados. Dois sites já publicados passaram nas provas HTTPS do marcador e do índice vinculados à execução e rejeitaram o índice falso. Motor e workflows idênticos aos da v0.0.18.
+Montagens idênticas de 205107 bytes, SHA-256 a17b7a26ccb0b26c0024afa7e2a48f0aef40a7befc3abe9329a603bfb5fcf2ad. Só instalar.py e workflows/transicao.py mudaram entre componentes. Atualização de transição em Git temporário desde v0.0.18 com backup e repetição idêntica.

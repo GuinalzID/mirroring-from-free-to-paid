@@ -21,6 +21,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 import zipfile
 
 RAMO = "mirror-bootstrap"
+SUCESSORA = "mirror-bootstrap-next"
 FLUXO = "guinalzid-mirroring-from-free-to-paid-transicao.yml"
 BASE = ".github/guinalzid/mirroring-from-free-to-paid"
 ZIP = "pages.zip"
@@ -187,13 +188,57 @@ def semente(r, sha):
            and x["type"] == "blob" and x["mode"] == "100644" for x in tree["tree"]), "RAMO_OCUPADO")
 
 
-def destino(r, *, reserva=None, atual=None):
+def conferir_previa(r, rid, url, d, st, revisao, *, atual=None):
+    """Vincular o sucesso do Pages ao despacho da reserva na principal deste destino."""
+    log = re.fullmatch(re.escape(f"https://github.com/{r}/actions/runs/")+r"(\d+)/job/\d+", st["log_url"])
+    exigir(log and d["ref"] == "main" and d["environment"] == "github-pages"
+           and st["state"] == "success" and st["environment_url"].rstrip("/")+"/" == url,
+           "IMPLANTACAO_PREVIA")
+    run = gh(r, "/actions/runs/"+log[1])
+    exigir(str(run["id"]) == log[1] and run["event"] == "workflow_dispatch"
+           and run["path"] == ".github/workflows/"+FLUXO and run["head_branch"] == "main"
+           and run["head_sha"] == d["sha"] and run["display_title"] == "transicao-"+revisao
+           and run["repository"]["id"] == run["head_repository"]["id"] == rid
+           and (str(atual) == log[1] if atual else
+                run["status"] == "completed" and run["conclusion"] == "success"), "EXECUCAO_PREVIA")
+
+
+def conferir_anterior(r, rid, url, novo, anterior):
+    """Apenas uma sucessora. A antiga raiz precisa continuar íntegra e publicada."""
+    antigo, _, _ = carregar(r, anterior["revisao"], anterior["aprovacao"])
+    exigir(antigo["versao"] == 1 and antigo["destino_id"] == rid and antigo["previa"] == url
+           and all(antigo[k] == novo[k] for k in ("origem", "origem_id", "url"))
+           and all(antigo[k] != novo[k] for k in ("implantacao", "artefato", "digest", "sha"))
+           and antigo["arquivos"]["index.html"] != novo["arquivos"]["index.html"], "SUCESSAO_INVALIDA")
+    prova(url, antigo["arquivos"], ["", "index.html"], "ANTERIOR")
+
+
+def ramo(p):
+    return SUCESSORA if p["versao"] == 2 else RAMO
+
+
+def validar_anterior(a):
+    exigir(isinstance(a, dict) and set(a) == {"revisao", "aprovacao", "implantacao", "controle"}
+           and all(isinstance(a[k], str) for k in ("revisao", "aprovacao", "controle"))
+           and re.fullmatch(SHA, a["revisao"]) and re.fullmatch("[0-9a-f]{64}", a["aprovacao"])
+           and type(a["implantacao"]) is int and a["implantacao"] > 0
+           and re.fullmatch(SHA, a["controle"]), "VINCULO_ANTERIOR")
+
+
+def destino(r, *, reserva=None, atual=None, novo=None):
+    anterior = novo.get("anterior") if novo else None
     rid, pages = repo(r, True)
     url = f"https://{r.split('/')[0].lower()}.github.io/{r.split('/')[1]}/"
     exigir(not pages["cname"] and pages["html_url"].rstrip("/")+"/" == url, "DOMINIO_OCUPADO")
     refs = {x["name"]:x["commit"]["sha"] for x in gh(r, "/branches?per_page=100")}
-    exigir("main" in refs and refs.keys() <= {"main", "gh-pages", "mirror-project", RAMO}
-           and refs.get(RAMO) == reserva, "RAMO_OCUPADO")
+    permitidos = {"main", "gh-pages", "mirror-project", RAMO}
+    if anterior is not None:
+        validar_anterior(anterior)
+        permitidos.add(SUCESSORA)
+        exigir(refs.get(RAMO) == anterior["revisao"] and refs.get("main") == anterior["controle"],
+               "ANTERIOR_DIVERGENTE")
+    exigir("main" in refs and refs.keys() <= permitidos
+           and refs.get(SUCESSORA if anterior else RAMO) == reserva, "RAMO_OCUPADO")
     for n in ("gh-pages", "mirror-project"):
         if n in refs:
             semente(r, refs[n])
@@ -204,12 +249,18 @@ def destino(r, *, reserva=None, atual=None):
         for item in principal["tree"]), "PRINCIPAL_OCUPADA")
     ds = implantacoes(r)
     exigir(len(ds) < 100, "HISTORICO_INCOMPLETO")
+    encontrada = False
     for d in ds:
         st = estado(r, d)
+        if anterior and d["id"] == anterior["implantacao"]:
+            exigir(not encontrada, "IMPLANTACAO_PREVIA")
+            conferir_previa(r, rid, url, d, st, anterior["revisao"])
+            encontrada = True
+            continue
         if d["ref"] == "gh-pages" and d["sha"] == refs.get("gh-pages"):
             # Somente a implantação dinâmica da semente sem conteúdo.
             match = re.fullmatch(re.escape(f"https://github.com/{r}/actions/runs/")+r"(\d+)/job/\d+", st["log_url"])
-            exigir(match and st["state"] in ("success", "inactive") and
+            exigir(match and st["state"] in ("success", "inactive") and (not anterior or st["state"] == "inactive") and
                    gh(r, "/actions/runs/"+match[1])["path"] == "dynamic/pages/pages-build-deployment", "OCUPADO")
             continue
         if atual and d["sha"] == refs["main"] and st["state"] in ("queued", "pending", "in_progress"):
@@ -221,6 +272,14 @@ def destino(r, *, reserva=None, atual=None):
                                                for x in anteriores), "OCUPADO")
         execucao = re.fullmatch(re.escape(f"https://github.com/{r}/actions/runs/")+r"(\d+)/job/\d+", st["log_url"])
         exigir(execucao and gh(r, "/actions/runs/"+execucao[1])["path"] == ".github/workflows/"+FLUXO, "OCUPADO")
+        if anterior:
+            exigir(d["ref"] == "main" and d["sha"] == refs["main"]
+                   and gh(r, "/actions/runs/"+execucao[1])["display_title"] == "transicao-"+reserva,
+                   "OCUPADO")
+    if anterior:
+        exigir(encontrada, "IMPLANTACAO_PREVIA")
+        conferir_anterior(r, rid, url, novo, anterior)
+        return dict(destino=r, destino_id=rid, previa=url)
     try:
         obter(url, 1)
     except HTTPError as e:
@@ -236,7 +295,10 @@ def validar(plano, dados, aprovado):
     p = json.loads(plano)
     exigir(all(type(p[k]) is int and p[k] > 0 for k in
                ("origem_id", "destino_id", "implantacao", "execucao", "artefato", "bytes")), "VINCULO")
-    exigir(serializar(p) == plano and p["versao"] == 1 and p["origem_id"] != p["destino_id"]
+    if p["versao"] == 2:
+        validar_anterior(p.get("anterior"))
+    exigir(serializar(p) == plano and type(p["versao"]) is int
+           and p["versao"] == (2 if "anterior" in p else 1) and p["origem_id"] != p["destino_id"]
            and re.fullmatch(NOME, p["origem"]) and re.fullmatch(NOME, p["destino"])
            and p["destino"].split("/")[1] == p["origem"].replace("/", "_")
            and re.fullmatch(SHA, p["sha"]) and re.fullmatch(r"https://[A-Za-z0-9.-]+/", p["url"])
@@ -248,13 +310,21 @@ def validar(plano, dados, aprovado):
     return p, arquivos, original
 
 
-def capturar(r, alvo, aid, pasta, *, cache=None):
+def capturar(r, alvo, aid, pasta, *, cache=None, anterior=None):
     exigir(re.fullmatch(NOME, alvo) and alvo.split("/")[-1] == r.replace("/", "_"), "PAR")
     info = origem(r, aid, baixar=cache is None)
-    info.update(destino(alvo))
+    if anterior is not None:
+        revisao, aprovacao, implantacao = anterior
+        info["anterior"] = dict(revisao=revisao, aprovacao=aprovacao, implantacao=int(implantacao),
+                                controle=gh(alvo, "/git/ref/heads/main")["object"]["sha"])
+        validar_anterior(info["anterior"])
+    else:
+        info.update(destino(alvo))
     dados = cache if cache is not None else gh(r, f"/actions/artifacts/{aid}/zip", binario=True)
     exigir(len(dados) == info["bytes"] and hash256(dados) == info["digest"], "DIGEST")
-    info.update(versao=1, arquivos=inventario(tar_validado(dados)[0]))
+    info.update(versao=2 if anterior else 1, arquivos=inventario(tar_validado(dados)[0]))
+    if anterior is not None:
+        info.update(destino(alvo, novo=info))
     plano = serializar(info)
     exigir(len(plano) <= 4_000_000, "PLANO")
     aprovado = hash256(plano)
@@ -287,10 +357,11 @@ def git_isolado(pasta):
     return git
 
 
-def ler_git(url, rev):
+def ler_git(url, rev, branch=RAMO):
+    exigir(branch in (RAMO, SUCESSORA), "RAMO")
     with tempfile.TemporaryDirectory() as pasta:
         git = git_isolado(pasta)
-        git("fetch", "--no-tags", "--depth=1", url, "refs/heads/"+RAMO)
+        git("fetch", "--no-tags", "--depth=1", url, "refs/heads/"+branch)
         exigir(git("rev-parse", "FETCH_HEAD") == rev, "RESERVA_DIVERGENTE")
         return tuple(git("cat-file", "blob", rev+":"+nome, bruto=True) for nome in (PLANO, ZIP))
 
@@ -298,7 +369,8 @@ def ler_git(url, rev):
 def enviar_git(url, plano, dados, aprovado, conferir):
     """Uma raiz sem ancestral não pode avançar uma referência existente."""
     exigir(hash256(plano) == aprovado and 0 < len(dados) <= LIMITE, "ARQUIVOS")
-    ref = "refs/heads/"+RAMO
+    branch = ramo(json.loads(plano))
+    ref = "refs/heads/"+branch
     with tempfile.TemporaryDirectory() as pasta:
         git = git_isolado(pasta)
         linhas = []
@@ -310,7 +382,8 @@ def enviar_git(url, plano, dados, aprovado, conferir):
             linhas.append(f"100644 {blob}\t{nome}\n")
         git("update-index", "--index-info", entrada="".join(linhas).encode())
         tree = git("write-tree")
-        rev = git("commit-tree", tree, "-m", "Pages bootstrap "+aprovado)
+        prefixo = "Pages bootstrap next " if branch == SUCESSORA else "Pages bootstrap "
+        rev = git("commit-tree", tree, "-m", prefixo+aprovado)
         exigir(git("rev-list", "--parents", "-1", rev) == rev and
                git("rev-parse", rev+"^{tree}") == tree, "COMMIT")
         conferir()
@@ -330,12 +403,21 @@ def enviar_git(url, plano, dados, aprovado, conferir):
         return rev, tree
 
 
-def confirmar_reserva(r, rev, tree, aprovado):
+def conferir_pontas(p):
+    if p["versao"] == 2:
+        r, a = p["destino"], p["anterior"]
+        exigir(gh(r, "/git/ref/heads/"+RAMO)["object"]["sha"] == a["revisao"]
+               and gh(r, "/git/ref/heads/main")["object"]["sha"] == a["controle"], "PONTA")
+
+
+def confirmar_reserva(r, rev, tree, aprovado, branch=RAMO):
     def ponta():
-        exigir(gh(r, "/git/ref/heads/"+RAMO)["object"]["sha"] == rev, "RESERVA_DIVERGENTE")
+        exigir(gh(r, "/git/ref/heads/"+branch)["object"]["sha"] == rev, "RESERVA_DIVERGENTE")
     ponta()
     exigir(gh(r, "/git/commits/"+rev)["tree"]["sha"] == tree, "ARVORE_REMOTA")
-    carregar(r, rev, aprovado)
+    p, _, _ = carregar(r, rev, aprovado)
+    exigir(ramo(p) == branch, "RESERVA_DIVERGENTE")
+    conferir_pontas(p)
     ponta()
 
 
@@ -345,7 +427,7 @@ def reservar(pasta, aprovado):
     r = p["destino"]
 
     def conferir():
-        for meta in (origem(p["origem"], p["artefato"]), destino(r)):
+        for meta in (origem(p["origem"], p["artefato"]), destino(r, novo=p)):
             exigir(meta.items() <= p.items(), "ESTADO_ALTERADO")
         prova(p["url"], p["arquivos"], ["", "index.html"], "RESERVA")
 
@@ -354,7 +436,7 @@ def reservar(pasta, aprovado):
     for path in (BASE+"/transicao.py", ".github/workflows/"+FLUXO):
         exigir(gh(r, "/contents/"+path+"?ref=main")["type"] == "file", "CONTROLE_AUSENTE")
     rev, tree = enviar_git("https://github.com/"+r+".git", plano, dados, aprovado, conferir)
-    confirmar_reserva(r, rev, tree, aprovado)
+    confirmar_reserva(r, rev, tree, aprovado, ramo(p))
     print("Reserva criada e verificada", rev)
     print("Conferir o workflow na main protegida e acionar manualmente", FLUXO)
 
@@ -362,16 +444,18 @@ def reservar(pasta, aprovado):
 def carregar(r, rev, aprovado):
     exigir(re.fullmatch(SHA, rev) and re.fullmatch("[0-9a-f]{64}", aprovado), "REVISAO")
     c = gh(r, "/git/commits/"+rev)
-    exigir(c["sha"] == rev and not c["parents"] and c["message"].strip() == "Pages bootstrap "+aprovado,
-           "RESERVA")
+    mensagem = c["message"].strip()
+    branch = SUCESSORA if mensagem == "Pages bootstrap next "+aprovado else RAMO
+    exigir(c["sha"] == rev and not c["parents"] and
+           (branch == SUCESSORA or mensagem == "Pages bootstrap "+aprovado), "RESERVA")
     tree = gh(r, "/git/trees/"+c["tree"]["sha"])
     exigir(not tree["truncated"] and len(tree["tree"]) == 2 and
            {x["path"] for x in tree["tree"]} == {ZIP, PLANO} and all(
                x["type"] == "blob" and x["mode"] == "100644" and
                0 < x["size"] <= (LIMITE if x["path"] == ZIP else 4_000_000) for x in tree["tree"]), "ARVORE")
-    plano, dados = ler_git("https://github.com/"+r+".git", rev)
+    plano, dados = ler_git("https://github.com/"+r+".git", rev, branch)
     p, fs, original = validar(plano, dados, aprovado)
-    exigir(p["destino"] == r, "PAR")
+    exigir(p["destino"] == r and ramo(p) == branch, "PAR")
     return p, fs, original
 
 
@@ -384,13 +468,16 @@ def controle():
     rev, aprovado = env["REVISAO"], env["APROVACAO"]
     p, fs, original = carregar(r, rev, aprovado)
     exigir(str(p["destino_id"]) == env["GITHUB_REPOSITORY_ID"], "DESTINO")
+    if p["versao"] == 2:
+        exigir(p["anterior"]["controle"] == env["GITHUB_SHA"], "CONTROLE")
+        conferir_pontas(p)
     return p, fs, original
 
 
 def preparar(saida=None):
     p, fs, original = controle()
     env = os.environ
-    meta = destino(p["destino"], reserva=env["REVISAO"], atual=env["GITHUB_RUN_ID"])
+    meta = destino(p["destino"], reserva=env["REVISAO"], atual=env["GITHUB_RUN_ID"], novo=p)
     exigir(meta.items() <= p.items(), "DESTINO")
     prova(p["url"], p["arquivos"], ["", "index.html"], "PREPARACAO")
     exigir(gh(p["destino"], "/git/ref/heads/main")["object"]["sha"] == env["GITHUB_SHA"], "PONTA")
@@ -400,6 +487,25 @@ def preparar(saida=None):
             tar.write(original)
         exigir(hash256(Path(saida).read_bytes()) == hash256(original), "TAR_DIVERGENTE")
     print("Conferidos", len(fs), "arquivos da implantação", p["implantacao"])
+
+
+def conferir_sucessora(p, aprovado, *, atual=None):
+    """O mesmo índice em outra implantação não comprova a renovação."""
+    if p["versao"] != 2:
+        return
+    r, anterior = p["destino"], p["anterior"]
+    rid, pages = repo(r, True)
+    exigir(rid == p["destino_id"] and not pages["cname"]
+           and pages["html_url"].rstrip("/")+"/" == p["previa"], "DESTINO")
+    conferir_pontas(p)
+    rev = gh(r, "/git/ref/heads/"+SUCESSORA)["object"]["sha"]
+    if atual:
+        exigir(rev == os.environ["REVISAO"], "RESERVA_DIVERGENTE")
+    else:
+        exigir(carregar(r, rev, aprovado)[0] == p, "RESERVA_DIVERGENTE")
+    d = implantacoes(r)[0]
+    exigir(d["id"] != anterior["implantacao"] and d["sha"] == anterior["controle"], "IMPLANTACAO_PREVIA")
+    conferir_previa(r, rid, p["previa"], d, estado(r, d), rev, atual=atual)
 
 
 def confirmar(p, rotas=(), tentativas=1):
@@ -439,6 +545,8 @@ def main():
     cap.add_argument("destino")
     cap.add_argument("artefato", type=int)
     cap.add_argument("pasta", type=Path)
+    cap.add_argument("--anterior", nargs=3, metavar=("REVISAO", "APROVACAO", "IMPLANTACAO"),
+                     help="renovar uma única prévia ativa com uma segunda reserva imutável")
     cap.add_argument("--zip", type=Path, help="cópia local ainda vinculada à implantação ativa")
     for comando in ("reservar", "verificar"):
         parser = sub.add_parser(comando)
@@ -455,14 +563,16 @@ def main():
     sub.add_parser("provar")
     args = cli.parse_args()
     if args.acao == "capturar":
-        capturar(args.origem, args.destino, args.artefato, args.pasta, cache=args.zip.read_bytes() if args.zip else None)
+        capturar(args.origem, args.destino, args.artefato, args.pasta, anterior=args.anterior,
+                 cache=args.zip.read_bytes() if args.zip else None)
     elif args.acao == "reconciliar":
         exigir(re.fullmatch(SHA, args.revisao), "REVISAO")
         rid, _ = repo(args.destino, True)
         p, _, _ = carregar(args.destino, args.revisao, args.aprovacao)
-        exigir(rid == p["destino_id"] and gh(args.destino, "/git/ref/heads/"+RAMO)["object"]["sha"]
+        exigir(rid == p["destino_id"] and gh(args.destino, "/git/ref/heads/"+ramo(p))["object"]["sha"]
                == args.revisao, "RESERVA_DIVERGENTE")
         exigir(origem(p["origem"], p["artefato"]).items() <= p.items(), "ORIGEM_ALTERADA")
+        conferir_pontas(p)
         prova(p["url"], p["arquivos"], ["", "index.html"], "RECONCILIACAO")
         print("Reserva remota verificada", args.revisao)
     elif args.acao == "reservar":
@@ -473,12 +583,15 @@ def main():
         rid, pages = repo(p["destino"], True)
         exigir(rid == p["destino_id"] and pages["html_url"] == p["previa"] and not pages["cname"], "DESTINO")
         confirmar(p, args.rota)
+        conferir_sucessora(p, args.aprovacao)
         if args.contingencia:
             contingencia(p, args.contingencia, args.rota)
         else:
             print("Prévia verificada. Corte bloqueado sem prova de contingência.")
     elif args.acao == "provar":
-        confirmar(controle()[0], tentativas=24)
+        p = controle()[0]
+        confirmar(p, tentativas=24)
+        conferir_sucessora(p, os.environ["APROVACAO"], atual=os.environ["GITHUB_RUN_ID"])
     else:
         preparar("artifact.tar" if args.acao == "preparar" else None)
 

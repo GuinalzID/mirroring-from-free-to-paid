@@ -119,7 +119,7 @@ class Transicao(unittest.TestCase):
             t.reservar(self.dir, sha)
             self.assertRaises(ValueError, t.reservar, self.dir, sha)
             envio.assert_called_once()
-            ver.assert_called_once_with(DST, REV, REV, sha)
+            ver.assert_called_once_with(DST, REV, REV, sha, t.RAMO)
 
     def test_recusa_origem_artefato_e_inventario(self):
         for obj, key, val in [(self.art, "name", "privado"), (self.art, "digest", "sha256:"+"a"*64),
@@ -241,6 +241,18 @@ class Transicao(unittest.TestCase):
         self.assertEqual(git("rev-parse",rev+"^{tree}").strip(),tree.encode())
         self.assertEqual(git("show",rev+":"+t.PLANO), plano)
         self.assertEqual(git("show",rev+":"+t.ZIP), self.zip)
+        proximo = json.loads(plano)
+        novo = pacote(FILES | {"index.html": b"novo"})
+        proximo.update(versao=2, anterior=dict(revisao=rev, aprovacao=aprovado, implantacao=11, controle=REV),
+                       arquivos=t.inventario(t.tar_validado(novo)[0]), artefato=10, implantacao=4,
+                       execucao=12, sha="b"*40, bytes=len(novo), digest=t.hash256(novo))
+        pl = t.serializar(proximo)
+        args = (local.as_uri(), pl, novo, t.hash256(pl), lambda: None)
+        seguinte, _ = t.enviar_git(*args)
+        self.assertRaisesRegex(ValueError, "RESERVA_OCUPADA", t.enviar_git, *args)
+        self.assertEqual(git("rev-list","--parents","-1", t.SUCESSORA).strip(), seguinte.encode())
+        self.assertEqual(t.ler_git(local.as_uri(), seguinte, t.SUCESSORA), (pl, novo))
+        self.assertEqual(t.ler_git(local.as_uri(), rev), (plano, self.zip))
 
     @patch.dict(t.os.environ, GIT_CONFIG_COUNT="0")
     def test_corrida_entre_leitura_e_envio(self):
@@ -296,3 +308,136 @@ class Transicao(unittest.TestCase):
         self.assertEqual(itens, fs)
         self.assertEqual(tar, zipfile.ZipFile(io.BytesIO(zipado)).read("artifact.tar"))
         self.assertEqual(tar[257:265], b"ustar  "+bytes(1))
+
+    def primeira_previa(self):
+        anterior = json.loads(self.capturar()[0])
+        fs = FILES | {"index.html": b"primeira"}
+        z = pacote(fs)
+        anterior.update(implantacao=2, execucao=6, artefato=8, sha="b"*40, bytes=len(z),
+                        digest=t.hash256(z), arquivos=t.inventario(fs))
+        plano = t.serializar(anterior)
+        self.rev, self.nova = "a"*40, "e"*40
+        self.vinculo = (self.rev, t.hash256(plano), 11)
+        self.pasta = self.dir.parent/"nova"
+        self.reservas = {(self.rev, t.RAMO): (plano, z)}
+        self.site.update({URL: fs["index.html"], URL+"index.html": fs["index.html"]})
+        self.refs.append(dict(name=t.RAMO, commit=dict(sha=self.rev)))
+        self.ds.append(dict(id=11, ref="main", sha="b"*40, environment="github-pages"))
+        self.st = dict(state="success", environment_url=URL,
+                       log_url=f"https://github.com/{DST}/actions/runs/88/job/32")
+        self.fluxo = dict(id=88, event="workflow_dispatch", head_branch="main", head_sha="b"*40,
+                          display_title="transicao-"+self.rev, repository=dict(id=2), head_repository=dict(id=2),
+                          path=".github/workflows/"+t.FLUXO, status="completed", conclusion="success")
+
+        def remoto(r, path, **kw):
+            if r == DST:
+                if path.startswith("/deployments/"):
+                    return [self.st]
+                if path in ("/actions/runs/88", "/actions/runs/89"):
+                    return self.fluxo
+                if path.startswith("/git/ref/heads/"):
+                    ref = next(x for x in self.refs if x["name"] == path.split("/")[-1])
+                    return dict(object=ref["commit"])
+                for (rev, branch), (pl, dados) in self.reservas.items():
+                    if path == "/git/commits/"+rev:
+                        msg = "Pages bootstrap " + ("next " if branch == t.SUCESSORA else "")
+                        return dict(sha=rev, parents=[], message=msg+t.hash256(pl), tree=dict(sha=rev))
+                    if path == "/git/trees/"+rev:
+                        return dict(truncated=False, tree=[dict(path=n, type="blob", mode="100644", size=len(b))
+                                                         for n, b in ((t.ZIP, dados), (t.PLANO, pl))])
+            return self.api(r, path, **kw)
+
+        def ler(url, rev, branch):
+            return self.reservas[rev, branch]
+
+        for name, func in (("gh", remoto), ("ler_git", ler)):
+            mock = patch.object(t, name, side_effect=func)
+            mock.start()
+            self.addCleanup(mock.stop)
+
+    def renovar(self, vinculo=None):
+        t.capturar(SRC, DST, 9, self.pasta, anterior=vinculo or self.vinculo)
+        pl = (self.pasta/t.PLANO).read_bytes()
+        return json.loads(pl), t.hash256(pl)
+
+    def test_sucessora_exige_previa_oficial_ativa(self):
+        self.primeira_previa()
+        self.assertRaisesRegex(ValueError, "RAMO_OCUPADO", self.capturar)
+        for alvo, chave, valor in [
+                (self.fluxo, "head_repository", dict(id=1)), (self.fluxo, "id", 89),
+                (self.fluxo, "head_sha", REV), (self.fluxo, "head_branch", "outro"),
+                (self.fluxo, "path", "invasor.yml"), (self.fluxo, "display_title", "transicao-"+REV),
+                (self.fluxo, "event", "push"), (self.fluxo, "conclusion", "failure"),
+                (self.st, "environment_url", "https://outro.example/"), (self.st, "state", "inactive"),
+                (self.st, "log_url", "https://github.com/outro/par/actions/runs/88/job/32"),
+                (self.ds[0], "id", 12), (self.ds[0], "ref", "outro"), (self.site, URL, b"alterado"),
+                (self.site, URL+"index.html", b"alterado"), (self.refs[-1]["commit"], "sha", REV)]:
+            with self.subTest(chave=chave, valor=valor), patch.dict(alvo, {chave:valor}):
+                self.assertRaises(ValueError, self.renovar)
+                self.assertFalse(self.pasta.exists())
+        self.assertRaises(ValueError, self.renovar, (self.rev, "0"*64, 11))
+        self.assertRaises(ValueError, self.renovar, (self.rev, self.vinculo[1], 0))
+        self.ds.insert(0, self.ds[0] | {"id":12})
+        self.assertRaisesRegex(ValueError, "OCUPADO", self.renovar)
+
+    def test_sucessora_bloqueia_repeticao_e_alteracao(self):
+        self.primeira_previa()
+        p, aprovado = self.renovar()
+        self.assertEqual(p["versao"], 2)
+        self.assertEqual(p["anterior"], dict(revisao=self.rev, aprovacao=self.vinculo[1],
+                                             implantacao=11, controle=REV))
+        pl, z = self.reservas[self.rev, t.RAMO]
+        antigo = json.loads(pl)
+        for k in ("sha", "implantacao", "digest", "artefato", "arquivos"):
+            with self.subTest(k=k), patch.dict(p, {k:antigo[k]}):
+                self.assertRaisesRegex(ValueError, "SUCESSAO_INVALIDA", t.destino, DST, novo=p)
+        for alterado in (p | {"versao":1}, p | {"anterior":{}}, p | {"anterior":None},
+                         p | {"anterior":p["anterior"] | {"implantacao":True}}):
+            dados = t.serializar(alterado)
+            self.assertRaises(ValueError, t.validar, dados, self.zip, t.hash256(dados))
+        with patch.object(t, "enviar_git") as enviar:
+            with patch.dict(self.refs[0]["commit"], sha="c"*40):
+                self.assertRaisesRegex(ValueError, "ANTERIOR_DIVERGENTE", t.reservar, self.pasta, aprovado)
+            self.reservas[self.rev, t.RAMO] = (pl, z+b"x")
+            self.assertRaises(ValueError, t.reservar, self.pasta, aprovado)
+            enviar.assert_not_called()
+
+    def test_sucessora_preserva_e_prova_a_implantacao_exata(self):
+        self.primeira_previa()
+        p, aprovado = self.renovar()
+        primeira = self.reservas.copy()
+        def enviar(url, pl, z, ap, conferir):
+            conferir()
+            self.refs.append(dict(name=t.SUCESSORA, commit=dict(sha=self.nova)))
+            self.reservas[self.nova, t.SUCESSORA] = (pl, z)
+            return self.nova, self.nova
+        with patch.object(t, "enviar_git", side_effect=enviar) as envio:
+            t.reservar(self.pasta, aprovado)
+            self.assertRaisesRegex(ValueError, "RAMO_OCUPADO", t.reservar, self.pasta, aprovado)
+            self.assertRaisesRegex(ValueError, "RAMO_OCUPADO", self.renovar)
+            envio.assert_called_once()
+        self.assertTrue(primeira.items() <= self.reservas.items())
+        env = dict(GITHUB_REPOSITORY=DST, GITHUB_REPOSITORY_ID="2", GITHUB_EVENT_NAME="workflow_dispatch",
+                   GITHUB_REF="refs/heads/main", GITHUB_SHA=REV, APROVACAO=aprovado, REVISAO=self.nova,
+                   GITHUB_RUN_ID="89", GITHUB_WORKFLOW_REF=DST+"/.github/workflows/"+t.FLUXO+"@refs/heads/main")
+        with patch.dict(t.os.environ, env):
+            tar = self.pasta/"artifact.tar"
+            t.preparar(tar)
+            self.assertEqual(tar.read_bytes(), t.tar_validado(self.zip)[1])
+            with patch.dict(self.site, {URL:b"outro"}):
+                self.assertRaisesRegex(ValueError, "HTTPS_DIVERGENTE", t.preparar)
+            self.site.update({URL:FILES["index.html"], URL+"index.html":FILES["index.html"]})
+            t.confirmar(p)
+            self.assertRaises(ValueError, t.conferir_sucessora, p, aprovado)
+            self.ds.insert(0, dict(id=12, ref="main", sha=REV, environment="github-pages"))
+            self.fluxo.update(id=89, display_title="transicao-"+self.nova, head_sha=REV,
+                              status="in_progress", conclusion=None)
+            self.st.update(log_url=f"https://github.com/{DST}/actions/runs/89/job/33")
+            t.conferir_sucessora(p, aprovado, atual="89")
+            self.assertRaises(ValueError, t.conferir_sucessora, p, aprovado, atual="88")
+            self.assertRaises(ValueError, t.conferir_sucessora, p, aprovado)
+            self.fluxo.update(status="completed", conclusion="success")
+            t.conferir_sucessora(p, aprovado)
+            self.assertRaises(ValueError, t.preparar)
+            with patch.dict(self.refs[1]["commit"], sha=REV):
+                self.assertRaisesRegex(ValueError, "PONTA", t.conferir_sucessora, p, aprovado)
