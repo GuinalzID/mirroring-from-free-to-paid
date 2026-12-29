@@ -790,19 +790,17 @@
     {
       "artifacts": [
         "README.md",
-        "atualizar.py",
-        "docs/09-atualizacao.md",
         "instalar.py",
+        "test_ciclo.py",
         "test_negociacao.py",
-        "test_supervisor_projeto.py",
         "workflows/mirror.py"
       ],
       "commit": "",
       "ft": "FT-064",
-      "id": "9325ed8f91eba098cfb0cf5c",
+      "id": "be6806f02e9315f73775d962",
       "line": 155,
       "rcf": "RCF.md",
-      "sentenceSha256": "859c677015a9142921b627f4a3a3680585a66da1910fe258e16f4db06fe4e680",
+      "sentenceSha256": "3604458d45431d3dbd5d67fca63723cdc4568ff16b1a6f4186abc23ba8977053",
       "state": "pending",
       "syncCommit": ""
     }

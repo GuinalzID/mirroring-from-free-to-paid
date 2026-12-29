@@ -1,4 +1,4 @@
-FT-064|tipo=implementacao_codigo|criado_em=2026-12-29T19:10:31.410610-03:00|status=em andamento|nome=Prova HTTPS da atualização|objetivo=Identificar leituras públicas e retomar atualização com prova integral|depende=FT-063|detalhe=.ia.rules/state/fronts/FT-064.ia|origem=REQ-029
-1/1 Identificar leituras públicas e retomar atualização com prova integral | em andamento
+FT-064|tipo=implementacao_codigo|criado_em=2026-12-29T19:10:31.410610-03:00|status=em andamento|nome=Prova HTTPS da atualização|objetivo=Identificar leituras públicas e testar a atualização sem modificar o supervisor|depende=FT-063|detalhe=.ia.rules/state/fronts/FT-064.ia|origem=REQ-029
+1/1 Identificar leituras públicas e testar a atualização sem modificar o supervisor | em andamento
 REQ-029 | .ia.rules/state/requests/REQ-029/registro.txt | RCF.md
 Conferir versões, provas positivas e negativas, promoção e recuperação sem alterar consumidores ou controles externos.

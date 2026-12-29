@@ -150,6 +150,6 @@ Identificar a documentação do projeto sem atribuir a marca aos produtos espelh
 
 Conforme a [REQ-028](.ia.rules/state/requests/REQ-028/registro.txt), a homologação da biblioteca DEVE descartar o volume sintético do Actions após o ensaio, sem manter versão anterior. Isolar a permissão de exclusão do código ensaiado, conferir repositório, execução, tentativa, revisão, nome e identificador do volume e limitar a retenção de contingência a um dia. Preservar os anexos de release, o histórico Git e os artefatos dos consumidores. [1e83b0d]
 
-## Identificação e confirmação durante a atualização
+## Identificação das provas públicas
 
-Conforme a [REQ-029](.ia.rules/state/requests/REQ-029/registro.txt), o motor DEVE identificar as leituras públicas HTTPS com o mesmo agente estável da API, sem credenciais, redirecionamento ou alternativa após recusa. Em atualização com entrega de publicação de projeto assíncrono, o supervisor DEVE retomar sem espera ativa, exigir execução e tentativa inequívocas, aplicar a mesma prova da REQ-024 e recusar origem divergente ou controle superado. Preservar as bases, os inventários e os modos de aprovação da REQ-016. [PENDENTE-CODIGO]
+Conforme a [REQ-029](.ia.rules/state/requests/REQ-029/registro.txt), o motor DEVE identificar as leituras de prova HTTPS pelo mesmo agente estável da API, sem credenciais, redirecionamento, simulação de navegador ou troca de identidade após recusa. Preservar a validação integral das respostas, as políticas de publicação e a comprovação síncrona de manutenção pelo supervisor. [PENDENTE-CODIGO]
