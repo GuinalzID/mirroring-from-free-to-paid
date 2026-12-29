@@ -1,0 +1,4 @@
+FT-057|tipo=implementacao_codigo|criado_em=2026-12-29T17:58:23.779629-03:00|status=em andamento|nome=Retomada por agenda|objetivo=Confirmar apenas a pendência autorizada por disparo independente|depende=FT-056|detalhe=.ia.rules/state/fronts/FT-057.ia|origem=REQ-027
+1/1 Confirmar apenas a pendência autorizada por disparo independente | em andamento
+REQ-027 | .ia.rules/state/requests/REQ-027/registro.txt | RCF.md
+Usar o diário e o motor atuais. Provar fila, conclusão, erro, disputa, inatividade e legado. Documentar agenda independente, custo e limites. Conferir tamanho sem limpeza.

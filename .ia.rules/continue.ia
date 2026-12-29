@@ -1,3 +1,7 @@
 # GuinalzID · mirroring-from-free-to-paid | https://github.com/GuinalzID/mirroring-from-free-to-paid | RCF.md | MPL-2.0
 FT-046|tipo=implementacao_codigo|criado_em=2026-12-29T11:06:59.773299-03:00|status=em andamento|nome=Eficiência do espelhamento|objetivo=Reduzir transferências, escritas e esperas e validar a retomada e o custo|depende=FT-045|detalhe=.ia.rules/state/fronts/FT-046.ia|origem=REQ-022
 1/1 Reduzir transferências, escritas e esperas e validar a retomada e o custo | em andamento
+FT-056|tipo=implementacao_normativa|criado_em=2026-12-29T17:58:23.779629-03:00|status=em andamento|nome=Confirmação autônoma|objetivo=Vincular a autorização de retomada à entrega|depende=FT-053|detalhe=.ia.rules/state/fronts/FT-056.ia|origem=REQ-027
+1/1 Vincular a autorização de retomada à entrega | em andamento
+FT-057|tipo=implementacao_codigo|criado_em=2026-12-29T17:58:23.779629-03:00|status=em andamento|nome=Retomada por agenda|objetivo=Confirmar apenas a pendência autorizada por disparo independente|depende=FT-056|detalhe=.ia.rules/state/fronts/FT-057.ia|origem=REQ-027
+1/1 Confirmar apenas a pendência autorizada por disparo independente | em andamento

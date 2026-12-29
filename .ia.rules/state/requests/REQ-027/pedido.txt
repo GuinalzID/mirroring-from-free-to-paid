@@ -1,0 +1,2 @@
+Verifique se é possível automatizar a confirmação assíncrona sem depender de intervenção manual, credencial reversa ou espera ativa, mesmo quando não houver uma próxima publicação. Implemente o que for pertinente à biblioteca.
+Você havia comentado sobre existir 6GB, mas nenhum dos projetos deveria ter este tamanho.

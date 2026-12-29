@@ -1,0 +1,3 @@
+REQ-027 | 2026-12-29T17:58:23.779629-03:00 | Codex · pedido direto | FT-056 e FT-057 | RCF.md
+pedido.txt SHA256 9e7f0605f47f5c479394b6094487fbf60db296d9ad2bd36bc4ae023c82f84e83
+Base local 0c1207c na raiz consolidada após FT-055, inclui 1d513dd. Sem acervo de recusas. RCF.md com 30575 bytes. Acrescentar ao contrato do operador a autorização de retomada por agenda. Preservar o controle, todas as provas e o consentimento dos registros anteriores. Distinguir ocupação agregada dos artefatos e tamanho da revisão. Sem configurar consumidores, agendadores, credenciais ou serviços. Preservar commits locais não publicados.
