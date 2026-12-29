@@ -1,0 +1,2 @@
+De forma consolidada, verifique a viabilidade e aplicabilidade, planneje, e implemente até a issue 13.
+Utilize localworker

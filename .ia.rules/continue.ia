@@ -11,3 +11,11 @@ FT-025|tipo=implementacao_normativa|criado_em=2026-12-29T00:25:10.944609-03:00|s
 1/1 Definir substituição de componentes oficiais com proteção de personalizações | em andamento
 FT-026|tipo=implementacao_codigo|criado_em=2026-12-29T00:25:10.944609-03:00|status=em andamento|nome=Atualização recuperável|objetivo=Implementar e testar substituição de componentes oficiais com proteção de personalizações|depende=FT-025|detalhe=.ia.rules/state/fronts/FT-026.ia|origem=REQ-015
 1/1 Implementar e testar substituição de componentes oficiais com proteção de personalizações | em andamento
+FT-027|tipo=implementacao_normativa|criado_em=2026-12-29T00:37:42.881390-03:00|status=em andamento|nome=Representação HTTPS|objetivo=Definir negociação, integridade e diagnóstico de etapa|depende=FT-026|detalhe=.ia.rules/state/fronts/FT-027.ia|origem=REQ-016
+1/1 Definir negociação, integridade e diagnóstico de etapa | em andamento
+FT-028|tipo=implementacao_codigo|criado_em=2026-12-29T00:37:42.881390-03:00|status=em andamento|nome=Representação HTTPS|objetivo=Implementar e testar negociação, integridade e diagnóstico de etapa|depende=FT-027|detalhe=.ia.rules/state/fronts/FT-028.ia|origem=REQ-016
+1/1 Implementar e testar negociação, integridade e diagnóstico de etapa | em andamento
+FT-029|tipo=implementacao_normativa|criado_em=2026-12-29T00:37:42.881390-03:00|status=em andamento|nome=Atualização contínua|objetivo=Definir reconciliação de releases, preservação e recuperação do par|depende=FT-028|detalhe=.ia.rules/state/fronts/FT-029.ia|origem=REQ-016
+1/1 Definir reconciliação de releases, preservação e recuperação do par | em andamento
+FT-030|tipo=implementacao_codigo|criado_em=2026-12-29T00:37:42.881390-03:00|status=em andamento|nome=Atualização contínua|objetivo=Implementar e testar reconciliação de releases, preservação e recuperação do par|depende=FT-029|detalhe=.ia.rules/state/fronts/FT-030.ia|origem=REQ-016
+1/1 Implementar e testar reconciliação de releases, preservação e recuperação do par | em andamento

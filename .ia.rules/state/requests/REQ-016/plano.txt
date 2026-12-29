@@ -1,0 +1,3 @@
+#1 a #6, #8 e #11 encerradas. Preservar os contratos vigentes por regressão. #7, #9 e #10 validadas nas FT-021 a FT-026.
+#12 aplicável ao transporte HTTP nos dois motores. Negociar uma representação estável, testar CDN condicional e manter a comparação binária sem alterar sites.
+#13 viável com supervisor optativo externo ao par e permissões independentes. Reutilizar o catálogo e a seleção do instalador. Verificar a cadeia release/tag/commit/ZIP, simular o inventário das duas pontas, executar hooks declarados, promover por avanço ou PR e registrar recibos duráveis. Falhar fechado em esquema desconhecido, sem privilegiar hooks ou alterar proteção. Validar em perfis separados no par privado exclusivo, sem operar consumidores reais.

@@ -1,0 +1,3 @@
+FT-028|tipo=implementacao_codigo|criado_em=2026-12-29T00:37:42.881390-03:00|status=em andamento|nome=Representação HTTPS|objetivo=Implementar e testar negociação, integridade e diagnóstico de etapa|depende=FT-027|detalhe=.ia.rules/state/fronts/FT-028.ia|origem=REQ-016
+1/1 Implementar e testar negociação, integridade e diagnóstico de etapa | em andamento
+REQ-016 | issue #12 | aceite em .ia.rules/state/requests/REQ-016/issue-12.json

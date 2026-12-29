@@ -1,0 +1,3 @@
+FT-027|tipo=implementacao_normativa|criado_em=2026-12-29T00:37:42.881390-03:00|status=em andamento|nome=Representação HTTPS|objetivo=Definir negociação, integridade e diagnóstico de etapa|depende=FT-026|detalhe=.ia.rules/state/fronts/FT-027.ia|origem=REQ-016
+1/1 Definir negociação, integridade e diagnóstico de etapa | em andamento
+REQ-016 | issue #12 | aceite em .ia.rules/state/requests/REQ-016/issue-12.json
