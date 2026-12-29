@@ -1,3 +1,7 @@
 # GuinalzID · mirroring-from-free-to-paid | https://github.com/GuinalzID/mirroring-from-free-to-paid | RCF.md | MPL-2.0
 FT-046|tipo=implementacao_codigo|criado_em=2026-12-29T11:06:59.773299-03:00|status=em andamento|nome=Eficiência do espelhamento|objetivo=Reduzir transferências, escritas e esperas e validar a retomada e o custo|depende=FT-045|detalhe=.ia.rules/state/fronts/FT-046.ia|origem=REQ-022
 1/1 Reduzir transferências, escritas e esperas e validar a retomada e o custo | em andamento
+FT-063|tipo=implementacao_normativa|criado_em=2026-12-29T19:10:31.410610-03:00|status=em andamento|nome=Identificação e confirmação|objetivo=Exigir identificação real e prova vigente na atualização assíncrona|depende=FT-062|detalhe=.ia.rules/state/fronts/FT-063.ia|origem=REQ-029
+1/1 Exigir identificação real e prova vigente na atualização assíncrona | em andamento
+FT-064|tipo=implementacao_codigo|criado_em=2026-12-29T19:10:31.410610-03:00|status=em andamento|nome=Prova HTTPS da atualização|objetivo=Identificar leituras públicas e retomar atualização com prova integral|depende=FT-063|detalhe=.ia.rules/state/fronts/FT-064.ia|origem=REQ-029
+1/1 Identificar leituras públicas e retomar atualização com prova integral | em andamento

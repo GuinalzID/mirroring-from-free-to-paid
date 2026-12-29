@@ -1,0 +1,1 @@
+Identificar de forma verdadeira e estável o cliente da biblioteca nas provas públicas HTTPS, sem simular navegadores ou relaxar a validação. Verificar compatibilidade dos dois perfis de site e a atualização coordenada quando a origem avançou e o projeto usa aguardar=false. Não alterar consumidores, proxy, ZIPs e tags existentes.
