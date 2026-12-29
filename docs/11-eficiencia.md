@@ -1,0 +1,95 @@
+# 11 · Transporte, permissões e custo por modalidade
+
+O objetivo é evitar trabalho antes de contratar mais capacidade. O [motor](../workflows/mirror.py) conserva duas fronteiras. A origem decide o conteúdo e o destino decide a entrega. Uma comparação só é segura depois de confirmar o par, a revisão gerenciada, o inventário completo e os caminhos removidos.
+
+## Escolha da rota
+
+| Necessidade | Operação escolhida | Por que manter essa operação |
+| --- | --- | --- |
+| Histórico já compartilhado | [Atualização de referência](https://docs.github.com/en/rest/git/refs#update-a-reference) com `force: false` no fork privado | Um avanço sobre objetos já acessíveis não precisa copiar arquivos. [Sync Fork](https://docs.github.com/en/rest/branches/branches#sync-a-fork-branch-with-the-upstream-repository) não recebe o SHA exato aprovado para a origem. Não criaremos rede ou merge por conveniência. |
+| Instantâneo de projeto com histórico independente | `perfil: projeto` e manifesto de todos os arquivos aprovados | Enviar a referência de origem também compartilharia ancestrais, arquivos apagados e potencialmente controles executáveis. O instantâneo admite arquivos regulares dentro dos limites do perfil. Não é uma cópia de todas as refs nem preserva modos executáveis. |
+| Seleção de diretórios ou arquivos | Manifesto por caminho com SHA-256, entrada local ou ZIP do mesmo run | A lista positiva permite excluir segredos e revisar exclusões. Exportar o diretório inteiro sem inventário mudaria essa autorização. |
+| Distribuição sem site | `artefatos` ou `publicar: false` | Encerra após conferir a réplica. Nenhum despacho ou job de implantação. |
+| Build na origem | Artefato imutável do job sem credenciais de escrita | O motor confere proveniência e digest e lê o ZIP em memória. Não extrai nem recompila. O ZIP ainda precisa ser baixado para verificar a seleção. |
+| Build no destino | Projeto e hook próprio na principal confiável | Apenas fontes aprovadas viajam. O consumidor escolhe compilador, cache, testes e saída. Sem framework obrigatório. O build é evitado quando a execução correspondente já existe na janela de pesquisa. |
+| Site pronto | Upload e deploy oficiais do Pages | A preparação separa controles do conteúdo público. Jobs separados limitam escrita e OIDC à implantação. A conferência HTTPS detecta cache antigo mesmo quando o deploy terminou. |
+
+### Histórico compartilhado
+
+A [política de forks do GitHub](https://docs.github.com/en/pull-requests/reference/forks) condiciona criação e acesso à rede. A organização Free não pode **receber** um fork privado. A política do proprietário pode impedir o fork mesmo em Team. Ter um colaborador comum não concede permissão para compartilhar histórico.
+
+Somente para uma rede **já compartilhada e autorizada**, use um arquivo local revisado com os IDs reais. Não substitua o controle de um par independente. A referência de destino já deve existir e ser dedicada, sem publicação ou automações acionadas por push. Revise o histórico inteiro, inclusive remoções e dados antigos, e mantenha backup. Execute o motor confiável do pacote fora de Actions.
+
+```json
+{
+  "origem": "Equipe/Projeto",
+  "origem_id": 101,
+  "destino": "Outra/Projeto",
+  "destino_id": 202,
+  "perfil": "projeto",
+  "publicar": false,
+  "branch_destino": "copia-revisada",
+  "remocoes": []
+}
+```
+
+```sh
+python -I -B workflows/mirror.py --fork-privado par.json --de "$SHA_ATUAL" --aprovar-historico-ate "$SHA_REVISADO"
+```
+
+O operador fornece dois SHAs completos. A origem deve ser a raiz privada direta do fork. A candidata precisa estar visível no destino. A operação não cria refs, não usa a principal do fork, não integra PR nem habilita Pages. Recusa Pages ativo, workflows nas árvores, modos incompatíveis, inventário truncado, exclusões ausentes de `remocoes` e ponta inesperada. O servidor exige avanço sem força. Após uma resposta incerta, confira a referência antes de repetir. O comando não desfaz histórico compartilhado nem o torna independente. Testado com respostas simuladas. Não converter um par isolado para experimentar esta rota.
+
+## Acesso mínimo
+
+- **Operador com acesso comum**. O comando de fork usa a sessão local de `gh api` em github.com, sem copiar o token. Leitura de Contents na origem e escrita no destino. A plataforma decide a autorização efetiva em cada consulta e no avanço, inclusive regras de branch e política da organização.
+- **Acesso parcial ou separado**. Para o comando local, defina apenas `ORIGIN_TOKEN` ou `MIRROR_TOKEN` para a ponta que requer outra autorização, ou ambos para identidades distintas. Nunca registre credenciais no JSON ou nos logs. Se o acesso necessário não existir, pare. Não há elevação automática.
+- **Actions do par independente**. O [GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token) está limitado ao repositório do workflow. Use o token nativo na origem e nos jobs do destino. Só o emissor exige acesso complementar ao outro privado, por token granular ou de instalação autorizado. Contents escrita para a réplica, Actions escrita apenas para despacho, Pages leitura se houver Pages. A permissão de um colaborador verificada na convenção de nomes não substitui esse acesso. Prefira destino explícito para dispensar a consulta de convenção.
+- **Isolamento**. O bloqueio de forks no transporte seletivo, na transição e no supervisor é regra do produto. A visibilidade e o ciclo de vida da rede não são independentes. Apenas o comando acima aceita compartilhamento explícito. Não aprove uma atualização com poderes sobre uma rede inteira.
+
+## O que ainda consome recursos
+
+1. **Entrada e autenticação**. O checkout raso usa seleção esparsa do motor e JSON, mais `entrada/` quando não há ZIP. A governança opcional requer o checkout de trabalho. O destino lê só o motor da principal e materializa o site uma vez. Preserve o isolamento do job que recebe o secret. Não rode código do build ali.
+2. **Igualdade**. IDs Git são calculados sobre os bytes validados. Caminho e objeto iguais em todo o inventário dispensam escrita e transporte Git ao destino. A conferência final de identidade e pontas evita confirmar uma revisão superada. A verificação de origem continua usando o manifesto SHA-256.
+3. **Diferenças**. A [Git Trees API](https://docs.github.com/en/rest/git/trees#create-a-tree) aceita `base_tree`, conteúdo textual ou SHA e remoção explícita com SHA nulo. Reutilize blobs presentes na árvore, mesmo depois de uma renomeação. Só envie cada conteúdo novo uma vez. Textos UTF-8 de uso único cabem numa janela agregada de 600.000 bytes JSON. Os demais usam blobs. Ao trocar arquivo por diretório ou vice-versa, liste a árvore final com os IDs já conhecidos para evitar comandos sobrepostos. Confira a árvore retornada antes do commit.
+4. **Lote**. Em `volume` e `projeto-amplo`, mais de oito objetos fora da janela ou mais de 1 MB desses dados selecionam Git. São heurísticas locais para conter chamadas e expansão base64, não limites da plataforma ou garantia de preço mínimo. O [fetch filtrado](https://git-scm.com/docs/git-fetch) pede só uma revisão sem blobs. Git pode buscar objetos necessários ou ignorar o filtro em servidor incompatível. O índice temporário parte da árvore existente, incorpora as mudanças e envia por push sem força. Sem checkout ou histórico da origem. A recuperação de escrita incerta só troca de transporte se o pai ainda coincidir.
+5. **Publicação e retomada**. O despacho consulta as últimas 100 execuções do workflow e reutiliza a da revisão. Após falha, cancelamento ou timeout confirmado, corrija a causa e use **Re-run jobs** na origem vigente. A tentativa superior a 1 permite um novo despacho da mesma réplica. Na perda da resposta, o motor procura a execução nova sem repetir o POST. Fora da janela de pesquisa, confira o histórico manualmente. Não há deduplicação ilimitada.
+6. **Espera**. O padrão mantém a prova síncrona exigida pelas integrações antigas. Após conclusão, não consulta novamente o run enquanto aguarda HTTPS. Com `aguardar: false`, somente o destino aguarda o deploy e verifica o site. O emissor entrega `execucao`, com `verificado` e `hook_concluido` falsos. Use a conclusão no destino para prosseguir. Isso evita uma credencial de retorno entre organizações. Pode haver breve sobreposição no despacho. O supervisor com prova de entrega ainda espera o recibo.
+7. **Manutenção e recuperação**. O [supervisor](10-agente-actions.md) é manual por padrão e confere a release pública antes de baixar um ZIP. O diário privado sustenta retomada após queda do runner. A [reserva de migração](08-transicao.md) preserva o TAR original para recuperação. Não repetir captura ou transpilação a cada consulta. A biblioteca não executa um agendador por cliente.
+
+## Medição reproduzível
+
+Ensaio de 29/12/2026 em dois repositórios privados exclusivos, origem Free e destino Team com colaborador comum. Execução local via GitHub CLI, duas branches inéditas, sem modificar as principais. Base v0.0.13 e candidato da FT-046. O cenário contém três arquivos de 1.024 bytes, JSON e marcador vazio. Dados sintéticos injetados na entrada de `publicar()` com a referência verdadeira da origem. O ensaio não mede checkout, obtenção de artefato nem publicação de site.
+
+| Caso | Chamadas ao destino | Bytes enviados | Bytes recebidos | Duração total em segundos |
+| --- | ---: | ---: | ---: | ---: |
+| Inicial | 17 → 12 | 5585 → 4075 | 24225 → 23365 | 19,77 → 15,19 |
+| Igual | 15 → 8 | 5212 → 0 | 24564 → 20254 | 15,91 → 10,12 |
+| Unitária | 17 → 12 | 5585 → 1514 | 26360 → 25500 | 19,24 → 14,89 |
+| Inclusão | 18 → 12 | 7098 → 1518 | 27000 → 25968 | 21,45 → 14,70 |
+| Remoção | 17 → 12 | 5585 → 492 | 26594 → 25734 | 21,92 → 14,50 |
+| Renomeação | 17 → 12 | 5588 → 587 | 26366 → 25506 | 23,58 → 14,47 |
+| Massa | 17 → 12 | 5588 → 3685 | 26369 → 25509 | 20,51 → 14,76 |
+| Recusa | 5 → 5 | 0 → 0 | 11876 → 11876 | 5,81 → 5,98 |
+| **Total** | **123 → 85** | **40241 → 11871** | **193354 → 183712** | **148,19 → 104,61** |
+
+Cada coluna mostra antes → depois. No conjunto, o destino recebeu **70,5% menos bytes de corpo**. A origem usou 30 leituras, 0 bytes de corpo enviado e 106.680 recebidos em cada série. O tempo inclui os dois lados e inicialização dos processos locais de CLI. Os bytes são corpos JSON de requisição e saída da CLI, sem cabeçalhos, TLS ou compressão HTTP. Não extrapole uma execução para outra rede.
+
+| Recurso no ensaio | Origem Free | Destino Team |
+| --- | --- | --- |
+| Credencial e instalação | Uma sessão local do operador já autorizado, leitura do par | Mesma sessão, escrita em referências de laboratório. Sem novo secret, instalação ou rotação |
+| Jobs e minutos Actions do transporte local | 0 jobs e 0 minutos | 0 jobs e 0 minutos. Não houve despacho para Pages |
+| Armazenamento por série | Nenhuma gravação | Uma raiz e seis commits de réplica. Zero commits em igualdade e recusa. Sem artefato Actions. O tamanho físico de objetos compactados e eventuais órfãos não é inferido dos bytes JSON |
+| Faturamento | Nenhum runner contratado pelo comando | Sem medição de fatura, tarifa do plano ou custo de máquina local. Não há afirmação de custo total zero |
+
+Para estimar implantação, some os minutos faturáveis por job em cada proprietário e o armazenamento conforme retenção. Aplique a tarifa do runner e desconte a franquia ainda disponível da conta. Consulte os [exemplos e cotas no guia](../README.md#custos-e-limites) e a [cobrança oficial](https://docs.github.com/en/billing/concepts/product-billing/github-actions). Com espera síncrona, o tempo da fila do destino também pode ocupar a origem. O modo assíncrono reduz essa parcela, sem garantir economia de uma unidade inteira.
+
+### Repetir
+
+Use apenas laboratórios descartáveis privados sem automação de push ou Pages por branch. O [ensaio](../tools/ensaio_delta.py) cria e mantém duas branches com prefixo `ensaio21-`. Não use produção. Confira a tag v0.0.13, os planos, os colaboradores e as identidades antes de rodar.
+
+```sh
+python -B -m unittest test_delta test_preservacao test_promocao
+python -B -m tools.ensaio_delta --origem "$ORIGEM" --origem-id "$ID_ORIGEM" --destino "$DESTINO" --destino-id "$ID_DESTINO" --criar-branches-de-teste
+```
+
+A saída mostra versão, caso, chamadas e bytes enviados/recebidos na origem, depois no destino, duração e indicador de avanço. O preparo e as provas de falha e disputa ficam fora da tabela. Nas duas séries, interromper antes do PATCH manteve o pai, retomar avançou uma vez e o GitHub recusou o segundo avanço concorrente com HTTP 422. A ponta vencedora permaneceu intacta. A matriz de fechamento da [#21](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/21) ainda exige um par sem colaborador comum, execução hospedada com permissões mínimas e medição de consumo por proprietário. O teste local não substitui essas evidências.

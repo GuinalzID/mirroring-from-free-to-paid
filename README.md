@@ -26,7 +26,10 @@ flowchart TB
     A["Origem privada<br/>Push na principal"] --> B["Checkout ou ZIP<br/>da mesma revisão"]
     B --> C{"Identidades, hashes<br/>e remoções válidos?"}
     C -->|Não| X["Parar e revisar"]
-    C -->|Sim| D["Destino privado<br/>Réplica + destino.json"]
+    C -->|Sim| T{"Árvore idêntica?"}
+    T -->|Sim| K["Reutilizar revisão"]
+    T -->|Não| D["Enviar diferenças<br/>e avançar sem força"]
+    K --> E
     D --> E{"Publicar?"}
     E -->|Não| R["Só réplica"]
     E -->|Sim · pages| F["Validar site pronto<br/>Excluir controles"]
@@ -40,19 +43,21 @@ flowchart TB
     classDef fim fill:#dcfce7,stroke:#15803d,color:#052e16
     classDef erro fill:#ffe4e6,stroke:#be123c,color:#4c0519
     class A,B,C origemCor
-    class D,E,F,G privado
+    class T,K,D,E,F,G privado
     class R,H,I,J fim
     class X erro
 ```
 
-Quando a árvore já coincide, o motor reutiliza a revisão. Se houver divergência de identidade, remoção sem autorização ou edição externa da réplica, a operação é bloqueada. Uma falha **após** o avanço da réplica pode deixar o site na versão anterior. [Como recuperar](#proteção-e-recuperação).
+Quando os caminhos e os objetos coincidem, o motor não envia arquivos, não cria commits e não abre uma sessão Git com o destino. Ele ainda confere as pontas e, quando há publicação, procura a execução anterior. Com `aguardar: false`, o emissor termina após obter o identificador da execução. A conclusão deve ser conferida no destino.
+
+Se houver divergência de identidade, remoção sem autorização ou edição externa da réplica, a operação é bloqueada. Uma falha **após** o avanço da réplica pode deixar o site na versão anterior. [Como recuperar](#proteção-e-recuperação).
 
 ## Quem executa o quê
 
 | Responsável | Onde executa | Competência e resultado |
 | --- | --- | --- |
 | Mantenedores da biblioteca | [Repositório público](https://github.com/GuinalzID/mirroring-from-free-to-paid), `main` | Testam e distribuem motor, instalador e workflows. `dev` serve ao desenvolvimento e à preparação da release. A biblioteca não agenda tarefas por consumidor. |
-| Equipe da origem | Principal privada, normalmente `main` | Mantém fontes, JSON e manifesto. Produz o ZIP opcional em job separado. O emissor valida o push, escreve a réplica com acesso restrito ao destino e acompanha a entrega. |
+| Equipe da origem | Principal privada, normalmente `main` | Mantém fontes, JSON e manifesto. Produz o ZIP opcional em job separado. O emissor valida o push, escreve a réplica com acesso restrito ao destino e acompanha a entrega por padrão. |
 | Equipe do destino | Principal privada de controle | Mantém os workflows confiáveis, o hook de projeto e as permissões de publicação. Revalida a revisão recebida antes de entregá-la. |
 | Emissor executado na origem | Escreve em branch exclusiva **no destino** | Grava a seleção e o JSON por avanço de histórico. Não envia arquivos de volta. Não edite essa branch à mão. |
 | Operador do par | Um único anfitrião privado escolhido para o supervisor | Autoriza manutenção, protege o ambiente, revisa PRs e conserva o diário. É responsável por domínio, contingência e eventual reversão. |
@@ -67,7 +72,11 @@ Quando a árvore já coincide, o motor reutiliza a revisão. Se houver divergên
 
 **Exemplo de transpilação.** Em `projeto`, a entrada `projeto/src/app.ts` vira `src/app.ts` na réplica privada. O hook `guinalzid-mirroring-from-free-to-paid-publish-project.yml` compila essa revisão, testa o resultado e envia **só a pasta gerada** ao Pages. O próprio hook deve validar as URLs. Em `pages`, o motor já verifica o índice, o marcador de revisão e as exceções declaradas.
 
+**Histórico completo.** Os três perfis acima mantêm histórico independente. Para um fork privado já autorizado a compartilhar todo o histórico, há um [comando local separado](docs/11-eficiencia.md#histórico-compartilhado). Ele só avança uma referência dedicada e não publica sites.
+
 ## Custos e limites
+
+No [ensaio privado Free → Team](docs/11-eficiencia.md#medição-reproduzível), repetir cinco arquivos idênticos reduziu as chamadas ao destino de 15 para 8 e o corpo das requisições de 5.212 para 0 bytes. Foram chamadas locais à API. Isso não mede minutos ou preços de um workflow completo.
 
 Cada proprietário responde pelo consumo dos jobs em seus repositórios. O plano do destino não amplia a franquia da origem. Um envio pode ocupar minutos **nos dois lados ao mesmo tempo**. Na origem, conte o build opcional e o tempo do emissor aguardando o destino. No destino, some validação, compilação e implantação. Na manutenção, conte o job no anfitrião escolhido. [Cobrança do Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
 
@@ -190,15 +199,16 @@ Salve em `.github/guinalzid/mirroring-from-free-to-paid/destino.json`. Substitua
 | `branch_origem` | `main` por padrão. Deve coincidir com o evento e a principal efetiva. |
 | `branch_destino` | Branch exclusiva e diferente da principal. `main`, `master` e `dev` são reservadas. O perfil `projeto` também recusa `gh-pages`. |
 | `publicar` | Booleano. O padrão é `true` em Pages e `false` nos demais. `artefatos` exige `false`. |
-| `politica` | `padrao` por omissão. `volume` e `projeto-amplo` usam Git em lote. Veja os [limites por perfil](#limites-do-motor). |
-| `espera_segundos` | Somente `projeto`. Inteiro de 60 a 3.600, padrão 600. [Dimensione a espera e retome o hook](docs/05-projetos.md#espera-e-retomada). |
+| `politica` | `padrao` por omissão. `volume` e `projeto-amplo` também admitem lotes grandes por Git. Veja os [limites por perfil](#limites-do-motor). |
+| `aguardar` | Só com publicação habilitada. `true` por padrão mantém o recibo síncrono. `false` libera o emissor após o despacho. Atualize primeiro o destino. Nenhuma saída de sucesso da entrega será marcada na origem. |
+| `espera_segundos` | Somente `projeto` com espera ativa. Inteiro de 60 a 3.600, padrão 600. [Dimensione a espera e retome o hook](docs/05-projetos.md#espera-e-retomada). |
 | `politica_publica` | Só em `pages` com `volume`. Use `versao: 1` e `arquivos` por caminho com `tipo`, `bytes` e `sha256`. [Autorize arquivos de até 16 MB, `webmanifest`, `.vite/manifest.json`, downloads especiais e caminhos históricos](docs/05-projetos.md#preservar-urls-no-perfil-pages). |
 | `remocoes` | Lista de caminhos exatos relativos à raiz da réplica. Vazia por padrão. Sem curingas. Até 500 nomes ou 3.000 em `projeto-amplo`. Consulte [proteção e recuperação](#proteção-e-recuperação). |
 
 ### Limites do motor
 
 <!-- limites:inicio -->
-<!-- produto: bacc0c5e5821d224ad5898b7c0e38eeb7f79cd4a68e635716e2430976128c728 -->
+<!-- produto: 50945664671cd9744f0539444703a299e21d406ab8be1cf2795d323d4d84c7fd -->
 
 | Política | Perfis | Arquivos | Por arquivo | Total |
 | --- | --- | ---: | ---: | ---: |
@@ -208,7 +218,7 @@ Salve em `.github/guinalzid/mirroring-from-free-to-paid/destino.json`. Substitua
 
 <!-- limites:fim -->
 
-A política `padrao` usa a API, normalmente com um envio de blob por arquivo. As políticas maiores usam Git em lote e ainda consultam a API para validar o par. Os valores em MB são decimais. O teto por arquivo se aplica antes das exceções explícitas de `politica_publica`. As exceções não aumentam o total permitido. O manifesto aceita até 256.000 bytes ou 4.000.000 em `projeto-amplo`. O JSON do par permanece limitado a 256.000 bytes. O envio não contorna limites de Git, Actions ou Pages.
+O motor compara o inventário antes do transporte. A API recebe apenas as alterações, agrupa textos pequenos e reutiliza objetos em renomeações. Lotes maiores podem usar Git filtrado sem checkout do destino. Veja os [critérios de escolha](docs/11-eficiencia.md). Os valores em MB são decimais. O teto por arquivo se aplica antes das exceções explícitas de `politica_publica`. As exceções não aumentam o total permitido. O manifesto aceita até 256.000 bytes ou 4.000.000 em `projeto-amplo`. O JSON do par permanece limitado a 256.000 bytes. O envio não contorna limites de Git, Actions ou Pages.
 
 ### Representação verificada
 
@@ -254,7 +264,9 @@ manifesto = {"index.html": hashlib.sha256(pagina).hexdigest()}
 
 1. Revise e integre o motor, os workflows, o JSON e a entrada na principal da origem. Confira no Actions os identificadores da origem, árvore e réplica. No destino, verifique o conteúdo da branch de distribuição.
 2. Para ativar Pages, confirme as permissões, mude `publicar` para `true` e integre essa alteração. O destino recebe a revisão privada e remove a pasta de controle antes do upload.
-3. Aguarde `verificado=true`. O motor compara `mirror-version.txt` com o SHA da réplica e `index.html` com os bytes esperados por HTTPS. Em `projeto`, `hook_concluido=true` indica sucesso do workflow do consumidor. A verificação do produto cabe a ele.
+3. Com a espera padrão, aguarde `verificado=true`. O motor compara `mirror-version.txt` com o SHA da réplica e `index.html` com os bytes esperados por HTTPS. Em `projeto`, `hook_concluido=true` indica sucesso do workflow do consumidor. A verificação do produto cabe a ele.
+
+Para dispensar a espera, instale primeiro o motor e o workflow do destino atualizados. Depois configure `"aguardar": false` na origem sem `espera_segundos`. Use `execucao` para acompanhar o destino. Em Pages, ele verifica o site após a implantação. Em projeto, o hook deve emitir o próprio recibo. Não libere etapas dependentes com base no sucesso do despacho.
 
 Para usar a estrutura atual das fontes, [gere um artefato no mesmo push](docs/04-build.md). No ZIP, coloque `mirror.json` e a pasta de entrada na raiz. As saídas são `origem`, `arvore`, `replica`, `execucao`, `hook_concluido` e `verificado`.
 
@@ -315,8 +327,8 @@ A política instalada fica em `.github/guinalzid/mirroring-from-free-to-paid/sup
 | Instalação interrompida | Repita a simulação. Arquivos idênticos são ignorados. Cada gravação usa um arquivo temporário e um vínculo físico exclusivo. Em caso de colisão, compare os arquivos e preserve as adaptações locais. |
 | Branch ocupada ou editada fora do motor | Suspenda o envio e inspecione o histórico. Prepare uma branch exclusiva nova. Não apague nem reinicialize a antiga. |
 | Remoção intencional | Retire o caminho do manifesto e inclua, por exemplo, `"remocoes": ["antigo.txt"]` no JSON da mesma integração. Remova a permissão após conferir a entrega. Ela permanece válida enquanto estiver no JSON. |
-| Resposta perdida | Confira `publish-<SHA da réplica>` no destino. O motor pesquisa as 100 execuções recentes. Corrija uma falha confirmada no destino antes de retomar a origem. |
-| Site desatualizado | Confira a URL HTTPS, o cache, o marcador e o índice. A verificação aguarda até dez minutos, além de chamadas em curso. |
+| Resposta perdida | Confira `publish-<SHA da réplica>` no destino. O motor pesquisa as 100 execuções recentes. Não duplique uma execução ativa. Após falha, cancelamento ou expiração, corrija a causa e reexecute o emissor do push ainda vigente. Ele pode despachar novamente a mesma revisão sem commit de réplica. |
+| Site desatualizado | Confira a URL HTTPS, o cache, o marcador e o índice. A verificação aguarda até dez minutos na origem ou cinco no destino assíncrono, além de chamadas em curso. |
 | Reversão ou desligamento | Restaure a seleção e os bytes aprovados por **novo commit**. Autorize as remoções necessárias. Para suspender, desabilite o chamador e revogue o token. |
 
 A atualização das duas organizações e a implantação são etapas separadas. Uma réplica pode avançar enquanto o site conserva a versão anterior. O registro da revisão ajuda a detectar edições externas e depende de escrita restrita. Mantenha backups independentes. Reverter não retira conteúdo já copiado por terceiros.
@@ -333,12 +345,13 @@ node --test test-hooks.cjs
 npm run publish -- --check
 ```
 
-A [CI](.github/workflows/ci.yml) valida pushes em `main` e `dev`, pull requests e chamadas reutilizáveis. A [prova de volume](.github/workflows/homologacao.yml) usa um artefato real do Actions e Git isolado quando o motor ou os arquivos do ensaio mudam em `main`. A [release](.github/workflows/release.yml) depende do gatilho `release` em `dev`. Esses fluxos não publicam o site do consumidor.
+O preparo da release reserva até três minutos para a suíte Python no Windows e 90 segundos no Linux. A [CI](.github/workflows/ci.yml) valida pushes em `main` e `dev`, pull requests e chamadas reutilizáveis. A [prova de volume](.github/workflows/homologacao.yml) usa um artefato real do Actions e Git isolado quando o motor ou os arquivos do ensaio mudam em `main`. A [release](.github/workflows/release.yml) depende do gatilho `release` em `dev`. Esses fluxos não publicam o site do consumidor.
 
 ## Documentação
 
 - [Viabilidade e custos](docs/01-analise-viabilidade-e-tos.md) cobre os limites do piloto.
 - [Arquitetura e segurança](docs/02-arquitetura-e-seguranca.md) explica permissões e isolamento.
+- [Eficiência e medições](docs/11-eficiencia.md) compara as rotas, as permissões e os custos por organização.
 - [Entrega e reversão](docs/03-estrategia-ci-cd-e-espelhamento.md) detalha API, Git HTTPS e hooks.
 - [Build em CI](docs/04-build.md) mostra o produtor do ZIP e a promoção do artefato.
 - [Projetos e downloads](docs/05-projetos.md) cobre transpilação, políticas e URLs.

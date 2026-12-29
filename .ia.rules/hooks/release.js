@@ -15,7 +15,7 @@ exports.prepare = ({ payload }) => {
     throw Error("Versão fora do incremento de patch previsto no RCF.");
   execFileSync(process.execPath, ["--test", "test-hooks.cjs"], { cwd: root, stdio: "inherit", timeout: 90000 });
   execFileSync(process.platform === "win32" ? "python" : "python3",
-    ["-B", "-m", "unittest", "-v"], { cwd: root, stdio: "inherit", timeout: 90000 });
+    ["-B", "-m", "unittest", "-v"], { cwd: root, stdio: "inherit", timeout: process.platform === "win32" ? 180000 : 90000 });
   return { ok: true };
 };
 

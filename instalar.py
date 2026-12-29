@@ -13,18 +13,21 @@ PRODUTO = "guinalzid-mirroring-from-free-to-paid"
 BASE = ".github/guinalzid/mirroring-from-free-to-paid"
 MODELOS = ("mirror.py", "mirror-reusable.yml", "push.yml", "publish.yml")
 
-# SHA-256 por componente dos ZIPs oficiais v0.0.3 a v0.0.10.
+# SHA-256 por componente dos ZIPs oficiais v0.0.3 a v0.0.13.
 ANTERIORES = {
     "mirror-reusable.yml": {
+        "a35d93fe416da46a8a0dc9dffef25a1ef71fa36109c0d4b97ad7d1140a168fd5",
         "72edd435f1ac95b5094fe682b7940b074bb2b13d206af2957452433ef2a7e3d3",
         "410530d08d482ecbdaca77b5386308d56c8a5b6364878dbccee7a12dba08711d",
     },
     "mirror.py": {
+        "62a4881b6a70566da259e65da3d0409f17ec72f52f60adfbad470f413c588907",
         "600ab2166212a50f85df96517c8d603d14e8b5e96a66fa6571cb3d9678477eb1",
         "d4470b48748d2e1e3356b428b811e1cd8cf23f46acf228e64d6c0874bc24974a",
         "fef400aa8292bb8af8c3a7469c90fc6243a1422d33e208f1fd5ecea42e620c7f",
     },
     "publish.yml": {
+        "4fc35225adbe32bb48d3fc5ffbbd80d9508cd0225d48de8221423ed40369d096",
         "315caead3493f364a06f8760a37dd71e73fc2798af804917e465ae251164c2cf",
         "2cc524fe7e8ed4c6ba1cbd51a12ab968e56173e39a4987f926e070897d03e6d5",
     },
@@ -42,9 +45,9 @@ ANTERIORES = {
     },
 }
 ATUAIS = {
-    "mirror-reusable.yml": "a35d93fe416da46a8a0dc9dffef25a1ef71fa36109c0d4b97ad7d1140a168fd5",
-    "mirror.py": "62a4881b6a70566da259e65da3d0409f17ec72f52f60adfbad470f413c588907",
-    "publish.yml": "4fc35225adbe32bb48d3fc5ffbbd80d9508cd0225d48de8221423ed40369d096",
+    "mirror-reusable.yml": "ff3fe1de4726df0319dec27fbbf7807814fcff230bef66a434108a529a6b692e",
+    "mirror.py": "494c9e6f918094f24c1097122aba1f154f8cf2f8c3725cd9060d3eb3c8c28272",
+    "publish.yml": "83daf54bc1ec2c435ab1aebe7c38fc88139999c080c439dc2687c7b20f98fb74",
     "push.yml": "1fb8eadf6a6ae478c7854c871804ad71b48235fa1b9e437c313da03569b88f60",
     "transicao.py": "09b759deb3f55d931296c9e4e0439a92efd199d8915b649dd7583712c7de2436",
     "transicao.yml": "dea0993aaf0ffe81754f4e7161a75e25033256b553b097cc61efeec21d7ca5d9",

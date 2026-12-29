@@ -63,6 +63,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/guinalzid/mirroring-from-free-to-paid/mirror.py
+            /.github/guinalzid/mirroring-from-free-to-paid/destino.json
+            ${{ inputs.governanca && '/*' || (!inputs.build && inputs.artefato == '') && '/.github/guinalzid/mirroring-from-free-to-paid/entrada/' || '' }}
           ref: ${{ github.sha }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         if: inputs.governanca

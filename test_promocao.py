@@ -205,6 +205,7 @@ class Fluxo(unittest.TestCase):
 
                 origem.side_effect, destino.side_effect = receber, responder
                 with patch.object(m, "canal", side_effect=lambda repo, token: origem if repo=="O/P" else destino), \
+                     patch.object(m, "usar_lote", return_value=True), \
                      patch.object(m, "build_opener") as abrir, patch.object(m, "via_git") as lote:
                     resposta = abrir.return_value.open.return_value.__enter__.return_value
                     resposta.status = 200

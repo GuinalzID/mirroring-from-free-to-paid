@@ -40,7 +40,7 @@ O motor preserva a grafia. Aceita também letras Unicode em NFC sem transformaç
 
 Quando o build precisar de dados de `.github/`, o produtor deve selecionar arquivos individualmente e mapear, por exemplo, `.github/build-impact.yml` para `mirror-auxiliar/github/build-impact.yml` antes de calcular o manifesto. Recuse colisões com esse prefixo. Armazene definições históricas apenas como dados. O mesmo vale para descritores Git que precisem ser arquivados sob nome inerte. Nunca restaure workflows, ações ou controle Git em caminhos ativos. Leia apenas a configuração auxiliar revisada ou copie-a para um diretório de trabalho descartável no job sem privilégios. Reserve o caminho do destino.json ao motor.
 
-O lote usa arquivos temporários numéricos e confere cada ID de blob antes de formar a árvore Git. Dimensione disco para o repositório temporário e o lote descompactado, além de memória para o ZIP e os dados expandidos. O transporte não divide pacotes nem avança a branch quando a validação falha. Mudanças no job de implantação devem ter revisão própria no destino. Um site ativo na origem pública exige planejar a transição antes de torná-la privada.
+O [transporte incremental](11-eficiencia.md) usa a API para alterações pequenas. Quando necessário, o lote Git usa arquivos temporários numéricos e confere cada ID de blob antes de formar a árvore Git. Dimensione disco para o repositório temporário e o lote descompactado, além de memória para o ZIP e os dados expandidos. O transporte não divide pacotes nem avança a branch quando a validação falha. Mudanças no job de implantação devem ter revisão própria no destino. Um site ativo na origem pública exige planejar a transição antes de torná-la privada.
 
 ### Contrato do destino
 
@@ -95,6 +95,8 @@ O exemplo termina na preparação. Para publicar, anexar os jobs de validação 
 O motor distingue `replica` confirmada, `execucao` e `hook_concluido`. Este último informa sucesso do workflow correlacionado na revisão vigente. O campo `verificado` é exclusivo da prova HTTPS nativa do perfil Pages. Em projeto permanece falso. Para reverter, reapresentar os arquivos aprovados em um novo avanço e executar a política de retorno do destino.
 
 ## Espera e retomada
+
+A opção `aguardar: false` em `destino.json` dispensa a espera e não aceita `espera_segundos`. O hook assume a prova da entrega no destino. Use o ID de execução e confira a conclusão antes de liberar operações dependentes. A espera descrita abaixo é o padrão compatível.
 
 Em `.github/guinalzid/mirroring-from-free-to-paid/destino.json`, combine `"perfil": "projeto"`, `"publicar": true` e, por exemplo, `"espera_segundos": 1800`. Reserve tempo para fila, build, testes, aprovação, implantação e confirmação. O orçamento é inteiro entre 60 e 3.600 segundos, com 600 por padrão. O job de envio permite 80 minutos para incluir transporte e conferências. Configure também o prazo de cada job do hook conforme seu custo.
 

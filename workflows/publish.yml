@@ -27,6 +27,8 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
           path: controle
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/guinalzid/mirroring-from-free-to-paid/mirror.py
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.revisao }}
@@ -44,7 +46,7 @@ jobs:
   publicar:
     needs: conferir
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 16
     permissions:
       contents: read
       pages: write
@@ -58,9 +60,18 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
           path: controle
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/guinalzid/mirroring-from-free-to-paid/mirror.py
       - name: Conferir identidade, política e pontas privadas
+        id: politica
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 -I controle/.github/guinalzid/mirroring-from-free-to-paid/mirror.py
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Verificar HTTPS quando o emissor já foi liberado
+        if: steps.politica.outputs.confirmar == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MIRROR_POS_DEPLOY: "true"
+        run: python3 -I controle/.github/guinalzid/mirroring-from-free-to-paid/mirror.py

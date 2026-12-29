@@ -75,7 +75,8 @@ class Preservacao(unittest.TestCase):
         for valor in ("*", ["*"], ["../x"], ["a", "a"], [".github/x"], ["/a"], ["a/b/"]):
             self.assertRaises(m.Recusa, m.configuracao, json.dumps(dict(CFG, remocoes=valor)).encode())
         cfg = dict(CFG, remocoes=["anterior.txt"], politica="volume")
-        self.assertEqual(m.publicar(self.origem, self.destino, cfg, SHA, SELECAO, self.lote), SHA)
+        with patch.object(m, "usar_lote", return_value=True):
+            self.assertEqual(m.publicar(self.origem, self.destino, cfg, SHA, SELECAO, self.lote), SHA)
         self.lote.assert_called_once()
 
     def test_pages_automatico_recusado_em_todos_os_perfis(self):
@@ -116,7 +117,8 @@ class Preservacao(unittest.TestCase):
             return self.api(path, *args)
         self.destino.side_effect = corromper
         with self.assertRaisesRegex(m.Recusa, "BLOB_DIVERGENTE"):
-            m.publicar(self.origem, self.destino, dict(CFG, remocoes=["anterior.txt"]), SHA, SELECAO, self.lote)
+            m.publicar(self.origem, self.destino, dict(CFG, remocoes=["anterior.txt"]), SHA,
+                       SELECAO | {"novo.png": b"\xff"}, self.lote)
         self.assertFalse(self.escritas)
         self.lote.assert_not_called()
 
@@ -151,7 +153,8 @@ class Preservacao(unittest.TestCase):
                 def lote(*args):
                     return m.via_git(Path(tmp).as_uri(), None, *args, config=cfg)
                 pacote = arquivos | {m.CONFIG: json.dumps(cfg).encode()}
-                return m.publicar(self.origem, local, cfg, SHA, pacote, lote)
+                with patch.object(m, "usar_lote", return_value=True):
+                    return m.publicar(self.origem, local, cfg, SHA, pacote, lote)
 
             cfg = dict(CFG, politica="volume")
             volta = dict(cfg, remocoes=["so-b.txt"])

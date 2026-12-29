@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Espelha arquivos autorizados entre repositórios privados sem executar o conteúdo."""
 import sys
+from collections import Counter
 import io
 import stat
 import unicodedata
@@ -39,7 +40,7 @@ def canal(repo, token):
 
     def api(caminho, corpo=None, metodo=None):
         req = Request("https://api.github.com/repos/" + repo + caminho,
-                      None if corpo is None else json.dumps(corpo).encode(),
+                      None if corpo is None else json.dumps(corpo, ensure_ascii=False, separators=(",", ":")).encode(),
                       {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
                        "Content-Type": "application/json", "User-Agent": "guinalzid-mirror/1"},
                       method=metodo)
@@ -318,7 +319,7 @@ def ler(api, path):
 
 
 def via_git(url, token, branch, pai, arquivos, sha, vigente, *, config=None):
-    """Recompõe o índice a partir dos mesmos bytes. Sem checkout, histórico da origem ou push forçado."""
+    """Aplica só as diferenças ao índice temporário. Sem checkout, histórico da origem ou push forçado."""
     exigir(config is not None or not token)
     with TemporaryDirectory() as tmp:
         env = {k: os.environ[k] for k in ("PATH", "SystemRoot", "TEMP", "TMP") if k in os.environ}
@@ -337,25 +338,36 @@ def via_git(url, token, branch, pai, arquivos, sha, vigente, *, config=None):
 
         git("init", "-q", "--bare")
         ref = "refs/heads/" + branch
-        git("fetch", "--no-tags", "--depth=1", url, ref)
+        git("fetch", "--filter=blob:none", "--no-tags", "--depth=1", url, ref)
         exigir(git("rev-parse", "FETCH_HEAD") == pai)
-        indice = bytearray()
-        if config and config.get("politica") == AMPLA:
-            # Caminhos numéricos locais. Nenhum caminho fornecido pelo produtor é extraído.
+        antes = {}
+        for item in git("ls-tree", "-rz", pai).split("\0"):
+            if item:
+                info, nome = item.split("\t", 1)
+                modo, tipo, oid = info.split()
+                exigir(modo == "100644" and tipo == "blob")
+                antes[nome] = oid
+        depois = {nome: objeto(dados) for nome, dados in arquivos.items()}
+        conhecidos = set(antes.values())
+        novos = {oid: arquivos[n] for n, oid in depois.items() if oid not in conhecidos}
+        if novos:
             pasta = Path(tmp) / "lote"
             pasta.mkdir()
-            for i, dados in enumerate(arquivos.values()):
+            for i, dados in enumerate(novos.values()):
                 (pasta / str(i)).write_bytes(dados)
-            lista = "".join(f"lote/{i}\n" for i in range(len(arquivos)))
+            lista = "".join(f"lote/{i}\n" for i in range(len(novos)))
             blobs = git("hash-object", "-w", "--no-filters", "--stdin-paths", data=lista.encode()).splitlines()
-            exigir(len(blobs) == len(arquivos))
-        else:
-            blobs = (git("hash-object", "-w", "--stdin", data=d) for d in arquivos.values())
-        for (nome, dados), blob in zip(arquivos.items(), blobs, strict=True):
-            checar(blob == objeto(dados), "BLOB_DIVERGENTE")
-            indice.extend(f"100644 {blob}\t{nome}\0".encode())
-        git("update-index", "-z", "--index-info", data=indice)
-        tree = git("write-tree")
+            checar(blobs == list(novos), "BLOB_DIVERGENTE")
+        git("read-tree", pai)
+        indice = bytearray()
+        for nome in antes.keys() - depois.keys():
+            indice.extend(f"0 {'0'*40}\t{nome}\0".encode())
+        for nome, oid in depois.items():
+            if antes.get(nome) != oid:
+                indice.extend(f"100644 {oid}\t{nome}\0".encode())
+        if indice:
+            git("update-index", "-z", "--index-info", data=indice)
+        tree = git("write-tree", "--missing-ok")
         vigente()
         if tree == git("rev-parse", pai + "^{tree}"):
             exigir(git("ls-remote", url, ref).split()[0] == pai)
@@ -457,7 +469,7 @@ def inventario(api, arvore):
     return itens
 
 
-def validar_revisao(api, config, revisao, arquivos=None):
+def ler_revisao(api, config, revisao, arquivos=None):
     """Falhar antes de gravar um único blob em uma branch ocupada ou incerta."""
     exigir(re.fullmatch("[a-f0-9]{40}", revisao))
     commit = ler(api, "/git/commits/" + revisao)
@@ -467,7 +479,7 @@ def validar_revisao(api, config, revisao, arquivos=None):
     pais = commit["parents"]
     if not pais and arquivos is not None:
         checar(itens in ({}, {".nojekyll": objeto(b"")}), "BRANCH_OCUPADA")
-        return arvore
+        return arvore, itens
     texto = commit["message"].rstrip("\n")
     sha = texto.split(" ")[-1]
     checar(len(pais) == 1 and re.fullmatch("[a-f0-9]{40}", sha) and CONFIG in itens
@@ -476,7 +488,62 @@ def validar_revisao(api, config, revisao, arquivos=None):
         ausentes = itens.keys() - arquivos.keys()
         checar(CONFIG not in ausentes and ausentes <= set(config.get("remocoes", [])),
                "REMOCAO_NAO_AUTORIZADA")
-    return arvore
+    return arvore, itens
+
+
+def validar_revisao(api, config, revisao, arquivos=None):
+    return ler_revisao(api, config, revisao, arquivos)[0]
+
+
+def planejar(antes, depois, arquivos):
+    """Uma cópia por objeto novo. A árvore pode referenciar blobs de outros caminhos."""
+    conhecidos = set(antes.values())
+    novos = {oid: arquivos[n] for n, oid in depois.items() if oid not in conhecidos}
+    usos = Counter(depois.values())
+    textos = {}
+    disponivel = 600_000
+    for oid, dados in novos.items():
+        if len(dados) > disponivel or usos[oid] != 1 or b"\0" in dados:
+            continue
+        try:
+            texto = dados.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        tamanho = len(json.dumps(texto, ensure_ascii=False).encode())
+        if tamanho <= disponivel:
+            textos[oid] = texto
+            disponivel -= tamanho
+    binarios = {oid: dados for oid, dados in novos.items() if oid not in textos}
+    return textos, binarios
+
+
+def usar_lote(config, binarios):
+    # Acima da janela de envio em linha, limitar chamadas e corpos base64.
+    return (config.get("politica") in ("volume", AMPLA)
+            and (len(binarios) > 8 or sum(map(len, binarios.values())) > 1_000_000))
+
+
+def criar_arvore(api, base, antes, depois, textos, binarios):
+    for oid, dados in binarios.items():
+        blob = api("/git/blobs", {"content": base64.b64encode(dados).decode(), "encoding": "base64"})
+        checar(blob["sha"] == oid, "BLOB_DIVERGENTE")
+    # Evitar sobreposição pai/filho na mesma requisição em troca de arquivo por pasta.
+    def pastas(nomes):
+        return {nome[:i] for nome in nomes for i, c in enumerate(nome) if c == "/"}
+    troca = bool(antes.keys() & pastas(depois) or depois.keys() & pastas(antes))
+    itens = []
+    corpo = {"tree": itens}
+    if not troca:
+        corpo["base_tree"] = base
+        for nome in sorted(antes.keys() - depois.keys()):
+            itens.append(dict(path=nome, mode="100644", type="blob", sha=None))
+    for nome, oid in depois.items():
+        if troca or antes.get(nome) != oid:
+            valor = {"content": textos[oid]} if oid in textos else {"sha": oid}
+            itens.append(dict(path=nome, mode="100644", type="blob", **valor))
+    tree = api("/git/trees", corpo)["sha"]
+    checar(tree != base and inventario(api, tree) == depois, "ARVORE_DIVERGENTE")
+    return tree
 
 
 def publicar(origem, destino, config, sha, arquivos, alternativo=None):
@@ -507,27 +574,23 @@ def publicar(origem, destino, config, sha, arquivos, alternativo=None):
 
     vigente()
     pai = ler(destino, ref)["object"]["sha"]
-    anterior = validar_revisao(destino, config, pai, arquivos)
+    anterior, antes = ler_revisao(destino, config, pai, arquivos)
 
     def antes_de_avancar():
         vigente()
         checar(ler(destino, ref)["object"]["sha"] == pai, "PONTA_ALTERADA")
 
-    if config.get("politica") in ("volume", AMPLA):
+    depois = {nome: objeto(dados) for nome, dados in arquivos.items()}
+    if antes == depois:
+        antes_de_avancar()
+        return pai
+    textos, binarios = planejar(antes, depois, arquivos)
+    if usar_lote(config, binarios):
         exigir(alternativo and config.get("perfil", "pages") in ("pages", "projeto"))
         return alternativo(saida, pai, arquivos, sha, antes_de_avancar)
     commit = None
     try:
-        itens = []
-        for nome, dados in arquivos.items():
-            blob = destino("/git/blobs", {"content": base64.b64encode(dados).decode(), "encoding": "base64"})
-            checar(blob["sha"] == objeto(dados), "BLOB_DIVERGENTE")
-            itens.append({"path": nome, "mode": "100644", "type": "blob", "sha": blob["sha"]})
-        tree = destino("/git/trees", {"tree": itens})["sha"]
-        checar(inventario(destino, tree) == {i["path"]: i["sha"] for i in itens}, "ARVORE_DIVERGENTE")
-        if tree == anterior:
-            antes_de_avancar()
-            return pai
+        tree = criar_arvore(destino, anterior, antes, depois, textos, binarios)
         texto = mensagem(config, sha, tree, pai)
         novo = destino("/git/commits", {"tree": tree, "parents": [pai], "message": texto})
         commit = novo["sha"]
@@ -562,7 +625,7 @@ FLUXOS = {"pages": "guinalzid-mirroring-from-free-to-paid-publish.yml",
           "projeto": "guinalzid-mirroring-from-free-to-paid-publish-project.yml"}
 
 
-def disparar(destino, config, revisao, conferir):
+def disparar(destino, config, revisao, conferir, *, retomar=False):
     """Usar a execução correspondente, inclusive após perda da resposta ao POST."""
     if not habilitada(config):
         return "somente-replica"
@@ -574,11 +637,20 @@ def disparar(destino, config, revisao, conferir):
         exigir(ler(destino, "/pages")["build_type"] == "workflow")
     path = "/actions/workflows/" + FLUXOS[config.get("perfil", "pages")]
 
+    anterior = None
+
     def localizar():
+        nonlocal anterior
         runs = ler(destino, path + "/runs?event=workflow_dispatch&per_page=100")["workflow_runs"]
         for run in runs:
             if run["display_title"] == "publish-" + revisao and run["head_branch"] == repo["default_branch"]:
-                exigir(run["status"] != "completed" or run["conclusion"] == "success")
+                if run["id"] == anterior:
+                    return None
+                if run["status"] == "completed" and run["conclusion"] != "success":
+                    checar(retomar and anterior is None and run["conclusion"] in
+                           ("failure", "cancelled", "timed_out"), "PUBLICACAO_FALHOU")
+                    anterior = run["id"]
+                    return None
                 return run["id"]
         return None
 
@@ -603,7 +675,7 @@ def disparar(destino, config, revisao, conferir):
     raise TimeoutError("Despacho inconclusivo")
 
 
-def verificar_http(url, revisao, indice, adicionais=None, prazo=None):
+def verificar_http(url, revisao, indice, adicionais=None, prazo=None, *, por_oid=False):
     """O destino inclui o identificador da réplica no artefato do Pages."""
     partes = urlsplit(url)
     exigir(partes.scheme == "https" and partes.hostname and not partes.username
@@ -618,7 +690,12 @@ def verificar_http(url, revisao, indice, adicionais=None, prazo=None):
         req = Request(url.rstrip("/") + "/" + nome + "?rev=" + revisao, headers={
             "Cache-Control": "no-cache", "Accept": "*/*", "Accept-Encoding": "identity"})
         with abrir.open(req, timeout=10) as resposta:
-            if resposta.status != 200 or resposta.read(len(conteudo) + 1) != conteudo:
+            if por_oid and nome != "mirror-version.txt":
+                dados = resposta.read(16_000_001)
+                igual = len(dados) <= 16_000_000 and objeto(dados) == conteudo
+            else:
+                igual = resposta.read(len(conteudo) + 1) == conteudo
+            if resposta.status != 200 or not igual:
                 classe = {"mirror-version.txt":"REVISAO", "index.html":"INDICE"}.get(nome, "ROTA")
                 print("HTTPS_DIVERGENTE_PAGES_" + classe, file=sys.stderr)
                 return False
@@ -630,15 +707,17 @@ def acompanhar(destino, run_id, revisao, indice, conferir, limite=600, *, projet
     exigir(type(run_id) is int and run_id > 0)
     workflow = FLUXOS["projeto" if projeto else "pages"]
     prazo = time.monotonic() + limite
+    run = url = None
     while time.monotonic() < prazo:
-        run = ler(destino, f"/actions/runs/{run_id}")
-        exigir(run["id"] == run_id and run["display_title"] == "publish-" + revisao
-               and run["event"] == "workflow_dispatch" and run["path"].split("@")[0] == ".github/workflows/" + workflow)
+        if run is None or run["status"] != "completed":
+            run = ler(destino, f"/actions/runs/{run_id}")
+            exigir(run["id"] == run_id and run["display_title"] == "publish-" + revisao
+                   and run["event"] == "workflow_dispatch" and run["path"].split("@")[0] == ".github/workflows/" + workflow)
         if run["status"] == "completed":
             exigir(run["conclusion"] == "success")
             confirmado = projeto
             if not projeto:
-                url = ler(destino, "/pages")["html_url"]
+                url = url or ler(destino, "/pages")["html_url"]
                 try:
                     confirmado = verificar_http(url, revisao, indice, adicionais, prazo)
                 except (OSError, IncompleteRead) as erro:
@@ -657,8 +736,11 @@ def configuracao(bruto):
     checar(len(bruto) <= MANIFESTO and not SEGREDO.search(bruto), "CONFIGURACAO")
     dados = json.loads(bruto.decode("utf-8"), object_pairs_hook=unicos)
     permitidos = {"origem", "origem_id", "destino", "destino_id", "branch_origem",
-                  "branch_destino", "politica", "politica_publica", "perfil", "publicar", "remocoes", "espera_segundos"}
+                  "branch_destino", "politica", "politica_publica", "perfil", "publicar", "remocoes", "espera_segundos", "aguardar"}
     checar(isinstance(dados, dict) and dados.keys() <= permitidos, "CONFIGURACAO")
+    if "aguardar" in dados:
+        checar(type(dados["aguardar"]) is bool and habilitada(dados)
+               and (dados["aguardar"] or "espera_segundos" not in dados), "ESPERA")
     if "espera_segundos" in dados:
         espera = dados["espera_segundos"]
         checar(dados.get("perfil") == "projeto" and type(espera) is int and 60 <= espera <= 3600, "ESPERA")
@@ -702,14 +784,117 @@ def receber(env, evento, api, config, nome, revisao):
            and repo["default_branch"] == principal and repo["private"] is True
            and not repo["archived"] and not repo["fork"])
     if perfil == "pages":
-        exigir(ler(api, "/pages")["build_type"] == "workflow")
-    arvore = validar_revisao(api, config, revisao)
+        pages = ler(api, "/pages")
+        exigir(pages["build_type"] == "workflow")
+    arvore, itens = ler_revisao(api, config, revisao)
     if env.get("MIRROR_PREPARAR_PAGES") == "true":
         exigir(perfil == "pages")
-        preparar_pages(Path("site"), Path("publico"), config, inventario(api, arvore), revisao)
+        preparar_pages(Path("site"), Path("publico"), config, itens, revisao)
     exigir(ler(api, "/git/ref/heads/" + principal)["object"]["sha"] == env["GITHUB_SHA"])
     exigir(ler(api, "/git/ref/heads/" + branch)["object"]["sha"] == revisao)
+    if perfil == "pages" and not config.get("aguardar", True):
+        if env.get("MIRROR_POS_DEPLOY") == "true":
+            prazo = time.monotonic() + 300
+            extras = {n: itens[n] for n in permissoes(config.get("politica_publica"), perfil,
+                      config.get("politica", "padrao"), 500)}
+            while time.monotonic() < prazo:
+                try:
+                    if verificar_http(pages["html_url"], revisao, itens["index.html"], extras, prazo, por_oid=True):
+                        exigir(time.monotonic() < prazo)
+                        exigir(ler(api, "/git/ref/heads/" + principal)["object"]["sha"] == env["GITHUB_SHA"])
+                        exigir(ler(api, "/git/ref/heads/" + branch)["object"]["sha"] == revisao)
+                        print("Pages verificado por HTTPS no destino", revisao)
+                        return
+                except (OSError, IncompleteRead) as erro:
+                    if not (isinstance(erro, HTTPError) and erro.code == 404 or transitoria(erro)):
+                        raise
+                time.sleep(min(10, max(0, prazo - time.monotonic())))
+            raise TimeoutError("Pages não confirmado")
+        if env.get("GITHUB_OUTPUT"):
+            with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                print("confirmar=true", file=out)
     print("Destino privado confirmado", revisao)
+
+
+def integral(origem, destino, config, pai, aprovado):
+    """Avanço de uma referência já compartilhada e autorizada. Nunca criar um fork."""
+    exigir(config["perfil"] == "projeto" and not habilitada(config))
+    exigir(config.keys() <= {"origem", "destino", "origem_id", "destino_id", "perfil",
+                             "branch_origem", "branch_destino", "publicar", "remocoes"})
+    exigir(not identidades(config)[1] and "branch_destino" in config)
+    exigir(all(re.fullmatch("[0-9a-f]{40}", x) for x in (pai, aprovado)))
+    entrada, saida = branches(config)
+    ref = "/git/ref/heads/" + saida
+
+    def conferir():
+        raiz = ler(origem, "")
+        fork = ler(destino, "")
+        for repo, lado in [(raiz, "origem"), (fork, "destino")]:
+            checar(repo["private"] is True and not repo["archived"] and not repo["disabled"]
+                   and repo["full_name"] == config[lado] and repo["id"] == config[lado + "_id"],
+                   "IDENTIDADE")
+        checar(not raiz["fork"] and fork["fork"] and not fork["has_pages"]
+               and raiz["default_branch"] == entrada and fork["default_branch"] != saida
+               and all(fork[k]["id"] == raiz["id"] and fork[k]["private"] is True
+                       for k in ("parent", "source")), "REDE_NAO_AUTORIZADA")
+        checar(ler(origem, "/git/ref/heads/" + entrada)["object"]["sha"] == aprovado, "SUPERADA")
+        return ler(destino, ref)["object"]["sha"]
+
+    atual = conferir()
+    if atual == aprovado:
+        return atual
+    checar(atual == pai, "PONTA_ALTERADA")
+
+    def listar(sha):
+        # O SHA aprovado precisa estar visível no próprio destino. Sem importação.
+        commit = ler(destino, "/git/commits/" + sha)
+        exigir(commit["sha"] == sha)
+        return inventario(destino, commit["tree"]["sha"])
+
+    antes, depois = listar(pai), listar(aprovado)
+    checar(not any(n.casefold().startswith(".github/workflows/") for n in antes.keys() | depois.keys()),
+           "WORKFLOW_NA_REDE")
+    checar(antes.keys() - depois.keys() <= set(config.get("remocoes", [])), "REMOCAO_NAO_AUTORIZADA")
+    checar(conferir() == pai, "PONTA_ALTERADA")
+    try:
+        # O servidor impõe ancestralidade inclusive na corrida após a última leitura.
+        resposta = destino("/git/refs/heads/" + saida, {"sha": aprovado, "force": False}, "PATCH")
+        exigir(resposta["object"]["sha"] == aprovado)
+    except (OSError, IncompleteRead) as erro:
+        if not transitoria(erro):
+            raise
+    checar(conferir() == aprovado, "AVANCO_NAO_CONFIRMADO")
+    return aprovado
+
+
+def operador(argv):
+    """Só terminal do operador. gh usa a sessão existente sem entregar token ao processo."""
+    import argparse
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--fork-privado", required=True, type=Path)
+    cli.add_argument("--de", required=True)
+    cli.add_argument("--aprovar-historico-ate", required=True)
+    opts = cli.parse_args(argv)
+    exigir(not os.environ.get("GITHUB_ACTIONS"))
+    config, _ = configuracao(opts.fork_privado.read_bytes())
+
+    def acesso(lado, variavel):
+        repo = config[lado]
+        if os.environ.get(variavel):
+            return canal(repo, os.environ[variavel])
+
+        def api(caminho, corpo=None, metodo=None):
+            args = ["gh", "api", "--hostname", "github.com", "repos/" + repo + caminho]
+            if corpo is not None:
+                exigir(lado == "destino" and metodo == "PATCH")
+                args.extend(["--method", "PATCH", "--input", "-"])
+            dados = subprocess.run(args, input=json.dumps(corpo).encode() if corpo else None,
+                                   capture_output=True, check=True, timeout=45).stdout
+            return json.loads(dados)
+        return api
+
+    print("Referência confirmada", integral(acesso("origem", "ORIGIN_TOKEN"),
+          acesso("destino", "MIRROR_TOKEN"), config, opts.de, opts.aprovar_historico_ate))
 
 
 def executar(env):
@@ -768,9 +953,13 @@ def executar(env):
     arvore = ler(destino, "/git/commits/" + commit)["tree"]["sha"]
     exigir(re.fullmatch("[0-9a-f]{40}", arvore))
     print("Origem", sha, "árvore", arvore, "réplica confirmada", commit, flush=True)
-    run = disparar(destino, dados, commit, confirmar)
+    run = disparar(destino, dados, commit, confirmar, retomar=int(env.get("GITHUB_RUN_ATTEMPT", "1")) > 1)
     projeto = dados.get("perfil") == "projeto"
-    concluido = run != "somente-replica"
+    enviado = run != "somente-replica"
+    concluido = enviado and dados.get("aguardar", True)
+    if enviado and not concluido:
+        exigir(type(run) is int and run > 0)
+        print("Despacho registrado. Consulte a conclusão no destino", run, flush=True)
     verificado = concluido and not projeto
     if concluido:
         print("Execução no destino", run, flush=True)
@@ -780,13 +969,16 @@ def executar(env):
                    limite=dados.get("espera_segundos", 600), projeto=projeto, adicionais=adicionais)
         print("Hook do destino concluído" if projeto else "Pages verificado por HTTPS")
     with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as saida_job:
-        print(f"origem={sha}\narvore={arvore}\nreplica={commit}\nexecucao={run if concluido else ''}"
+        print(f"origem={sha}\narvore={arvore}\nreplica={commit}\nexecucao={run if enviado else ''}"
               f"\nverificado={str(verificado).lower()}\nhook_concluido={str(projeto and concluido).lower()}", file=saida_job)
 
 
 if __name__ == "__main__":
     try:
-        executar(os.environ)
+        if len(sys.argv) > 1:
+            operador(sys.argv[1:])
+        else:
+            executar(os.environ)
     except Recusa as erro:
         raise SystemExit(f"Pacote recusado ({erro}).") from None
     except (ValueError, KeyError, TypeError, OSError, IncompleteRead, zipfile.BadZipFile, subprocess.SubprocessError) as erro:
