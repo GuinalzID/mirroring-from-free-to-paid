@@ -142,6 +142,6 @@ Conforme a [REQ-027](.ia.rules/state/requests/REQ-027/registro.txt), o diário l
 
 ## Identidade visual da Guinalz
 
-O símbolo e as assinaturas de Guinalz e GuinalzID DEVEM vir da Vértice A em [GuinalzID/marca](https://github.com/GuinalzID/marca/tree/main/oficial). O projeto DEVE fixar a revisão em `marca.json`, conservar a geometria e as cores do manual e usar os arquivos locais sem exigir acesso do visitante ao repositório privado. Estudos e propostas ficam fora do consumo oficial.
+O símbolo e as assinaturas de Guinalz e GuinalzID DEVEM vir da Vértice A em [GuinalzID/marca](https://github.com/GuinalzID/marca/tree/main/oficial). O projeto DEVE fixar a revisão em `marca.json`, conservar a geometria e as cores do manual e usar os arquivos locais sem exigir acesso do visitante ao repositório privado. Estudos e propostas ficam fora do consumo oficial. [4861bb0]
 
-Identificar a documentação do projeto sem atribuir a marca aos produtos espelhados. A documentação DEVE oferecer a assinatura GuinalzID para fundos claros e escuros e acesso ao símbolo. [Decisão FT-058](.ia.rules/state/requests/FT-058/registro.txt) · Aplicação FT-059.
+Identificar a documentação do projeto sem atribuir a marca aos produtos espelhados. A documentação DEVE oferecer a assinatura GuinalzID para fundos claros e escuros e acesso ao símbolo. [Decisão FT-058](.ia.rules/state/requests/FT-058/registro.txt) · Aplicação FT-059. [4861bb0]

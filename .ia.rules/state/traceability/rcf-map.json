@@ -737,6 +737,40 @@
       "sentenceSha256": "8df0c7965dc47620ac5f58a6cf21b5bbe3096a9666019a7b6536f8f613080e1a",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "README.md",
+        "guinalz/guinalzid-cor.svg",
+        "guinalz/guinalzid-inversa.svg",
+        "guinalz/simbolo-cor.svg",
+        "marca.json"
+      ],
+      "commit": "8f11c6e99129ed9399155ef8d516300ad4861bb0",
+      "ft": "FT-059",
+      "id": "8fd697d2baa765f2c67198d2",
+      "line": 145,
+      "rcf": "RCF.md",
+      "sentenceSha256": "3cf7008ee25ceb6001eecee9ff6afa4f43a5808fdddc470e8fce2d919e775c8c",
+      "state": "synchronized",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "README.md",
+        "guinalz/guinalzid-cor.svg",
+        "guinalz/guinalzid-inversa.svg",
+        "guinalz/simbolo-cor.svg",
+        "marca.json"
+      ],
+      "commit": "8f11c6e99129ed9399155ef8d516300ad4861bb0",
+      "ft": "FT-059",
+      "id": "e67ee9d9146751f0a727bf43",
+      "line": 147,
+      "rcf": "RCF.md",
+      "sentenceSha256": "2cc5981eccb7e3fc7b64a86f88f857bb9931d1469da4690e3e05bdefa24c334a",
+      "state": "synchronized",
+      "syncCommit": ""
     }
   ]
 }
