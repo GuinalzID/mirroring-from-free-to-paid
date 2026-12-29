@@ -598,13 +598,13 @@
       "artifacts": [
         "README.md"
       ],
-      "commit": "",
+      "commit": "48f78c87a9853daac71215900c6252394dd31f93",
       "ft": "FT-044",
       "id": "3a83d84030d6ef3a24266460",
       "line": 125,
       "rcf": "RCF.md",
       "sentenceSha256": "6282155939229fa47ef454e8ca672ec374d01f6da6888274531c8638b69d23aa",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
@@ -613,13 +613,13 @@
         "test_readme.py",
         "tools/readme.py"
       ],
-      "commit": "",
+      "commit": "48f78c87a9853daac71215900c6252394dd31f93",
       "ft": "FT-044",
       "id": "5bf42e1646382d9a2acecb1c",
       "line": 127,
       "rcf": "RCF.md",
       "sentenceSha256": "42724ff91cafd6d63ea4b1d8af24f22a12344983db1fcd1e7b15fc9e4f5d707f",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     }
   ]

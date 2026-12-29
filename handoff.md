@@ -3,4 +3,5 @@
 
 Resumo operacional gerado de `.ia.rules/continue.ia`.
 
-Nenhuma FT em andamento.
+- **FT-043** — Documentação do produto. Exigir README sincronizado com o produto e com as evidências de operação.
+- **FT-044** — Documentação do produto. Atualizar guia, fluxos e custos, gerar limites e verificar a documentação na CI.
