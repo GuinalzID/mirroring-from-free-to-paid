@@ -318,13 +318,13 @@
         "test_transicao.py",
         "workflows/transicao.py"
       ],
-      "commit": "",
+      "commit": "820f60e31cc5401c13fa1217bf93ea16b0edf713",
       "ft": "FT-020",
       "id": "af329d8d9410709b1912a920",
       "line": 87,
       "rcf": "RCF.md",
       "sentenceSha256": "61191acc3d86b6b3b6e32efafc8e8cc9c1b11e768d6e639ec4d0b725a8e50c12",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     }
   ]
