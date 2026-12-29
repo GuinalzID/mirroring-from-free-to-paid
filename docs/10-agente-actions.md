@@ -1,6 +1,6 @@
 # Agente de atualização no GitHub Actions
 
-A partir da v0.0.9 a instalação oficial inclui a automação completa. A biblioteca publica uma distribuição. Cada consumidor escolhe se quer consultar, agenda o próprio workflow e mantém o próprio estado e custos. Não há cadastro central nem computador que precise ficar ligado.
+A partir da v0.0.9 a instalação oficial inclui a automação completa. A biblioteca publica uma distribuição. Cada consumidor mantém o próprio estado e custos. Desde a v0.0.13 a consulta é **sob demanda por padrão**, sem gatilho periódico no YAML. Não há cadastro central nem computador que precise ficar ligado.
 
 ## Adesão
 
@@ -9,7 +9,7 @@ A partir da v0.0.9 a instalação oficial inclui a automação completa. A bibli
 3. Revise o diff e os novos arquivos. Integre pelo fluxo de aprovação do anfitrião. Não altere os workflows próprios, o domínio, a visibilidade ou o controle do Pages. Não execute o supervisor de um pull request.
 4. Restrinja o ambiente `mirror-atualizacao` à principal. Configure os secrets abaixo, sem o token administrativo do operador ou de implantação. Deixe a variável de repositório `MIRROR_ATUALIZAR` ausente enquanto testa.
 5. Em **Actions → Atualizar biblioteca de espelhamento → Run workflow**, selecione a principal. Use `diagnostico` para consultar o plano sem escrever. Use `iniciar` uma vez para preparar o diário. A inicialização manual aceita somente política ativa sem pausa e usa exclusivamente o token nativo para o estado. Repeti-la confere o diário existente sem redefini-lo. Reverta a adesão se a preparação ou a prova do site divergir.
-6. Para autorizar a manutenção, defina `MIRROR_ATUALIZAR=true`. Execute `reconciliar` e verifique o inventário, o resultado, a entrega esperada e a continuidade do site. Repita para confirmar idempotência. A programação é horária, em minuto calculado pelos IDs. O `intervalo` da política se aplica ao processo local `--vigiar`. A agenda do Actions dispensa esse processo.
+6. Para autorizar a manutenção, defina `MIRROR_ATUALIZAR=true`. Execute `reconciliar` e verifique o inventário, o resultado, a entrega esperada e a continuidade do site. Repita para confirmar idempotência. Na instalação padrão, habilitar a variável não cria uma agenda. Com a variável ausente ou falsa, `diagnostico` e `iniciar` seguem disponíveis para preparação. `reconciliar` e `retomar` exigem a variável habilitada.
 
 ```sh
 python -I -B instalar.py /clone/privado --supervisor --politica /operacao/par.json
@@ -17,6 +17,30 @@ python -I -B instalar.py /clone/privado --supervisor --politica /operacao/par.js
 ```
 
 A instalação combina `.github/workflows/guinalzid-mirroring-from-free-to-paid-atualizar.yml` com `.github/guinalzid/mirroring-from-free-to-paid/supervisor/`. O YAML fixa os SHA-256 dos arquivos de confiança. O job busca apenas os blobs necessários da revisão em execução. Não há checkout da aplicação. O agente não executa arquivos da nova distribuição. A validação interna confere o contrato e compila a sintaxe dos scripts sem executá-los.
+
+## Agenda do supervisor
+
+| Opção de instalação | Resultado no GitHub Actions |
+| --- | --- |
+| Sem `--agenda` | Instalação nova ou migração da v0.0.9 até a v0.0.12 somente com `workflow_dispatch`. Nas versões posteriores reconhece a escolha já gravada no workflow oficial. |
+| `--agenda manual` | Remove o cron do supervisor. Mantém as quatro ações manuais e as proteções do ambiente. |
+| `--agenda horaria` | Adiciona o evento `schedule` ao mesmo workflow. O minuto é calculado pelos IDs do par. Com a execução autorizada, a consulta leve ocorre a cada hora. |
+
+A opção pertence ao instalador. Não edite o YAML nem a política. Alterar `intervalo` só afeta o processo local opcional `--vigiar`. A agenda de manutenção é independente da publicação da aplicação.
+
+### Migrar sem reinicializar o diário
+
+1. Defina `MIRROR_ATUALIZAR=false`, espere o job em andamento terminar e confira o diário. Essa pausa evita executar o job periódico antigo. Para remover o gatilho, integre o novo YAML.
+2. Verifique os dois ZIPs e extraia-os em pastas distintas. Na pasta da distribuição nova, simule com a pasta da distribuição **efetivamente instalada do supervisor**. Use os mesmos arquivos de política e hooks. Omita `--hooks` quando não houver extensões.
+
+```sh
+python -I -B instalar.py /clone/privado --supervisor --politica /operacao/par.json --hooks /operacao/hooks --supervisor-anterior /release/anterior --agenda manual
+```
+
+3. Confira o plano e repita o comando com `--aplicar`. Para manter a agenda antiga por escolha expressa, troque `manual` por `horaria`. A instalação recusa alterações locais divergentes e mantém uma reserva em `.git`. A repetição sobre o mesmo resultado deve indicar zero arquivos.
+4. Integre conforme as regras da principal. No modo manual, confira que a seção `on` do workflow de manutenção só contém `workflow_dispatch`. Execute `diagnostico` sem reinicializar o diário. Para permitir aplicação manual, defina `MIRROR_ATUALIZAR=true` após essa conferência. A política ativa e a ausência de pausa continuam obrigatórias.
+
+Para mudar apenas a agenda usando a mesma versão instalada, repita o comando sem `--supervisor-anterior` e com a opção desejada. A mudança afeta somente o YAML de manutenção. Nas próximas atualizações, omitir `--agenda` preserva a escolha explícita reconhecida pela comparação integral do workflow.
 
 ## Diagnóstico com o diário do anfitrião
 
@@ -94,7 +118,7 @@ Os caminhos dos campos usam barras, por exemplo `/componentes/motor` em um objet
 
 Na sessão interativa autorizada, `python -I -B atualizar.py par.json /pasta/estado --diagnostico-gh` usa a sessão local da CLI só para leitura. Não combina com escrita, monitoramento contínuo ou execução no Actions. Se o plano estiver vazio na pré-migração, o agente não cria PR.
 
-A consulta agendada carrega só a política e `consulta.py` do anfitrião após verificar os hashes. A primeira leitura da biblioteca usa `/releases/latest`. Confere o diário, o SHA efetivo da tag, identidade, anexo, tamanho, digest e pontas. Os recibos registram a política e o inventário, com resumo para detectar corrupção acidental. A confiança exige controle dos escritores da branch. Com tudo idêntico, não há transferência do supervisor nem do ZIP, gravação ou implantação. Há custo de runner e de chamadas à API no consumidor. Mudanças, restrições de versão, pendências ou auditoria exigem revisão completa ou bloqueio.
+A consulta agendada opcional carrega só a política e `consulta.py` do anfitrião após verificar os hashes. A primeira leitura da biblioteca usa `/releases/latest`. Confere o diário, o SHA efetivo da tag, identidade, anexo, tamanho, digest e pontas. Os recibos registram a política e o inventário, com resumo para detectar corrupção acidental. A confiança exige controle dos escritores da branch. Com tudo idêntico, não há transferência do supervisor nem do ZIP, gravação ou implantação. Há custo de runner e de chamadas à API no consumidor. Mudanças, restrições de versão, pendências ou auditoria exigem revisão completa ou bloqueio.
 
 O estado é `estado.json` na branch exclusiva `mirror-estado-<id-origem>-<id-destino>`, com sufixo `-pre` na pré-migração. O GitHub serializa pelo par. Cada etapa durável exige confirmação da revisão. A branch não pode disparar entrega, ser usada por usuários para editar dados nem ser substituída. Para suspender, remova `MIRROR_ATUALIZAR` e aguarde o job ativo. Após investigar um bloqueio, faça diagnóstico, habilite a execução e selecione `retomar` para auditoria completa. Não force a ponta, não recrie o diário e não repita uma publicação com resultado incerto.
 

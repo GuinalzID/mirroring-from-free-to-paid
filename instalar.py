@@ -152,7 +152,7 @@ def aplicar_plano(raiz, plano, atualizar):
 
 def instalar(raiz, *, envio=False, pages=False, transicao=False, aplicar=False,
              atualizar=False, reutilizavel=False, relatar=False,
-             supervisor=False, politica=None, hooks=None, supervisor_anterior=None,politica_anterior=None):
+             supervisor=False, politica=None, hooks=None, supervisor_anterior=None,politica_anterior=None,agenda=None):
     raiz = raiz.absolute()
     if ".." in raiz.parts or not raiz.is_dir() or not (raiz / ".git").exists():
         raise ValueError("Informe a raiz de um repositório Git existente.")
@@ -166,8 +166,8 @@ def instalar(raiz, *, envio=False, pages=False, transicao=False, aplicar=False,
         import adesao
         if politica_anterior and not supervisor_anterior:
             raise ValueError("A política anterior exige o pacote anterior verificado.")
-        return adesao.instalar(raiz,politica,hooks,supervisor_anterior,aplicar,relatar,politica_anterior)
-    if politica or hooks or supervisor_anterior or politica_anterior:
+        return adesao.instalar(raiz,politica,hooks,supervisor_anterior,aplicar,relatar,politica_anterior,agenda)
+    if politica or hooks or supervisor_anterior or politica_anterior or agenda is not None:
         raise ValueError("Use --supervisor para configurar o agente.")
     modelos = Path(__file__).resolve().parent / "workflows"
     conferir(modelos)
@@ -221,6 +221,8 @@ if __name__ == "__main__":
     parser.add_argument("--transicao", action="store_true", help="pré-publicação isolada no destino")
     parser.add_argument("--aplicar", action="store_true", help="executar o plano após a conferência")
     parser.add_argument("--supervisor", action="store_true", help="instalar somente o agente de atualização no anfitrião")
+    parser.add_argument("--agenda", choices=("manual","horaria"),
+                        help="somente --supervisor. Padrão manual. Mantém a escolha explícita em atualizações")
     parser.add_argument("--politica", type=Path, help="política declarativa do supervisor")
     parser.add_argument("--hooks", type=Path, help="pasta de extensões confiáveis do consumidor")
     parser.add_argument("--supervisor-anterior", type=Path, help="pasta da release anterior verificada")

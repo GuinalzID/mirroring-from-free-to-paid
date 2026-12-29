@@ -43,6 +43,8 @@ Se a origem pública ainda serve o domínio, **mantenha-a no ar**. O [guia de tr
 | `push` na principal | [Origem](workflows/push.yml) | Um avanço em `main`, inclusive após merge, squash ou fast-forward, inicia o envio. `master` só é aceita quando configurada e efetivamente padrão no consumidor. |
 | `workflow_call` | [Motor reutilizável](workflows/mirror-reusable.yml) | Recebe o push do chamador, valida identidade, revisão e arquivos, depois atualiza a réplica. [Um job anterior pode gerar o ZIP](docs/04-build.md). |
 | `workflow_dispatch` | [Destino](workflows/publish.yml) | Após a réplica, a origem envia `branch` e `revisao` ao workflow da principal do destino, se `publicar` estiver ativo. O motor revalida o perfil e as pontas antes da entrega. |
+| `workflow_dispatch` de manutenção | [Supervisor no consumidor](docs/10-agente-actions.md) | Sob demanda por padrão. Escolha `diagnostico`, `iniciar`, `reconciliar` ou `retomar`. |
+| `schedule` de manutenção | [Adesão opcional](docs/10-agente-actions.md#agenda-do-supervisor) | Somente com `--agenda horaria`. A consulta leve confere se há uma atualização elegível. |
 | `workflow_dispatch` de transição | [Destino privado](workflows/transicao.yml) | Pré-publicação única da saída pública aprovada. Exige reserva por SHA e hash do inventário. Recusa destino ocupado. |
 | Reexecução | Actions da origem | Repete as verificações da revisão vigente e procura a execução correspondente no destino antes de solicitar outra. |
 
@@ -50,7 +52,7 @@ Se a origem pública ainda serve o domínio, **mantenha-a no ar**. O [guia de tr
 
 ## Instalação
 
-Este guia acompanha a [v0.0.12](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.12). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.12.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. A [prova de transpilação](docs/07-transpilacao.md) preservou 819 arquivos e a configuração compartilhada no par privado e publicou apenas o resultado renderizado. Os gatilhos de teste estão desativados. Para instalações anteriores, consulte o [guia da v0.0.7](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.7).
+Este guia acompanha a [v0.0.13](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.13). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.13.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. A [prova de transpilação](docs/07-transpilacao.md) preservou 819 arquivos e a configuração compartilhada no par privado e publicou apenas o resultado renderizado. Os gatilhos de teste estão desativados. Para instalações anteriores, consulte o [guia da v0.0.7](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.7).
 
 1. Prepare dois repositórios privados independentes, com GitHub Actions e escrita restrita. Para Pages, use o nome `Origem_Produto` no destino de `Origem/Produto`. Em **Settings → Pages**, selecione **GitHub Actions** e proteja o ambiente `github-pages`.
 2. Crie no destino uma branch exclusiva de distribuição com um commit raiz vazio ou somente `.nojekyll` vazio. Não a derive da principal. Para preparar um exemplo em um **clone limpo** do destino, execute os comandos abaixo. Se a branch já existir, pare e confira o histórico.
@@ -78,9 +80,9 @@ Para `projeto` ou `artefatos`, omita `--pages` e prepare a branch escolhida. Sem
 
 ### Atualizar uma instalação
 
-Para acompanhar releases pelo próprio GitHub, use [o agente instalável no Actions](docs/10-agente-actions.md). A consulta periódica dispensa servidor e evita baixar ZIPs já verificados. A atualização de componentes pode incluir as referências de integridade do consumidor no mesmo commit. Para uma atualização pontual, use o procedimento abaixo.
+Para acompanhar releases pelo próprio GitHub, use [o agente instalável no Actions](docs/10-agente-actions.md). A instalação padrão é **sob demanda**. Use **Actions → Atualizar biblioteca de espelhamento → Run workflow**. Apenas `--agenda horaria` inclui consultas periódicas. A atualização de componentes pode incluir as referências de integridade do consumidor no mesmo commit. Para uma atualização pontual, use o procedimento abaixo.
 
-Confira o ZIP da [v0.0.12](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.12) e extraia fora dos clones. Pause os envios e parta de clones limpos com diretório `.git` local. A atualização é opcional e funciona sem rede. O catálogo do instalador identifica os componentes oficiais da v0.0.3 à v0.0.11 por nome e SHA-256.
+Confira o ZIP da [v0.0.13](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.13) e extraia fora dos clones. Pause os envios e parta de clones limpos com diretório `.git` local. A atualização é opcional e funciona sem rede. O catálogo do instalador identifica os componentes oficiais da v0.0.3 à v0.0.12 por nome e SHA-256.
 
 ```sh
 # Destino Pages. Para um hook de projeto, omita --pages.
@@ -230,9 +232,11 @@ Abrir [issues](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues) 
 
 ## Descoberta de releases públicas
 
+**Migração para uso sob demanda.** Até a v0.0.12 o workflow incluía uma agenda fixa. Pause com `MIRROR_ATUALIZAR=false` e [atualize o supervisor](docs/10-agente-actions.md#agenda-do-supervisor) com `--supervisor-anterior`. Confira a ausência de `schedule` na principal antes de reabilitar a aplicação manual. A instalação do motor por si só não altera a agenda.
+
 O [agente do consumidor](docs/10-agente-actions.md) consulta a [última release estável](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/latest) na API do GitHub. A partir do supervisor v0.0.11, a fonte oficial dispensa o secret `ATUALIZAR_FONTE`. O Actions usa o token temporário do próprio job. Os acessos às pontas privadas continuam separados.
 
-Se versão, tag, digest, política e revisões coincidirem com o recibo confirmado, a consulta agendada termina sem baixar o ZIP, gravar estado ou publicar. Para adotar esse comportamento em um par já instalado, atualize o supervisor com o instalador oficial. A atualização do motor preserva o supervisor de confiança. A v0.0.12 permite [diagnosticar pelo diário do anfitrião](docs/10-agente-actions.md#diagnóstico-com-o-diário-do-anfitrião) em um runner novo ou na sessão local.
+Se versão, tag, digest, política e revisões coincidirem com o recibo confirmado, a consulta horária opcional termina sem baixar o ZIP, gravar estado ou publicar. Para adotar esse comportamento em um par já instalado, atualize o supervisor com o instalador oficial. A atualização do motor preserva o supervisor de confiança. A v0.0.12 permite [diagnosticar pelo diário do anfitrião](docs/10-agente-actions.md#diagnóstico-com-o-diário-do-anfitrião) em um runner novo ou na sessão local.
 
 ## Autoria, repositório e licença
 

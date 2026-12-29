@@ -40,3 +40,5 @@ jobs:
           python3 -c 'from pathlib import Path; import json, atualizar, test_ciclo; Path("politica-ci.json").write_text(json.dumps(dict(test_ciclo.CONFIG, fonte=atualizar.OFICIAL, hooks={})))'
           python3 -I -B instalar.py . --supervisor --politica politica-ci.json --aplicar
           "$RUNNER_TEMP/actionlint" .github/workflows/*.yml
+          python3 -I -B instalar.py . --supervisor --politica politica-ci.json --agenda horaria --aplicar
+          "$RUNNER_TEMP/actionlint" .github/workflows/guinalzid-mirroring-from-free-to-paid-atualizar.yml

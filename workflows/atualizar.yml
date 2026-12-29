@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 name: Atualizar biblioteca de espelhamento
 on:
-  schedule:
-    - cron: '@MINUTO@ * * * *'
+  # @AGENDA@
   workflow_dispatch:
     inputs:
       acao:

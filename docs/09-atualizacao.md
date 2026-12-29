@@ -35,7 +35,7 @@ python -I -B atualizar.py /etc/mirror/par.json /var/lib/mirror --aplicar
 python -I -B atualizar.py /etc/mirror/par.json /var/lib/mirror --aplicar --vigiar
 ```
 
-Execute a terceira forma sob um gerenciador de serviços. Outra opção é agendar a segunda forma em um executor único com o mesmo volume persistente. Uma notificação de release pode antecipar a consulta, sem substituir a reconciliação periódica. O intervalo de consulta vai de 60 a 86.400 segundos. O campo `espera` vai de 60 a 3.600 segundos por hook e para acompanhar a entrega. Cada chamada da CLI tem limite de 60 segundos.
+O padrão é sob demanda. Somente para acompanhamento contínuo por opção explícita, execute a terceira forma sob um gerenciador de serviços. Outra opção é agendar a segunda forma em um executor único com o mesmo volume persistente. Uma notificação de release pode motivar uma consulta manual. No Actions, use a [agenda opcional do supervisor](10-agente-actions.md#agenda-do-supervisor). O intervalo de consulta vai de 60 a 86.400 segundos. O campo `espera` vai de 60 a 3.600 segundos por hook e para acompanhar a entrega. Cada chamada da CLI tem limite de 60 segundos.
 
 ## Autoridade e credenciais
 
