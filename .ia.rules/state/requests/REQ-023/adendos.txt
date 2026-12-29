@@ -1,0 +1,2 @@
+REQ-023 | FT-047 a FT-050 | 2026-12-29T13:05:48.945839-03:00 | adendo-01.txt SHA256 e9165c15a94e0a0500c8d48fc88d9f38501a5530e37d05b2477611bd12fdea29
+Execução autorizada. Normatizar, implementar, conferir o pacote e publicar o próximo patch. FT-046 permanece em homologação independente.

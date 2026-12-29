@@ -1,0 +1,4 @@
+FT-049|tipo=implementacao_codigo|criado_em=2026-12-29T13:05:48.945839-03:00|status=pendente|nome=#22 · Verificação local de consumo|objetivo=Classificar as etapas por conta e bloquear ativação sem isenção demonstrada|depende=FT-047|detalhe=.ia.rules/state/fronts/FT-049.ia|origem=REQ-023
+1/1 Classificar as etapas por conta e bloquear ativação sem isenção demonstrada | pendente
+REQ-023 | .ia.rules/state/requests/REQ-023/adendos.txt | .ia.rules/state/requests/REQ-023/issue-22.json | .ia.rules/state/fronts/FT-047.ia
+Plano · validar o contrato no RCF, implementar no componente oficial, testar recusas e repetições, documentar e conferir a distribuição. Não escrever nos pares consumidores.

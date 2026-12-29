@@ -1,0 +1,1 @@
+Implemente as demais issues e lance release.

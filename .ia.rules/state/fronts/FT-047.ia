@@ -1,5 +1,5 @@
-FT-047|tipo=implementacao_normativa|criado_em=2026-12-29T12:55:49.474470-03:00|status=pendente|nome=#22 · Política de consumo nulo|objetivo=Verificar antes do primeiro job se a entrega privada consome franquias em qualquer conta|depende=|detalhe=.ia.rules/state/fronts/FT-047.ia|origem=REQ-023
-1/1 Verificar antes do primeiro job se a entrega privada consome franquias em qualquer conta | pendente
+FT-047|tipo=implementacao_normativa|criado_em=2026-12-29T12:55:49.474470-03:00|status=em andamento|nome=#22 · Política de consumo nulo|objetivo=Verificar antes do primeiro job se a entrega privada consome franquias em qualquer conta|depende=|detalhe=.ia.rules/state/fronts/FT-047.ia|origem=REQ-023
+1/1 Verificar antes do primeiro job se a entrega privada consome franquias em qualquer conta | em andamento
 REQ-023 | .ia.rules/state/requests/REQ-023/registro.txt | .ia.rules/state/requests/REQ-023/issue-22.json
 github:GuinalzID/mirroring-from-free-to-paid#22 · issue_state=aberta · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/22
 Critérios a examinar · Analisar cada etapa e hook por conta, incluindo artefatos e cache. Distinguir isenção de franquia disponível ou cobrança bloqueada. Na política optativa, impedir ativação quando houver consumo ou incerteza. Não alocar runner para avaliar. Preservar o fluxo sem adesão. Exigir evidências em primeira entrega, repetição, alteração e retomada para qualquer rota declarada isenta.

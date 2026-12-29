@@ -1,7 +1,11 @@
 # GuinalzID · mirroring-from-free-to-paid | https://github.com/GuinalzID/mirroring-from-free-to-paid | RCF.md | MPL-2.0
 FT-046|tipo=implementacao_codigo|criado_em=2026-12-29T11:06:59.773299-03:00|status=em andamento|nome=Eficiência do espelhamento|objetivo=Reduzir transferências, escritas e esperas e validar a retomada e o custo|depende=FT-045|detalhe=.ia.rules/state/fronts/FT-046.ia|origem=REQ-022
 1/1 Reduzir transferências, escritas e esperas e validar a retomada e o custo | em andamento
-FT-047|tipo=implementacao_normativa|criado_em=2026-12-29T12:55:49.474470-03:00|status=pendente|nome=#22 · Política de consumo nulo|objetivo=Verificar antes do primeiro job se a entrega privada consome franquias em qualquer conta|depende=|detalhe=.ia.rules/state/fronts/FT-047.ia|origem=REQ-023
-1/1 Verificar antes do primeiro job se a entrega privada consome franquias em qualquer conta | pendente
-FT-048|tipo=implementacao_normativa|criado_em=2026-12-29T12:55:49.474470-03:00|status=pendente|nome=#23 · Adoção de atualização por PR manual|objetivo=Validar uma atualização oficial já integrada e preservar o diário anterior|depende=|detalhe=.ia.rules/state/fronts/FT-048.ia|origem=REQ-023
-1/1 Validar uma atualização oficial já integrada e preservar o diário anterior | pendente
+FT-047|tipo=implementacao_normativa|criado_em=2026-12-29T12:55:49.474470-03:00|status=em andamento|nome=#22 · Política de consumo nulo|objetivo=Verificar antes do primeiro job se a entrega privada consome franquias em qualquer conta|depende=|detalhe=.ia.rules/state/fronts/FT-047.ia|origem=REQ-023
+1/1 Verificar antes do primeiro job se a entrega privada consome franquias em qualquer conta | em andamento
+FT-048|tipo=implementacao_normativa|criado_em=2026-12-29T12:55:49.474470-03:00|status=em andamento|nome=#23 · Adoção de atualização por PR manual|objetivo=Validar uma atualização oficial já integrada e preservar o diário anterior|depende=|detalhe=.ia.rules/state/fronts/FT-048.ia|origem=REQ-023
+1/1 Validar uma atualização oficial já integrada e preservar o diário anterior | em andamento
+FT-049|tipo=implementacao_codigo|criado_em=2026-12-29T13:05:48.945839-03:00|status=pendente|nome=#22 · Verificação local de consumo|objetivo=Classificar as etapas por conta e bloquear ativação sem isenção demonstrada|depende=FT-047|detalhe=.ia.rules/state/fronts/FT-049.ia|origem=REQ-023
+1/1 Classificar as etapas por conta e bloquear ativação sem isenção demonstrada | pendente
+FT-050|tipo=implementacao_codigo|criado_em=2026-12-29T13:05:48.945839-03:00|status=pendente|nome=#23 · Adoção de PR verificado|objetivo=Simular a adoção e avançar apenas o diário com prova de integridade e concorrência|depende=FT-048|detalhe=.ia.rules/state/fronts/FT-050.ia|origem=REQ-023
+1/1 Simular a adoção e avançar apenas o diário com prova de integridade e concorrência | pendente
