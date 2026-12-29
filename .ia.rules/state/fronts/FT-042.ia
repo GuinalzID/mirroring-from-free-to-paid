@@ -1,3 +1,5 @@
-FT-042|tipo=implementacao_codigo|criado_em=2026-12-29T09:27:32.168740-03:00|status=em andamento|nome=Atualização sob demanda|objetivo=Gerar e migrar o supervisor sem agenda implícita nem alteração do diário|depende=FT-041|detalhe=.ia.rules/state/fronts/FT-042.ia|origem=REQ-020
-1/1 Gerar e migrar o supervisor sem agenda implícita nem alteração do diário | em andamento
+FT-042|tipo=implementacao_codigo|criado_em=2026-12-29T09:27:32.168740-03:00|status=concluido|nome=Atualização sob demanda|objetivo=Gerar e migrar o supervisor sem agenda implícita nem alteração do diário|depende=FT-041|detalhe=.ia.rules/state/fronts/FT-042.ia|origem=REQ-020
+1/1 Gerar e migrar o supervisor sem agenda implícita nem alteração do diário | concluído
 REQ-020 | issue #20 | .ia.rules/state/requests/REQ-020/registro.txt
+v0.0.13 · CI 52521501409 · release 52521853615 · 132 testes Python e 3 testes de hooks. Migrações de 0.0.9 a 0.0.12 com preservação dos controles, actionlint nos dois modos e recusa de divergências. ZIP publicado 5f5763f95679f1708ce37e295f5da219efa06ffceabebccf1fd6a67767dc4bc8. Migração de 0.0.12 alterou dois arquivos e a repetição zero. Trocar a agenda alterou somente o workflow.
+github:GuinalzID/mirroring-from-free-to-paid#20 · release=0.0.13 · issue_state=corrigida · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/20#issuecomment-8185705247
