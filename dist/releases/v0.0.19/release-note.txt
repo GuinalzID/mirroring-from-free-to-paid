@@ -1,0 +1,7 @@
+Release v0.0.19
+
+- f15226f chore: prepara release v0.0.19
+- a18c7b7 Vincula a renovação da prévia ao controle e às provas (REQ-030)
+- 1e25120 feat: permite uma prévia sucessora vinculada à reserva ativa (FT-066)
+- 455644c Delimita a renovação única da prévia antes da produção (FT-065)
+- 16ec5de Registra a necessidade de uma prévia sucessora autorizada (REQ-030)
