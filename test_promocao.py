@@ -1,4 +1,5 @@
-# GuinalzID · https://github.com/GuinalzID/mirroring-from-free-to-paid · RCF.md · licença pendente
+# GuinalzID · https://github.com/GuinalzID/mirroring-from-free-to-paid · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 """Provas sem secret, site ou dependência de rede."""
 import hashlib
 import io

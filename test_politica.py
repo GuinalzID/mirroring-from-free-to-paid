@@ -1,4 +1,5 @@
-# GuinalzID · https://github.com/GuinalzID/mirroring-from-free-to-paid · RCF.md · licença pendente
+# GuinalzID · https://github.com/GuinalzID/mirroring-from-free-to-paid · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 """Issue #4 · validação do inventário público e prova HTTPS isolada no Linux."""
 from functools import partial
 import hashlib

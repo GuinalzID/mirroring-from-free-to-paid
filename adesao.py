@@ -1,4 +1,5 @@
-# GuinalzID/mirroring-from-free-to-paid · FT-032 · RCF.md · licença pendente
+# GuinalzID/mirroring-from-free-to-paid · FT-032 · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 """Gerar os arquivos de confiança no anfitrião privado. Sem efeitos remotos."""
 from pathlib import Path
 import json
@@ -32,6 +33,7 @@ def montar(caminho, hooks, fonte):
     hashes = {k:a.digest(b) for k,b in arquivos.items()}
     fluxo = (fonte/"workflows/atualizar.yml").read_text(encoding="utf-8")
     fluxo = fluxo.replace("@PAR@",par).replace("@MINUTO@",str(int(a.digest(par.encode())[:8],16)%60))
+    fluxo = fluxo.replace("@FONTE@", "github.token" if c["fonte"]==a.OFICIAL else "secrets.ATUALIZAR_FONTE")
     fluxo = fluxo.replace("@HASHES@",json.dumps(hashes,sort_keys=True))
     fluxo = fluxo.replace("@ORIGEM@","" if c.get("pre_migracao") else
                           "          ATUALIZAR_ORIGEM: $"+"{{ secrets.ATUALIZAR_ORIGEM }}")

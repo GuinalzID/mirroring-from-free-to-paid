@@ -1,4 +1,5 @@
-# GuinalzID/mirroring-from-free-to-paid · FT-002 · RCF.md · licença pendente
+# GuinalzID/mirroring-from-free-to-paid · FT-002 · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 import hashlib
 import json
 import unittest

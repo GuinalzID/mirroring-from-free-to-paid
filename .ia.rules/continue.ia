@@ -1,4 +1,4 @@
-# GuinalzID · mirroring-from-free-to-paid | https://github.com/GuinalzID/mirroring-from-free-to-paid | RCF.md | licença não definida
+# GuinalzID · mirroring-from-free-to-paid | https://github.com/GuinalzID/mirroring-from-free-to-paid | RCF.md | MPL-2.0
 FT-031|tipo=implementacao_normativa|criado_em=2026-12-29T01:23:16.951492-03:00|status=em andamento|nome=Integridade declarada pelo consumidor|objetivo=Normatizar atualização atômica de referências de integridade com componentes oficiais|depende=FT-030|detalhe=.ia.rules/state/fronts/FT-031.ia|origem=REQ-017
 1/1 Normatizar atualização atômica de referências de integridade com componentes oficiais | em andamento
 FT-032|tipo=implementacao_codigo|criado_em=2026-12-29T01:23:16.951492-03:00|status=em andamento|nome=Integridade declarada pelo consumidor|objetivo=Implementar e testar atualização atômica de referências de integridade com componentes oficiais|depende=FT-031|detalhe=.ia.rules/state/fronts/FT-032.ia|origem=REQ-017

@@ -1,4 +1,5 @@
 # GuinalzID · FT-016 · RCF.md · transição optativa de GitHub Pages
+# SPDX-License-Identifier: MPL-2.0
 """Cópia de uma implantação pública já aprovada. Não altera a origem ou o domínio."""
 import argparse
 import hashlib

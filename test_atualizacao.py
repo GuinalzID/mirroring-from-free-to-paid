@@ -1,4 +1,5 @@
-# GuinalzID/mirroring-from-free-to-paid · FT-026 · RCF.md · licença pendente
+# GuinalzID/mirroring-from-free-to-paid · FT-026 · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 from contextlib import redirect_stdout
 import hashlib
 import io

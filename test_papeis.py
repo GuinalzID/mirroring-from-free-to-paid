@@ -1,4 +1,5 @@
-# GuinalzID/mirroring-from-free-to-paid · FT-008 · RCF.md · licença pendente
+# GuinalzID/mirroring-from-free-to-paid · FT-008 · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 """Exercitar os dois papéis com a mesma política e sem credenciais reais."""
 import base64
 from contextlib import chdir

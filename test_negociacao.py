@@ -1,4 +1,5 @@
-# GuinalzID/mirroring-from-free-to-paid · FT-028 · RCF.md · licença pendente
+# GuinalzID/mirroring-from-free-to-paid · FT-028 · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 from io import BytesIO
 import unittest
 from unittest.mock import patch

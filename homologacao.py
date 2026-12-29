@@ -1,4 +1,5 @@
-# GuinalzID · https://github.com/GuinalzID/mirroring-from-free-to-paid · RCF.md · licença pendente
+# GuinalzID · https://github.com/GuinalzID/mirroring-from-free-to-paid · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 """FT-002 · medir o caminho de um build no Actions sem acesso de escrita a um hub."""
 import hashlib
 import json

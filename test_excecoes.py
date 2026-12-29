@@ -1,4 +1,5 @@
-# GuinalzID/mirroring-from-free-to-paid · FT-024 · RCF.md · licença pendente
+# GuinalzID/mirroring-from-free-to-paid · FT-024 · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 import io
 from pathlib import Path
 from tempfile import TemporaryDirectory

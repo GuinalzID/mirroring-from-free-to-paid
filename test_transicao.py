@@ -1,4 +1,5 @@
 # GuinalzID · FT-016 · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 import io
 import json
 from pathlib import Path

@@ -4,7 +4,7 @@
 [![Artefato e reversão Git](https://github.com/GuinalzID/mirroring-from-free-to-paid/actions/workflows/homologacao.yml/badge.svg?branch=main)](https://github.com/GuinalzID/mirroring-from-free-to-paid/actions/workflows/homologacao.yml?query=branch%3Amain)
 [![Release da biblioteca](https://github.com/GuinalzID/mirroring-from-free-to-paid/actions/workflows/release.yml/badge.svg?branch=dev)](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/latest)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB)](.github/workflows/ci.yml)
-[![Licença do produto](https://img.shields.io/badge/licen%C3%A7a-UNLICENSED-555)](package.json)
+[![Licença do produto](https://img.shields.io/badge/licen%C3%A7a-MPL--2.0-blue)](LICENSE)
 
 Espelhe fontes ou artefatos entre **dois repositórios privados** de organizações diferentes. Uma equipe pode desenvolver no GitHub Free e usar os recursos do plano do destino para compilar, testar e publicar. O consumidor escolhe a linguagem, o framework e os comandos de entrega.
 
@@ -50,7 +50,7 @@ Se a origem pública ainda serve o domínio, **mantenha-a no ar**. O [guia de tr
 
 ## Instalação
 
-Este guia acompanha a [v0.0.10](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.10). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.10.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. A [prova de transpilação](docs/07-transpilacao.md) preservou 819 arquivos e a configuração compartilhada no par privado e publicou apenas o resultado renderizado. Os gatilhos de teste estão desativados. Para instalações anteriores, consulte o [guia da v0.0.7](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.7).
+Este guia acompanha a [v0.0.11](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.11). Use o pacote `guinalzid-mirroring-from-free-to-paid-0.0.11.zip`. A [homologação entre organizações](docs/06-homologacao.md) confirmou publicação, reexecução e reversão por HTTPS. A [prova de transpilação](docs/07-transpilacao.md) preservou 819 arquivos e a configuração compartilhada no par privado e publicou apenas o resultado renderizado. Os gatilhos de teste estão desativados. Para instalações anteriores, consulte o [guia da v0.0.7](https://github.com/GuinalzID/mirroring-from-free-to-paid/tree/v0.0.7).
 
 1. Prepare dois repositórios privados independentes, com GitHub Actions e escrita restrita. Para Pages, use o nome `Origem_Produto` no destino de `Origem/Produto`. Em **Settings → Pages**, selecione **GitHub Actions** e proteja o ambiente `github-pages`.
 2. Crie no destino uma branch exclusiva de distribuição com um commit raiz vazio ou somente `.nojekyll` vazio. Não a derive da principal. Para preparar um exemplo em um **clone limpo** do destino, execute os comandos abaixo. Se a branch já existir, pare e confira o histórico.
@@ -80,7 +80,7 @@ Para `projeto` ou `artefatos`, omita `--pages` e prepare a branch escolhida. Sem
 
 Para acompanhar releases pelo próprio GitHub, use [o agente instalável no Actions](docs/10-agente-actions.md). A consulta periódica dispensa servidor e evita baixar ZIPs já verificados. A atualização de componentes pode incluir as referências de integridade do consumidor no mesmo commit. Para uma atualização pontual, use o procedimento abaixo.
 
-Confira o ZIP da [v0.0.10](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.10) e extraia fora dos clones. Pause os envios e parta de clones limpos com diretório `.git` local. A atualização é opcional e funciona sem rede. O catálogo do instalador identifica os componentes oficiais da v0.0.3 à v0.0.7 por nome e SHA-256.
+Confira o ZIP da [v0.0.11](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/tag/v0.0.11) e extraia fora dos clones. Pause os envios e parta de clones limpos com diretório `.git` local. A atualização é opcional e funciona sem rede. O catálogo do instalador identifica os componentes oficiais da v0.0.3 à v0.0.10 por nome e SHA-256.
 
 ```sh
 # Destino Pages. Para um hook de projeto, omita --pages.
@@ -228,6 +228,12 @@ A [CI](.github/workflows/ci.yml) valida pushes em `main` e `dev`, pull requests 
 
 Abrir [issues](https://github.com/GuinalzID/mirroring-from-free-to-paid/issues) com revisão, etapa e reprodução sanitizada. Comunicar vulnerabilidades em canal privado aos mantenedores. Revogar imediatamente credenciais expostas.
 
+## Descoberta de releases públicas
+
+O [agente do consumidor](docs/10-agente-actions.md) consulta a [última release estável](https://github.com/GuinalzID/mirroring-from-free-to-paid/releases/latest) na API do GitHub. A partir do supervisor v0.0.11, a fonte oficial dispensa o secret `ATUALIZAR_FONTE`. O Actions usa o token temporário do próprio job. Os acessos às pontas privadas continuam separados.
+
+Se versão, tag, digest, política e revisões coincidirem com o recibo confirmado, a consulta agendada termina sem baixar o ZIP, gravar estado ou publicar. Para adotar esse comportamento em um par já instalado, atualize o supervisor com o instalador oficial. A atualização do motor preserva o supervisor de confiança.
+
 ## Autoria, repositório e licença
 
-[GuinalzID](https://github.com/GuinalzID) · [Repositório](https://github.com/GuinalzID/mirroring-from-free-to-paid) · [Histórico de contribuições](https://github.com/GuinalzID/mirroring-from-free-to-paid/graphs/contributors). O [manifesto do produto](package.json) declara `UNLICENSED`. A governança Axiotrel mantém a [MPL-2.0](https://www.mozilla.org/MPL/2.0/) e seus avisos de origem.
+[GuinalzID](https://github.com/GuinalzID) · [Repositório](https://github.com/GuinalzID/mirroring-from-free-to-paid) · [Histórico de contribuições](https://github.com/GuinalzID/mirroring-from-free-to-paid/graphs/contributors). A biblioteca é de código aberto sob a [Mozilla Public License 2.0](LICENSE). O comentário do ZIP contém a licença integral para preservar a compatibilidade com supervisores anteriores. A governança Axiotrel mantém a [MPL-2.0](https://www.mozilla.org/MPL/2.0/) e seus avisos de origem.

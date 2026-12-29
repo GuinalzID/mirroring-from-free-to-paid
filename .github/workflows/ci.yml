@@ -1,4 +1,5 @@
-# GuinalzID · https://github.com/GuinalzID/mirroring-from-free-to-paid · RCF.md · licença pendente
+# GuinalzID · https://github.com/GuinalzID/mirroring-from-free-to-paid · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 name: Testes
 on:
   push:
@@ -36,4 +37,6 @@ jobs:
           test -s .github/workflows/exemplo.yml
           python3 -c 'from pathlib import Path; print(Path("docs/05-projetos.md").read_text().split(chr(96)*3+"yaml")[1].split(chr(96)*3)[0])' > .github/workflows/guinalzid-mirroring-from-free-to-paid-publish-project.yml
           test -s .github/workflows/guinalzid-mirroring-from-free-to-paid-publish-project.yml
+          python3 -c 'from pathlib import Path; import json, atualizar, test_ciclo; Path("politica-ci.json").write_text(json.dumps(dict(test_ciclo.CONFIG, fonte=atualizar.OFICIAL, hooks={})))'
+          python3 -I -B instalar.py . --supervisor --politica politica-ci.json --aplicar
           "$RUNNER_TEMP/actionlint" .github/workflows/*.yml

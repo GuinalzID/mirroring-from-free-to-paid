@@ -1,4 +1,5 @@
 # GuinalzID · FT-016 · opcional, somente no destino privado
+# SPDX-License-Identifier: MPL-2.0
 name: Pré-publicação de transição
 run-name: transicao-${{ inputs.revisao }}
 on:

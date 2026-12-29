@@ -41,7 +41,7 @@ Execute a terceira forma sob um gerenciador de serviços. Outra opção é agend
 
 | Variável no agente | Escopo mínimo |
 | --- | --- |
-| `ATUALIZAR_FONTE` | Somente a biblioteca confiável. Leitura de conteúdo, tags e releases |
+| `ATUALIZAR_FONTE` | Somente para outra fonte. Leitura de conteúdo, tags e releases. A fonte oficial pública dispensa segredo |
 | `ATUALIZAR_DESTINO` | Somente o controle do destino. Conteúdo leitura para simular e escrita para promover. Actions e Pages leitura conforme a entrega |
 | `ATUALIZAR_ORIGEM` | Somente a origem. Conteúdo leitura para simular e escrita para promover |
 

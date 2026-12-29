@@ -37,12 +37,20 @@ Substitua os valores fictícios. Informe uma base oficial comum aos componentes 
 
 | Credencial do ambiente | Uso |
 | --- | --- |
-| `ATUALIZAR_FONTE` | Conteúdo de leitura na biblioteca privada para conferir releases |
+| `ATUALIZAR_FONTE` | Dispensada na fonte oficial pública com supervisor v0.0.11 ou posterior. Para outra fonte, use somente leitura na biblioteca |
 | `ATUALIZAR_DESTINO` | Conteúdo de leitura e escrita no destino. Pull requests com escrita no modo PR. Actions ou Pages com leitura quando a entrega exigir. Workflows com escrita somente para YAML selecionado |
 | `ATUALIZAR_ORIGEM` | Conteúdo de leitura e escrita na origem privada. Workflows com escrita se houver troca de YAML. Pull requests com escrita no modo PR. Ausente na pré-migração |
 | `ATUALIZAR_ESTADO` | O workflow associa automaticamente `github.token`, restrito ao anfitrião com escrita de conteúdo. Não crie esse secret |
 
 O token nativo não dá acesso aos outros repositórios privados. A automação não presume que ele dispare um push de produção. Use identidades dedicadas sem administração, acesso mínimo e expiração definida. O workflow pronto lê secrets de ambiente, compatíveis com tokens granulares. Para tokens efêmeros de instalação de GitHub Apps, o operador deve fornecer a emissão e renovação no ambiente confiável antes da execução. Não salve tokens nos arquivos do agente. Rotacione com o agendamento pausado.
+
+## Fonte oficial pública
+
+O instalador reconhece o nome e o ID da fonte acima. O workflow gerado usa `github.token` para os GETs da biblioteca pública, inclusive quando um segredo antigo permanece no ambiente. Fora do Actions, o supervisor consulta a mesma API por HTTPS anônimo, sujeito à cota do IP. O diagnóstico do operador continua disponível para as pontas privadas. Não há empréstimo de credenciais do par em caso de falha.
+
+No caminho normal, o agente consulta `/releases/latest` e reutiliza os metadados do anexo. O catálogo continua disponível para políticas de seleção e fontes alternativas. A conferência do repositório, tag, manifesto, histórico e ZIP continua obrigatória para instalar. Uma fonte oficial privada, resposta incompatível ou erro de acesso bloqueia o ciclo.
+
+Para migrar de v0.0.9 ou v0.0.10, siga o procedimento de troca do supervisor com o ZIP anterior. Preserve a política, hooks e diário. Confira no diff a ausência de `secrets.ATUALIZAR_FONTE`, rode o diagnóstico e duas reconciliações. Só depois desative o acesso antigo conforme a política do operador. O segredo ainda é necessário para restaurar o supervisor anterior.
 
 ## Compatibilidade e segurança
 

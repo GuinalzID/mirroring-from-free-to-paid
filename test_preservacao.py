@@ -1,4 +1,5 @@
-# GuinalzID/mirroring-from-free-to-paid · FT-012 · RCF.md · licença pendente
+# GuinalzID/mirroring-from-free-to-paid · FT-012 · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 """Ensaios de falha sem credenciais, rede ou acesso a repositórios de produção."""
 from itertools import repeat
 import json

@@ -1,4 +1,5 @@
 # GuinalzID/mirroring-from-free-to-paid · FT-010 · montagem pelo hook de release
+# SPDX-License-Identifier: MPL-2.0
 from io import BytesIO
 from pathlib import Path
 import hashlib
@@ -21,6 +22,11 @@ def montar(versao):
     pacote = BytesIO()
     contrato = dict(esquema=1, protocolo=1, versao=versao, arquivos={})
     with ZipFile(pacote, "w") as z:
+        # A v0.0.9 já exige o conjunto exato de entradas. O comentário faz parte do digest.
+        licenca = (raiz/"LICENSE").read_bytes().replace(b"\r\n", b"\n")
+        if not licenca.startswith(b"Mozilla Public License Version 2.0") or len(licenca)>65535:
+            raise ValueError("LICENSE")
+        z.comment = licenca
         for nome in nomes:
             arquivo = raiz / nome
             if arquivo.is_symlink() or not arquivo.is_file() or not arquivo.stat().st_size:

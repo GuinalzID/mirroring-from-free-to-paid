@@ -4,7 +4,7 @@ Em 29 de dezembro de 2026 (UTC), o operador autorizado testou a biblioteca entre
 
 ## Escopo
 
-O par exclusivo usou os IDs 1515809541 e 1515809607. A revisão de acesso identificou um único escritor aprovado, ID 7952043. A autorização abrangeu apenas testes. O conteúdo sintético foi criado para o ensaio, sem materiais de terceiros, fontes de produto, autenticação, pagamentos ou dados pessoais. A licença da biblioteca permanece declarada como UNLICENSED. O piloto não autorizou alterações em sites de produção nem contratação adicional.
+O par exclusivo usou os IDs 1515809541 e 1515809607. A revisão de acesso identificou um único escritor aprovado, ID 7952043. A autorização abrangeu apenas testes. O conteúdo sintético foi criado para o ensaio, sem materiais de terceiros, fontes de produto, autenticação, pagamentos ou dados pessoais. O código próprio passou a ser distribuído sob a [MPL-2.0](../LICENSE) na v0.0.11. O piloto não autorizou alterações em sites de produção nem contratação adicional.
 
 O SHA-256 do motor foi `d4470b48748d2e1e3356b428b811e1cd8cf23f46acf228e64d6c0874bc24974a` nas duas pontas. O controle do destino ficou em `b871b16fcb6a8b4c83512e44b1530d5c60ebdc36`. O Pages associa a implantação a essa revisão do workflow. O nome da execução e o arquivo `mirror-version.txt` identificam o commit efetivamente servido.
 

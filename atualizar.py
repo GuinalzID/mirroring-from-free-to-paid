@@ -1,4 +1,5 @@
-# GuinalzID/mirroring-from-free-to-paid · FT-030 · RCF.md · licença pendente
+# GuinalzID/mirroring-from-free-to-paid · FT-030 · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 """Supervisor externo. Usa o instalador confiável ao seu lado, nunca o código do candidato."""
 import argparse
 import base64
@@ -13,11 +14,14 @@ import sys
 import tempfile
 import time
 import zipfile
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import instalar
 from workflows import mirror as motor
 
+OFICIAL = {"repo":"GuinalzID/mirroring-from-free-to-paid","id":1514350869}
 LADOS = ("destino", "origem")
 FASES = ("pre", "migrar", "testar", "pos", "recuperar")
 SEMVER = r"(?:0|[1-9]\d{0,7})\.(?:0|[1-9]\d{0,7})\.(?:0|[1-9]\d{0,7})"
@@ -234,6 +238,9 @@ def validar(c):
         exigir(isinstance(c.get(campo, []),list), "VERSOES")
         for v in c.get(campo, []):
             numero(v)
+    fonte = c["fonte"]
+    if fonte.get("id")==OFICIAL["id"] or str(fonte.get("repo")).lower()==OFICIAL["repo"].lower():
+        exigir(fonte==OFICIAL,"IDENTIDADE_FONTE")
     for lado in (*LADOS,"fonte"):
         p = c[lado]
         exigir((set(p)=={"repo","id"} if lado=="fonte" else
@@ -295,6 +302,23 @@ def ambiente():
     return {k:v for k,v in os.environ.items() if k.upper() in ("PATH","SYSTEMROOT","WINDIR","TEMP","TMP","LANG","PATHEXT")}
 
 
+def publica(path,binario):
+    # Apenas a API oficial, sem encaminhar a sessão do operador ou qualquer token.
+    aceitar = "application/octet-stream" if binario else "application/vnd.github+json"
+    req = Request("https://api.github.com/repos/"+OFICIAL["repo"]+path,
+                  headers={"Accept":aceitar,"User-Agent":instalar.PRODUTO})
+    try:
+        with urlopen(req,timeout=60) as resposta:
+            limite = 2_000_000 if binario else 4_000_000
+            dados = resposta.read(limite+1)
+            exigir(len(dados)<=limite,"LIMITE_FONTE")
+            return dados if binario else ler(dados)
+    except HTTPError as erro:
+        raise Bloqueio("API_FONTE_LEITURA_HTTP_"+str(erro.code)) from None
+    except (URLError,OSError,ValueError):
+        raise Bloqueio("API_FONTE_LEITURA") from None
+
+
 class Github:
     def __init__(self,c,diagnostico=False):
         self.c = c
@@ -304,6 +328,10 @@ class Github:
         env = ambiente()
         token = os.environ.get("ATUALIZAR_"+lado.upper())
         leitura = corpo is None or (path=="graphql" and corpo["query"].lstrip().startswith("query("))
+        if lado=="fonte":
+            exigir(corpo is None and path!="graphql","FONTE_SOMENTE_LEITURA")
+            if self.c["fonte"]==OFICIAL and os.getenv("GITHUB_ACTIONS")!="true":
+                return publica(path,binario)
         if self.diagnostico:
             exigir(leitura,"DIAGNOSTICO")
             env.update({k:v for k,v in os.environ.items() if k in
@@ -343,11 +371,20 @@ class Github:
 
     def identidade(self, lado):
         info, p = self.api(lado,""), self.c[lado]
+        if lado=="fonte" and p==OFICIAL:
+            exigir(info.get("private") is False,"FONTE_NAO_PUBLICA")
         exigir(info["id"] == p["id"] and info["full_name"] == p["repo"] and not info["archived"]
                and not info["fork"] and (lado == "fonte" or
                (info["private"] is True and info["default_branch"] == p["branch"])), "IDENTIDADE_"+lado.upper())
 
     def releases(self):
+        if self.c["fonte"]==OFICIAL and not {"fixar","permitir","bloquear"}.intersection(self.c):
+            r = self.api("fonte","/releases/latest")
+            self.identidade("fonte")
+            exigir(not r["draft"] and not r["prerelease"] and re.fullmatch("v"+SEMVER,r["tag_name"]),
+                   "RELEASE")
+            self.catalogo = {r["tag_name"][1:]:r}
+            return list(self.catalogo)
         self.identidade("fonte")
         self.catalogo = {r["tag_name"][1:]:r for r in self.api("fonte","/releases?per_page=100")
                          if not r["draft"] and not r["prerelease"] and re.fullmatch("v"+SEMVER,r["tag_name"])}
@@ -373,7 +410,7 @@ class Github:
 
     def baixar(self,v):
         tag = self.tag(v)
-        rel = self.api("fonte","/releases/tags/v"+v)
+        rel = getattr(self,"catalogo",{}).get(v) or self.api("fonte","/releases/tags/v"+v)
         exigir(rel["tag_name"] == "v"+v and rel["target_commitish"] == tag
                and not rel["draft"] and not rel["prerelease"], "RELEASE")
         manifest = ler(self.arquivo("fonte","dist/releases/v"+v+"/release.json",tag))

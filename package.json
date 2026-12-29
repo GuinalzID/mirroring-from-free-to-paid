@@ -2,7 +2,7 @@
   "name": "guinalzid-mirroring-from-free-to-paid",
   "version": "0.0.10",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MPL-2.0",
   "repository": {
     "url": "git+https://github.com/GuinalzID/mirroring-from-free-to-paid.git",
     "type": "git"

@@ -1,4 +1,5 @@
-# https://github.com/GuinalzID/mirroring-from-free-to-paid · FT-002 · RCF.md · licença pendente
+# https://github.com/GuinalzID/mirroring-from-free-to-paid · FT-002 · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 """Espelha arquivos autorizados entre repositórios privados sem executar o conteúdo."""
 import sys
 import io

@@ -1,4 +1,5 @@
 # GuinalzID/mirroring-from-free-to-paid · FT-032 · controle do consumidor
+# SPDX-License-Identifier: MPL-2.0
 name: Atualizar biblioteca de espelhamento
 on:
   schedule:
@@ -67,7 +68,7 @@ jobs:
       - name: Verificar a necessidade de reconciliação
         id: consulta
         env:
-          ATUALIZAR_FONTE: ${{ secrets.ATUALIZAR_FONTE }}
+          ATUALIZAR_FONTE: ${{ @FONTE@ }}
           ATUALIZAR_DESTINO: ${{ secrets.ATUALIZAR_DESTINO }}
 @ORIGEM@
           ATUALIZAR_ESTADO: ${{ github.token }}
@@ -87,7 +88,7 @@ jobs:
       - name: Manter o par
         if: steps.consulta.outputs.decisao == 'reconciliar'
         env:
-          ATUALIZAR_FONTE: ${{ secrets.ATUALIZAR_FONTE }}
+          ATUALIZAR_FONTE: ${{ @FONTE@ }}
           ATUALIZAR_DESTINO: ${{ secrets.ATUALIZAR_DESTINO }}
 @ORIGEM@
           ATUALIZAR_ESTADO: ${{ github.token }}

@@ -1,4 +1,5 @@
-# GuinalzID/mirroring-from-free-to-paid · FT-032 · RCF.md · licença pendente
+# GuinalzID/mirroring-from-free-to-paid · FT-032 · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 """Porta de entrada opcional no Actions do consumidor. Somente leituras da API."""
 import base64
 import hashlib
@@ -8,6 +9,9 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+
+
+OFICIAL = {"repo":"GuinalzID/mirroring-from-free-to-paid","id":1514350869}
 
 
 def conferir(ok):
@@ -36,6 +40,8 @@ def api(lado,repo,path):
 
 
 def identidade(p,info,privado):
+    if not privado and (p["repo"].lower()==OFICIAL["repo"].lower() or p["id"]==OFICIAL["id"]):
+        conferir(p==OFICIAL and info.get("private") is False)
     conferir(info["id"]==p["id"] and info["full_name"]==p["repo"] and not info["archived"]
              and not info["fork"] and (not privado or (info["private"] and info["default_branch"]==p["branch"])))
 

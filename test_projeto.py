@@ -1,4 +1,5 @@
-# GuinalzID · https://github.com/GuinalzID/mirroring-from-free-to-paid · RCF.md · licença pendente
+# GuinalzID · https://github.com/GuinalzID/mirroring-from-free-to-paid · RCF.md
+# SPDX-License-Identifier: MPL-2.0
 """O projeto decide a linguagem. O transporte não executa o conteúdo."""
 import hashlib
 import io
