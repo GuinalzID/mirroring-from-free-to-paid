@@ -1,3 +1,5 @@
-FT-021|tipo=implementacao_normativa|criado_em=2026-12-29T00:25:10.944609-03:00|status=em andamento|nome=Espera por par|objetivo=Definir prazo, confirmação e retomada do mesmo run|depende=FT-020|detalhe=.ia.rules/state/fronts/FT-021.ia|origem=REQ-015
-1/1 Definir prazo, confirmação e retomada do mesmo run | em andamento
+FT-021|tipo=implementacao_normativa|criado_em=2026-12-29T00:25:10.944609-03:00|status=concluido|nome=Espera por par|objetivo=Definir prazo, confirmação e retomada do mesmo run|depende=FT-020|detalhe=.ia.rules/state/fronts/FT-021.ia|origem=REQ-015
+1/1 Definir prazo, confirmação e retomada do mesmo run | concluído
 REQ-015 | issue #7 | aceite e reprodução em .ia.rules/state/requests/REQ-015/issue-7.json
+v0.0.8 · CI 52444568786 · release 52444866567 · Na simulação monotônica, o padrão de 600 s bloqueou e o prazo de 900 s confirmou a conclusão aos 610 s. No par privado, a primeira espera expirou aos 60 s sem recibo. A retomada confirmou o mesmo [run 52441828480](https://github.com/Publicados/GuinalzID_mirror-ft002/actions/runs/52441828480) aos 101 s, sem novo despacho. A configuração `espera_segundos` aceita inteiros entre 60 e 3600 para projeto. O reutilizável reserva 80 minutos.
+github:GuinalzID/mirroring-from-free-to-paid#7 · release=0.0.8 · issue_state=corrigida · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/7#issuecomment-8173638086

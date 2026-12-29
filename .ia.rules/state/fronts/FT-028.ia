@@ -1,3 +1,5 @@
-FT-028|tipo=implementacao_codigo|criado_em=2026-12-29T00:37:42.881390-03:00|status=em andamento|nome=Representação HTTPS|objetivo=Implementar e testar negociação, integridade e diagnóstico de etapa|depende=FT-027|detalhe=.ia.rules/state/fronts/FT-028.ia|origem=REQ-016
-1/1 Implementar e testar negociação, integridade e diagnóstico de etapa | em andamento
+FT-028|tipo=implementacao_codigo|criado_em=2026-12-29T00:37:42.881390-03:00|status=concluido|nome=Representação HTTPS|objetivo=Implementar e testar negociação, integridade e diagnóstico de etapa|depende=FT-027|detalhe=.ia.rules/state/fronts/FT-028.ia|origem=REQ-016
+1/1 Implementar e testar negociação, integridade e diagnóstico de etapa | concluído
 REQ-016 | issue #12 | aceite em .ia.rules/state/requests/REQ-016/issue-12.json
+v0.0.8 · CI 52444568786 · release 52444866567 · O teste de CDN reproduziu a inserção de 367 bytes na ausência de Accept. Toda prova usa `Accept: */*` e `Accept-Encoding: identity`. Tamanho e digest permanecem obrigatórios, sem normalização ou redirecionamento. A suíte recusa acréscimo, redução e substituição de mesmo tamanho e verifica o código por etapa. Prova HTTPS real na raiz, índice e marcador da réplica `831a75f` do laboratório, com os dois motores da v0.0.8. A variação específica da CDN foi simulada. A experiência do navegador exige conferência própria.
+github:GuinalzID/mirroring-from-free-to-paid#12 · release=0.0.8 · issue_state=corrigida · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/12#issuecomment-8173640000

@@ -1,3 +1,5 @@
-FT-025|tipo=implementacao_normativa|criado_em=2026-12-29T00:25:10.944609-03:00|status=em andamento|nome=Atualização recuperável|objetivo=Definir substituição de componentes oficiais com proteção de personalizações|depende=FT-024|detalhe=.ia.rules/state/fronts/FT-025.ia|origem=REQ-015
-1/1 Definir substituição de componentes oficiais com proteção de personalizações | em andamento
+FT-025|tipo=implementacao_normativa|criado_em=2026-12-29T00:25:10.944609-03:00|status=concluido|nome=Atualização recuperável|objetivo=Definir substituição de componentes oficiais com proteção de personalizações|depende=FT-024|detalhe=.ia.rules/state/fronts/FT-025.ia|origem=REQ-015
+1/1 Definir substituição de componentes oficiais com proteção de personalizações | concluído
 REQ-015 | issue #10 | aceite e reprodução em .ia.rules/state/requests/REQ-015/issue-10.json
+v0.0.8 · CI 52444568786 · release 52444866567 · Instalador extraído do ZIP publicado testado sobre a v0.0.3, com `--atualizar --reutilizavel`, sem criar push. A repetição previu zero mudanças. A suíte cobre adulteração, vínculos, colisão e falha no segundo arquivo. No laboratório o controle foi atualizado antes da origem. O supervisor distribuído confirmou os inventários da v0.0.7 para a v0.0.8 em `1322b94` no destino e `acf6f4f` na origem, preservando JSON e hook.
+github:GuinalzID/mirroring-from-free-to-paid#10 · release=0.0.8 · issue_state=corrigida · https://github.com/GuinalzID/mirroring-from-free-to-paid/issues/10#issuecomment-8173639356
