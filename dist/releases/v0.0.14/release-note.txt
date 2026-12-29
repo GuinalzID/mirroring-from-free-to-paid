@@ -1,0 +1,11 @@
+Release v0.0.14
+
+- 7da0562 chore: prepara release v0.0.14
+- e2eca83 Vincula a entrega incremental à REQ-022 e ao RCF
+- a2ce36d Reutiliza objetos e separa despacho de confirmação na entrega privada (#21, FT-046)
+- 29f7ee3 Normatiza eficiência e critérios de homologação da #21 (REQ-022, FT-045)
+- b6a71cb Registra validação do guia e encerra FT-043 e FT-044
+- cf2dbcd Vincula a manutenção do README à REQ-021 e ao RCF
+- 48f78c8 Explica operação, responsabilidades e custos e verifica o README na CI (FT-044)
+- 8a8e732 Exige README atualizado e verificável em toda mudança do produto (REQ-021)
+- 6d70852 Registra provas da v0.0.13 e encerra FT-041 e FT-042
