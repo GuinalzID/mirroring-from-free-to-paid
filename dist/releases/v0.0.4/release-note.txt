@@ -1,0 +1,10 @@
+Release v0.0.4
+
+- 1f9227e chore: prepara release v0.0.4
+- d81fbe9 docs: comprova transpilação no destino e isolamento da saída do Pages
+- a02b4e5 docs: vincula contrato da FT-014 ao transporte testado
+- 4bb0815 feat: transporta projetos maiores com validação integral e lote Git (#6)
+- 073b944 docs: define limites opcionais e prova de transpilação no destino
+- b30e909 docs: preserva evidências da REQ-011
+- 1bb51f0 docs: registra homologação de transpilação e requisitos da issue #6
+- f4cab5e docs: registra a v0.0.3 e o aceite das issues #1 e #3
