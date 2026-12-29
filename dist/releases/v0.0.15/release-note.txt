@@ -1,0 +1,11 @@
+Release v0.0.15
+
+- 729eb41 chore: prepara release v0.0.15
+- beddbd6 Vincula requisitos de consumo e adoção à implementação verificada (REQ-023)
+- 89d1062 Bloqueia consumo sem isenção comprovada e permite adotar PR oficial com diário preservado (#22 e #23)
+- 25a8be2 Normatiza consumo nulo e adoção explícita por PR (FT-047 e FT-048)
+- e4254a5 Registra implementação e release das issues #22 e #23 (REQ-023)
+- 9103259 Registra ensaio e reversão da #21 e inclui #22 e #23 na fila
+- f8e76ec Confere colaboradores efetivos e registra a homologação de Pages e reversão (#21)
+- ced49b0 Vincula à FT-046 o acompanhamento e o aceite da homologação #21
+- 22a23e6 Registra homologação parcial da #21 e provas da v0.0.14
