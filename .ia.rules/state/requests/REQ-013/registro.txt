@@ -1,0 +1,1 @@
+REQ-013 | 2026-12-28T23:54:31.068552-03:00 | continuidade da REQ-012 e aceite do consumidor | RCF.md | FT-017 e FT-018 | Correção da reserva de ZIP grande por Git. issue-8.json SHA256 baae83b2308adbc46fc83b14fe50c6783d4c6c3bd7dcffbba3c91376bf861f3b
