@@ -1,0 +1,1 @@
+Já fiz a autenticação no GitHub. Prossiga com a homologação real, valide a publicação e a reversão no Pages, revogue o token temporário, encerre as issues #1 e #3 e publique a release 0.0.3.

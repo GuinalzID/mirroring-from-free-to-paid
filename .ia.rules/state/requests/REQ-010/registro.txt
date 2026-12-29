@@ -1,0 +1,1 @@
+REQ-010 | 2026-12-28T22:30:47.8214827-03:00 | solicitante no Codex | SHA-256 de pedido.txt DC0C98C7B2D9F95AA9A9B5A5D3D0080508D72CDA566F18E7BCE4EED14D4DA867 | RCF.md | FT-002 §3, FT-008 §3 e FT-010 §3 | Homologação, revogação, aceite das issues #1 e #3 e release 0.0.3.
