@@ -1,0 +1,24 @@
+Release v0.0.3
+
+- 9d90860 chore: prepara release v0.0.3
+- 9f8abbe docs(ft-002): comprova a publicação e a reversão entre organizações privadas
+- fd8b24f docs(ft-002): registra retomada da prova real e autorização da v0.0.3
+- 1133249 docs: registra ensaios de preservação e atualização do piloto
+- 329842c docs: vincula requisitos de preservação à implementação testada
+- d7eb42e fix(ft-012): protege o histórico, bloqueia omissões e testa recuperação sob falhas
+- ecd75d2 docs: restringe remoções e define controles contra perda de dados
+- bd24f90 chore: vincula preservação e testes de falha às FT-011 e FT-012
+- 19a4d8c docs: vincula o guia de uso e indicadores à entrega do produto
+- b7dadcf docs: registra o pacote validado e o ensaio de instalação nas organizações
+- b97958b docs: rastreia pacote isolado e mesclagem da instalação
+- a706acf feat(ft-010): isola instalação e empacota modelos sem sobrescrever o consumidor
+- 381d83a docs: define coexistência e atualização segura da instalação
+- 8061985 chore: vincula instalação isolada às FT-009 e FT-010
+- 5ee8f04 docs: registra a CI e o par privado preparado para a FT-002
+- 7f7006c docs: vincula o contrato aos controles do piloto e à implementação do par
+- 458681a feat(ft-008): infere o papel pelo par privado e replica a configuração única
+- 0e00e81 docs: define inferência de papel com política única no par privado
+- d4f0ed0 chore: preserva a fonte íntegra da REQ-006
+- b376fad chore: vincula configuração única e privacidade às FT-007 e FT-008
+- ae1ddb6 docs(ft-002): registra autorização e plano do par privado de homologação
+- 5d57e3a chore: registra a v0.0.2 e identifica fontes e artefatos nas próximas releases
