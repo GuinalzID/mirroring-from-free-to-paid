@@ -803,6 +803,23 @@
       "sentenceSha256": "3604458d45431d3dbd5d67fca63723cdc4568ff16b1a6f4186abc23ba8977053",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "README.md",
+        "docs/08-transicao.md",
+        "instalar.py",
+        "test_transicao.py",
+        "workflows/transicao.py"
+      ],
+      "commit": "",
+      "ft": "FT-066",
+      "id": "693173454aa4de087da9a53e",
+      "line": 159,
+      "rcf": "RCF.md",
+      "sentenceSha256": "f8a9eefff3e56292dd36c48f5c3da87a65d374549f9695605a6a797d8c0d953a",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }

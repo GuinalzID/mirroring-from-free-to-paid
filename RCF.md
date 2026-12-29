@@ -153,3 +153,7 @@ Conforme a [REQ-028](.ia.rules/state/requests/REQ-028/registro.txt), a homologa�
 ## Identificação das provas públicas
 
 Conforme a [REQ-029](.ia.rules/state/requests/REQ-029/registro.txt), o motor DEVE identificar as leituras de prova HTTPS pelo mesmo agente estável da API, sem credenciais, redirecionamento, simulação de navegador ou troca de identidade após recusa. Preservar a validação integral das respostas, as políticas de publicação e a comprovação síncrona de manutenção pelo supervisor. [b9369f7]
+
+## Renovação única da prévia
+
+A [REQ-030](.ia.rules/state/requests/REQ-030/registro.txt) especializa a REQ-012 somente antes do corte. A primeira publicação continua exclusiva de destino vazio. Uma única sucessora optativa DEVE exigir a primeira reserva imutável íntegra, implantação ativa do fluxo oficial vinculada à reserva, par e endereços inalterados, ausência de produção, nova implantação pública e nova aprovação vinculada ao controle. Exigir prova HTTPS dos dois conteúdos antes do envio e da implantação, preservar o TAR aprovado e criar outra raiz independente sem força. Recusar ocupação alheia, substituição e repetição. Manter as exigências de continuidade e retorno. [PENDENTE-CODIGO]
